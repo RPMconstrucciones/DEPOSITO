@@ -4072,7 +4072,8 @@ function detalleCompletoInformeTool(h) {
                 let va = a[sortCol], vb = b[sortCol];
                 if (sortCol === 'ubicacion') { va = ubicacionStr(a); vb = ubicacionStr(b); }
                 if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * sortDir;
-                return String(va || '').localeCompare(String(vb || ''), undefined, { numeric: true }) * sortDir;
+                if(sortCol==='descripcion')return compararMateriales(a,b)*sortDir;
+                return (String(va || '').localeCompare(String(vb || ''), undefined, { numeric: true }) || compararMateriales(a,b)) * sortDir;
             });
             return list;
         }
@@ -4422,7 +4423,7 @@ function detalleCompletoInformeTool(h) {
             Array.from(grupos.keys()).sort(coll).forEach(fam => {
                 html += `<optgroup label="${escapeAttr(fam)}">`;
                 grupos.get(fam)
-                    .sort((a, b) => coll(a.label, b.label))
+                    .sort((a, b) => compararTextoMateriales(a.label, b.label))
                     .forEach(o => { html += `<option value="${escapeAttr(o.id)}">${escapeHtml(o.label)}</option>`; });
                 html += '</optgroup>';
             });
@@ -6210,7 +6211,7 @@ function detalleCompletoInformeTool(h) {
             Array.from(grupos.keys()).sort(coll).forEach(fam => {
                 html += `<optgroup label="${escapeAttr(fam)}">`;
                 Array.from(grupos.get(fam).entries())
-                    .sort((a, b) => coll(a[1], b[1]))
+                    .sort((a, b) => compararTextoMateriales(a[1], b[1]))
                     .forEach(([key, label]) => {
                         html += `<option value="${escapeAttr(key)}">${escapeHtml(label)}</option>`;
                     });
@@ -6972,6 +6973,28 @@ function detalleCompletoInformeTool(h) {
             document.getElementById('successOverlay').classList.remove('show');
         }
 
+// Orden de presentación: no modifica productos, cantidades ni movimientos.
+function claveTalleMaterial(valor) {
+    const texto=String(valor??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+    const patron=/\b(?:TALLES?|TALLAS?|T\.?)\s*[:=º°N.\-]*\s*(\d+(?:[.,]\d+)?)\b/;
+    const m=texto.match(patron);
+    return {base:m?texto.replace(patron,' ').replace(/\s+/g,' ').trim():texto,talle:m?Number(m[1].replace(',','.')):null};
+}
+function compararTextoMateriales(a,b) {
+    const x=claveTalleMaterial(a),y=claveTalleMaterial(b);
+    const base=x.base.localeCompare(y.base,'es',{numeric:true,sensitivity:'base'});
+    if(base)return base;
+    if(x.talle!==null&&y.talle!==null&&x.talle!==y.talle)return x.talle-y.talle;
+    if(x.talle===null&&y.talle!==null)return 1;
+    if(x.talle!==null&&y.talle===null)return -1;
+    return String(a??'').localeCompare(String(b??''),'es',{numeric:true,sensitivity:'base'});
+}
+function compararMateriales(a,b) {
+    return compararTextoMateriales(a.descripcion,b.descripcion)
+        || compararTextoMateriales(a.marca,b.marca)
+        || compararTextoMateriales(a.id,b.id);
+}
+
         async function exportExcel(modo) {
             // Prioridad de selección: si hay tildes, se exportan esos productos
             // sin importar qué se haya buscado/filtrado después.
@@ -6994,6 +7017,7 @@ function detalleCompletoInformeTool(h) {
                 nombreAlcance = state.zona || 'todos';
             }
 
+            list = list.slice().sort((a,b)=>compararTextoMateriales(a.familia,b.familia)||compararMateriales(a,b));
             if (list.length === 0) {
                 showToast('No hay productos para exportar', true);
                 return;
@@ -8038,7 +8062,7 @@ function rnMostrarPendientes(){
  body.innerHTML=rnPendientes.length?rnPendientes.map(p=>`<tr><td><strong>${escTool(p.descripcion)}</strong><small class="tools-report-note">${escTool([p.marca,p.modelo,p.serie].filter(Boolean).join(' · '))}</small></td><td>${escTool(p.responsable||p.lugar||'Sin indicar')}</td><td>${escTool(p.fecha||'—')}</td><td><button type="button" class="btn small" data-rn-pendiente="${escTool(p.id)}">Completar / asignar código</button></td></tr>`).join(''):'<tr><td colspan="4" class="tools-empty">No hay herramientas pendientes de identificar.</td></tr>';
  body.querySelectorAll('[data-rn-pendiente]').forEach(b=>b.onclick=()=>rnAbrir(b.dataset.rnPendiente));
 }
-function rnProductos(){return state.stock.filter(p=>!p.es_herramienta);}
+function rnProductos(){return state.stock.filter(p=>!p.es_herramienta).sort(compararMateriales);}
 async function rnAbrir(id=''){
  if(isDemo||!auth.currentUser){showToast('Ingresá al sistema para registrar una carga.',true);return;}
  if(rnOcupado)return;
@@ -8338,7 +8362,7 @@ for (const id of ['ahCerrar','ahCerrarX']) ahEl(id).addEventListener('click',()=
  const $=id=>document.getElementById(id), overlay=$('fotoRemitoOverlay'), file=$('frFile'), preview=$('fotoRemitoPreview'), lines=$('frLines'), status=$('frStatus'), confirmBtn=$('frConfirm');
  let ocrFile=null, photoUrl='', savingDiscount=false;
  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleUpperCase('es-AR').replace(/[^A-Z0-9]+/g,' ').trim();
- function products(){return (state.stock||[]).slice().sort((a,b)=>String(a.descripcion).localeCompare(String(b.descripcion),'es'));}
+ function products(){return (state.stock||[]).slice().sort(compararMateriales);}
  function rankMatches(text,limit=5){const q=norm(text),qt=new Set(q.split(' ').filter(x=>x.length>2));return products().map(p=>{const d=norm([p.descripcion,p.marca,p.familia,p.id].join(' ')),dt=new Set(d.split(' ').filter(x=>x.length>2));let score=d===q?1:(d.includes(q)||q.includes(d)?0.9:0);if(qt.size){let hit=0;qt.forEach(x=>{if(dt.has(x))hit++;});score=Math.max(score,hit/qt.size*.82);}return{p,score};}).sort((a,b)=>b.score-a.score).slice(0,limit).map(x=>x.p);}
  function productOptions(selected='',description='',search='') {const suggested=rankMatches(description),searched=search.trim()?rankMatches(search,40):[],candidates=[...new Map([...suggested,...searched].map(p=>[String(p.id),p])).values()];if(selected&&!candidates.some(p=>String(p.id)===String(selected))){const cur=products().find(p=>String(p.id)===String(selected));if(cur)candidates.unshift(cur);}const option=p=>`<option value="${escapeAttr(p.id)}" ${String(p.id)===String(selected)?'selected':''}>${escapeHtml(p.descripcion)} · ${escapeHtml(p.marca||'—')} · ID ${escapeHtml(p.id)} · stock ${escapeHtml(p.stock_actual)} ${escapeHtml(p.unidad||'')}</option>`;return '<option value="">Elegí producto del stock…</option>'+(candidates.length?`<optgroup label="Sugerencias / resultados">${candidates.map(option).join('')}</optgroup>`:'');}
  function addLine(description='', qty='', productId='') {
