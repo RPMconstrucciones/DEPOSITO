@@ -602,6 +602,66 @@
             transition: opacity .15s;
         }
 
+        #panel-stock {
+            --stock-table-min-width: 1080px;
+        }
+
+        /* Las dos partes de la tabla usan la misma rejilla sin medir el contenido. */
+        #panel-stock .stock-grid,
+        #topScrollStock .top-scrollbar-inner {
+            width: 100%;
+            min-width: var(--stock-table-min-width);
+        }
+
+        #panel-stock .stock-grid { table-layout: fixed; }
+        .stock-col-selection { width: 124px; }
+        .stock-col-photos { width: 62px; }
+        .stock-col-family { width: 132px; }
+        .stock-col-brand { width: 108px; }
+        .stock-col-location { width: 116px; }
+        .stock-col-minimum { width: 52px; }
+        .stock-col-quantity { width: 88px; }
+        .stock-col-status { width: 108px; }
+        .stock-col-actions { width: 82px; }
+
+        #stockTable td { overflow-wrap: anywhere; }
+        #stockTable .fam-badge,
+        #stockTable .loc-tag { white-space: normal; }
+        #stockTable .loc-tag { display: inline-block; }
+        #stockTable .thumb-empty { margin-inline: auto; }
+
+        #stickyStockTable .stock-selection-header {
+            cursor: default;
+            padding-block: 4px;
+        }
+
+        .stock-selection-sort,
+        #btnSelectFilteredStock {
+            display: block;
+            margin: 0 auto;
+            padding: 3px 5px;
+            border: 1px solid transparent;
+            border-radius: 5px;
+            background: transparent;
+            font: inherit;
+            color: var(--txt-faint);
+            cursor: pointer;
+        }
+
+        .stock-selection-sort { text-transform: inherit; letter-spacing: inherit; }
+        .stock-selection-sort:hover { color: var(--txt); }
+
+        #btnSelectFilteredStock {
+            font-size: 11px;
+            letter-spacing: normal;
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        #btnSelectFilteredStock:hover:not(:disabled) { border-color: var(--accent); }
+        #btnSelectFilteredStock:disabled,
+        #btnApplyFilteredStock:disabled { opacity: .5; cursor: not-allowed; }
+
         /* Opción 1: Optimización de espaciado interno (padding) y micro-flechas */
         #stockTable td:nth-child(1),
         #stickyStockTable th:nth-child(1) {
@@ -1679,6 +1739,46 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     .table-wrap > .toolbar .search-box input,
     .table-wrap > .toolbar select.filter-select{background:color-mix(in srgb,var(--bg-card) 85%,var(--bg));border-radius:12px}
 
+    #stockBulkDialog {
+        width: min(460px, calc(100% - 24px));
+        max-height: 90vh;
+        margin: auto;
+        padding: clamp(16px, 4vw, 24px);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-card);
+        color: var(--txt);
+    }
+
+    #stockBulkDialog::backdrop { background: rgba(0, 0, 0, .65); }
+    #stockBulkDialog h2 { font-size: 19px; margin-bottom: 14px; }
+
+    .stock-bulk-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+        color: var(--txt);
+        cursor: pointer;
+    }
+
+    #stockBulkReponer { flex: none; accent-color: var(--accent); }
+    #stockBulkSummary { font-weight: 700; }
+    #stockBulkFamilies { list-style: none; max-height: min(34vh, 250px); overflow: auto; }
+    #stockBulkFamilies li {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--line-soft);
+        padding: 7px 0;
+        overflow-wrap: anywhere;
+    }
+
+    #stockBulkFamilies li strong { flex: none; color: var(--txt-dim); }
+    #stockBulkPrevious { margin-top: 12px; color: var(--txt-dim); }
+    .stock-bulk-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
     /* ---------- FILTROS EN CASCADA (Depósito > Zona > Familia) ---------- */
     .filter-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:16px 20px}
     .filter-step{gap:8px}
@@ -2010,11 +2110,25 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                         <div class="top-scrollbar-inner"></div>
                     </div>
                     <div class="sticky-thead-wrap" id="theadWrapStock">
-                        <table class="sticky-header-table" id="stickyStockTable">
+                        <table class="sticky-header-table stock-grid" id="stickyStockTable">
+                            <colgroup>
+                                <col class="stock-col-selection">
+                                <col class="stock-col-photos">
+                                <col class="stock-col-family">
+                                <col>
+                                <col class="stock-col-brand">
+                                <col class="stock-col-location">
+                                <col class="stock-col-minimum">
+                                <col class="stock-col-quantity">
+                                <col class="stock-col-status">
+                                <col class="stock-col-actions">
+                            </colgroup>
                             <thead>
                                 <tr>
-                                    <th data-sort="seleccion" style="text-align:center;">Sel. <span
-                                            class="arrow"></span></th>
+                                    <th data-sort="seleccion" class="stock-selection-header" scope="col">
+                                        <button type="button" class="stock-selection-sort" aria-label="Ordenar por selección">Sel. <span class="arrow" aria-hidden="true"></span></button>
+                                        <button type="button" id="btnSelectFilteredStock" title="Seleccionar todos los productos filtrados" aria-haspopup="dialog" disabled>Seleccionar todos</button>
+                                    </th>
                                     <th data-sort="fotos" style="text-align:center;">Foto(s) <span class="arrow"></span>
                                     </th>
                                     <th data-sort="familia">Familia <span class="arrow"></span></th>
@@ -2031,7 +2145,19 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                     </div>
                 </div>
                 <div class="table-scroll" id="scrollStock">
-                    <table id="stockTable">
+                    <table class="stock-grid" id="stockTable">
+                        <colgroup>
+                            <col class="stock-col-selection">
+                            <col class="stock-col-photos">
+                            <col class="stock-col-family">
+                            <col>
+                            <col class="stock-col-brand">
+                            <col class="stock-col-location">
+                            <col class="stock-col-minimum">
+                            <col class="stock-col-quantity">
+                            <col class="stock-col-status">
+                            <col class="stock-col-actions">
+                        </colgroup>
                         <tbody id="stockBody"></tbody>
                     </table>
                 </div>
@@ -2592,6 +2718,21 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 style="width: 100%; justify-content: center; padding: 10px; font-size: 13px; font-weight: 700;">Aceptar</button>
         </div>
     </div>
+
+    <dialog id="stockBulkDialog" aria-labelledby="stockBulkTitle">
+        <h2 id="stockBulkTitle">Seleccionar todos los filtrados</h2>
+        <label class="stock-bulk-option">
+            <input type="checkbox" id="stockBulkReponer">
+            <span id="stockBulkReponerLabel">Incluir productos con estado Reponer</span>
+        </label>
+        <p id="stockBulkSummary" aria-live="polite"></p>
+        <ul id="stockBulkFamilies" aria-label="Productos por familia"></ul>
+        <p id="stockBulkPrevious" hidden></p>
+        <form method="dialog" class="stock-bulk-actions">
+            <button type="submit" class="btn ghost" autofocus>Cancelar</button>
+            <button type="button" class="btn primary" id="btnApplyFilteredStock">Marcar productos</button>
+        </form>
+    </dialog>
 
     <!-- Floating Cart Order Bar -->
     <div class="cart-order-bar" id="cartOrderBar" style="display:none;">
@@ -4360,7 +4501,7 @@ function detalleCompletoInformeTool(h) {
             return products.map(product => stockRowSignature(product, false)).join('\u001e');
         }
 
-        function wireStockRowEvents(tr) {
+        function wireStockRowEvents(tr, product) {
             tr.querySelectorAll('.tool-stock-open').forEach(button => button.addEventListener('click', () => { state.herramientasUi.tipo=button.dataset.toolType; abrirHerramientas(); }));
             const cb = tr.querySelector('.select-cb');
             if (cb) cb.addEventListener('change', e => {
@@ -4378,6 +4519,7 @@ function detalleCompletoInformeTool(h) {
                     const badge = tr.querySelector('.pin-badge');
                     if (badge) badge.remove();
                 }
+                tr.dataset.rowSig = stockRowSignature(product);
                 updateCartOrderBar();
                 if (state.stockUi.sortKey === 'seleccion') {
                     renderStock();
@@ -4430,8 +4572,53 @@ function detalleCompletoInformeTool(h) {
             sel.value = ui.producto;
         }
 
+        const stockBulkDialog = document.getElementById('stockBulkDialog');
+        const stockBulkReponer = document.getElementById('stockBulkReponer');
+        const btnSelectFilteredStock = document.getElementById('btnSelectFilteredStock');
+        const btnApplyFilteredStock = document.getElementById('btnApplyFilteredStock');
+
+        function renderStockBulkPreview(list) {
+            const ids = new Set();
+            const families = new Map();
+            let reponerCount = 0;
+            for (const p of list) {
+                if (p.es_herramienta) continue;
+                if (p.estado === 'REPONER') {
+                    reponerCount++;
+                    if (!stockBulkReponer.checked) continue;
+                }
+                if (ids.has(p.id)) continue;
+                ids.add(p.id);
+                const label = String(p.familia || '').trim() || 'Sin familia';
+                const key = normalizeText(label);
+                if (!families.has(key)) families.set(key, { label, count: 0 });
+                families.get(key).count++;
+            }
+
+            stockBulkReponer.disabled = reponerCount === 0;
+            document.getElementById('stockBulkReponerLabel').textContent = `Incluir productos con estado Reponer (${reponerCount})`;
+            document.getElementById('stockBulkSummary').textContent = ids.size
+                ? `${ids.size} producto${ids.size === 1 ? '' : 's'} para marcar`
+                : 'No hay productos para marcar con esta opción.';
+            document.getElementById('stockBulkFamilies').innerHTML = Array.from(families.values())
+                .sort((a, b) => a.label.localeCompare(b.label, 'es', { numeric: true }))
+                .map(({ label, count }) => `<li><span>${escapeHtml(label)}</span><strong>${count} producto${count === 1 ? '' : 's'}</strong></li>`)
+                .join('');
+
+            const previous = document.getElementById('stockBulkPrevious');
+            const removed = Array.from(state.selectedIds).filter(id => !ids.has(id)).length;
+            previous.hidden = !ids.size || !removed;
+            previous.textContent = removed === 1
+                ? 'Se desmarcará 1 producto de la selección anterior.'
+                : `Se desmarcarán ${removed} productos de la selección anterior.`;
+            btnApplyFilteredStock.disabled = !ids.size;
+            return ids;
+        }
+
         function renderStock() {
             const list = stockFiltrado();
+            btnSelectFilteredStock.disabled = !list.some(p => !p.es_herramienta);
+            if (stockBulkDialog.open) renderStockBulkPreview(list);
             const body = document.getElementById('stockBody');
 
             if (list.length === 0) {
@@ -4468,7 +4655,7 @@ function detalleCompletoInformeTool(h) {
                             tr.innerHTML = innerHtml;
                             tr.className = className;
                             tr.dataset.rowSig = sig;
-                            wireStockRowEvents(tr);
+                            wireStockRowEvents(tr, p);
                         }
                     } else {
                         const { className, innerHtml } = buildStockRowHtml(p);
@@ -4478,7 +4665,7 @@ function detalleCompletoInformeTool(h) {
                         tr.className = className;
                         tr.innerHTML = innerHtml;
                         pendingRows.appendChild(tr);
-                        wireStockRowEvents(tr);
+                        wireStockRowEvents(tr, p);
                     }
                 });
                 insertPendingRows();
@@ -6476,7 +6663,8 @@ function detalleCompletoInformeTool(h) {
         // ============================================================
         function wireSortHeaders(tableId, uiRef, onSorted) {
             document.querySelectorAll(`#${tableId} thead th[data-sort]`).forEach(th => {
-                th.addEventListener('click', () => {
+                const trigger = th.querySelector('.stock-selection-sort') || th;
+                trigger.addEventListener('click', () => {
                     const key = th.dataset.sort;
                     if (key === 'seleccion') {
                         if (uiRef.sortKey === 'seleccion') {
@@ -7182,8 +7370,11 @@ function detalleCompletoInformeTool(h) {
                 timer = setTimeout(() => handler(event), delay);
             };
         }
-        document.getElementById('stockSearch').addEventListener('input', debounceInput(e => {
-            const empiezaBusqueda = Boolean(String(e.target.value || '').trim()) && !String(state.stockUi.search || '').trim();
+        const stockSearchInput = document.getElementById('stockSearch');
+        function applyStockSearch() {
+            const search = stockSearchInput.value;
+            if (state.stockUi.search === search) return;
+            const empiezaBusqueda = Boolean(search.trim()) && !String(state.stockUi.search || '').trim();
             if (empiezaBusqueda) {
                 // Una búsqueda por texto debe poder encontrar productos en cualquier
                 // zona o familia del depósito, sin filtros anteriores que oculten resultados.
@@ -7196,9 +7387,10 @@ function detalleCompletoInformeTool(h) {
                 buildZoneChips();
                 populateStockProductoFilter();
             }
-            state.stockUi.search = e.target.value;
+            state.stockUi.search = search;
             renderStock();
-        }));
+        }
+        stockSearchInput.addEventListener('input', debounceInput(applyStockSearch));
         document.getElementById('filterProductoStock').addEventListener('change', e => { state.stockUi.producto = e.target.value; renderStock(); });
         document.getElementById('filterEstado').addEventListener('change', e => { state.stockUi.estado = e.target.value; renderStock(); });
 
@@ -7234,6 +7426,27 @@ function detalleCompletoInformeTool(h) {
         document.getElementById('fichaPrint').addEventListener('click', imprimirFichaActual);
         document.getElementById('fichaOverlay').addEventListener('click', e => { if (e.target.id === 'fichaOverlay') cerrarFicha(); });
         // ⬆️ FIN NUEVO
+
+        btnSelectFilteredStock.addEventListener('click', () => {
+            applyStockSearch();
+            if (btnSelectFilteredStock.disabled) return;
+            stockBulkReponer.checked = state.stockUi.estado === 'REPONER';
+            renderStockBulkPreview(stockFiltrado());
+            stockBulkDialog.showModal();
+            state.modalOpen = true;
+        });
+        stockBulkReponer.addEventListener('change', () => renderStockBulkPreview(stockFiltrado()));
+        stockBulkDialog.addEventListener('close', () => { state.modalOpen = false; });
+        btnApplyFilteredStock.addEventListener('click', () => {
+            const ids = renderStockBulkPreview(stockFiltrado());
+            if (!ids.size) return;
+            state.selectedIds = ids;
+            Object.keys(state.batchDraftQtys).forEach(id => {
+                if (!ids.has(id)) delete state.batchDraftQtys[id];
+            });
+            stockBulkDialog.close();
+            renderStock();
+        });
 
         wireSortHeaders('stickyStockTable', state.stockUi, renderStock);
         wireSortHeaders('stickyMovTable', state.movUi, renderMov);
@@ -7646,13 +7859,12 @@ function detalleCompletoInformeTool(h) {
             const tableScroll = document.getElementById(scrollId);
             if (!topWrap || !tableScroll) return;
 
-            const updateAll = () => {
-                syncHeaderWidths(tableId, stickyTableId, wrapId);
-            };
-
-            window.addEventListener('resize', updateAll);
-            window.addEventListener('tableRendered', updateAll);
-            setTimeout(updateAll, 50);
+            if (tableId && stickyTableId) {
+                const updateWidths = () => syncHeaderWidths(tableId, stickyTableId, wrapId);
+                window.addEventListener('resize', updateWidths);
+                window.addEventListener('tableRendered', updateWidths);
+                setTimeout(updateWidths, 50);
+            }
 
             let isSyncing = false;
             const syncScroll = (source) => {
@@ -7670,7 +7882,7 @@ function detalleCompletoInformeTool(h) {
             if (theadWrap) theadWrap.addEventListener('scroll', () => syncScroll(theadWrap), { passive: true });
         }
 
-        setupTopScrollSync('topScrollStock', 'theadWrapStock', 'scrollStock', 'stockTable', 'stickyStockTable');
+        setupTopScrollSync('topScrollStock', 'theadWrapStock', 'scrollStock');
         setupTopScrollSync('topScrollMov', 'theadWrapMov', 'scrollMov', 'movTable', 'stickyMovTable');
 
         // Barra lateral: logo, contraer/expandir y cerrar sesión
