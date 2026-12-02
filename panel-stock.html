@@ -1650,6 +1650,11 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         background: transparent !important;
     }
 
+    /* Columnas fijas e idénticas en encabezado y cuerpo: evita que las líneas se crucen */
+    #stockTable, #stickyStockTable { table-layout: fixed; min-width: 1262px; }
+    #stockTable td, #stickyStockTable th { box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; }
+    #stockTable td:nth-child(n), #stickyStockTable th:nth-child(n) { min-width: 0; }
+
     /* Foto */
     .thumb{width:32px;height:32px;border-radius:8px;border:1px solid color-mix(in srgb,var(--txt) 20%,transparent);box-shadow:0 4px 10px rgba(0,0,0,.3);transition:border-color .2s ease}
     .thumb:hover{border-color:var(--ok-fg)}
@@ -2011,6 +2016,11 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                     </div>
                     <div class="sticky-thead-wrap" id="theadWrapStock">
                         <table class="sticky-header-table" id="stickyStockTable">
+                            <colgroup>
+                                <col style="width:56px"><col style="width:76px"><col style="width:200px"><col>
+                                <col style="width:140px"><col style="width:150px"><col style="width:70px">
+                                <col style="width:90px"><col style="width:110px"><col style="width:90px">
+                            </colgroup>
                             <thead>
                                 <tr>
                                     <th data-sort="seleccion" style="text-align:center;">Sel. <span
@@ -2032,6 +2042,11 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 </div>
                 <div class="table-scroll" id="scrollStock">
                     <table id="stockTable">
+                        <colgroup>
+                            <col style="width:56px"><col style="width:76px"><col style="width:200px"><col>
+                            <col style="width:140px"><col style="width:150px"><col style="width:70px">
+                            <col style="width:90px"><col style="width:110px"><col style="width:90px">
+                        </colgroup>
                         <tbody id="stockBody"></tbody>
                     </table>
                 </div>
