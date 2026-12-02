@@ -1799,6 +1799,28 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         }
         #stockTable tbody td:nth-child(5), #stockTable tbody td:nth-child(7) { font-size: 13px; }
     }
+
+    /* ---------- CELULAR: encabezado, filtros y pestañas compactos ---------- */
+    @media (max-width: 700px) {
+        .topbar { gap: 10px; }
+        .brand-title { font-size: 19px; }
+        .header-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+        .header-actions .glass-btn { justify-content: center; text-align: center; padding: 10px 8px; font-size: 12px; white-space: nowrap; }
+        .header-actions #btnRegistrarNuevoRPM { grid-column: 1 / -1; order: -1; padding: 12px; font-size: 13.5px; }
+        .header-actions #btnExportAll { grid-column: 1 / -1; }
+        .filter-panel { padding: 12px; gap: 10px; }
+        .stats { gap: 10px; }
+        .stat { padding: 12px; }
+        .stat-num { font-size: 24px; }
+        .stat-bg-ico { font-size: 44px; }
+        .tabs { display: flex; overflow-x: auto; flex-wrap: nowrap; gap: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tabs .tab-btn { flex: none; white-space: nowrap; }
+        .table-wrap > .toolbar { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 12px; }
+        .table-wrap > .toolbar .search-box, .table-wrap > .toolbar #btnFotoRemito { grid-column: 1 / -1; }
+        .table-wrap > .toolbar #filterProductoStock { min-width: 0 !important; width: 100%; flex: none !important; }
+        .table-wrap > .toolbar #filterEstado { width: 130px; }
+    }
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script>
