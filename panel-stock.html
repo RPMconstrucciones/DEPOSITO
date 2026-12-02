@@ -602,66 +602,6 @@
             transition: opacity .15s;
         }
 
-        #panel-stock {
-            --stock-table-min-width: 1080px;
-        }
-
-        /* Las dos partes de la tabla usan la misma rejilla sin medir el contenido. */
-        #panel-stock .stock-grid,
-        #topScrollStock .top-scrollbar-inner {
-            width: 100%;
-            min-width: var(--stock-table-min-width);
-        }
-
-        #panel-stock .stock-grid { table-layout: fixed; }
-        .stock-col-selection { width: 124px; }
-        .stock-col-photos { width: 62px; }
-        .stock-col-family { width: 132px; }
-        .stock-col-brand { width: 108px; }
-        .stock-col-location { width: 116px; }
-        .stock-col-minimum { width: 52px; }
-        .stock-col-quantity { width: 88px; }
-        .stock-col-status { width: 108px; }
-        .stock-col-actions { width: 82px; }
-
-        #stockTable td { overflow-wrap: anywhere; }
-        #stockTable .fam-badge,
-        #stockTable .loc-tag { white-space: normal; }
-        #stockTable .loc-tag { display: inline-block; }
-        #stockTable .thumb-empty { margin-inline: auto; }
-
-        #stickyStockTable .stock-selection-header {
-            cursor: default;
-            padding-block: 4px;
-        }
-
-        .stock-selection-sort,
-        #btnSelectFilteredStock {
-            display: block;
-            margin: 0 auto;
-            padding: 3px 5px;
-            border: 1px solid transparent;
-            border-radius: 5px;
-            background: transparent;
-            font: inherit;
-            color: var(--txt-faint);
-            cursor: pointer;
-        }
-
-        .stock-selection-sort { text-transform: inherit; letter-spacing: inherit; }
-        .stock-selection-sort:hover { color: var(--txt); }
-
-        #btnSelectFilteredStock {
-            font-size: 11px;
-            letter-spacing: normal;
-            color: var(--accent);
-            background: var(--accent-soft);
-        }
-
-        #btnSelectFilteredStock:hover:not(:disabled) { border-color: var(--accent); }
-        #btnSelectFilteredStock:disabled,
-        #btnApplyFilteredStock:disabled { opacity: .5; cursor: not-allowed; }
-
         /* Opción 1: Optimización de espaciado interno (padding) y micro-flechas */
         #stockTable td:nth-child(1),
         #stickyStockTable th:nth-child(1) {
@@ -1739,60 +1679,6 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     .table-wrap > .toolbar .search-box input,
     .table-wrap > .toolbar select.filter-select{background:color-mix(in srgb,var(--bg-card) 85%,var(--bg));border-radius:12px}
 
-    #stockBulkDialog {
-        width: min(460px, calc(100% - 24px));
-        max-height: 90vh;
-        margin: auto;
-        padding: clamp(16px, 4vw, 24px);
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        background: var(--bg-card);
-        color: var(--txt);
-    }
-
-    #stockBulkDialog::backdrop { background: rgba(0, 0, 0, .65); }
-    #stockBulkDialog h2 { font-size: 19px; margin-bottom: 14px; }
-
-    .stock-bulk-option {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 16px;
-        color: var(--txt);
-        cursor: pointer;
-    }
-
-    #stockBulkReponer { flex: none; accent-color: var(--accent); }
-    #stockBulkSummary { font-weight: 700; }
-    #stockBulkFamilies {
-        list-style: none;
-        max-height: min(34vh, 250px);
-        overflow-y: auto;
-        padding-inline-end: 14px;
-        scrollbar-width: thin;
-        scrollbar-color: var(--txt-faint) transparent;
-        scrollbar-gutter: stable;
-    }
-
-    #stockBulkFamilies li label {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 9px;
-        border-bottom: 1px solid var(--line-soft);
-        padding: 7px 0;
-        overflow-wrap: anywhere;
-        cursor: pointer;
-    }
-
-    #stockBulkFamilies li label:hover { background: var(--hover-bg); }
-    #stockBulkFamilies input { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
-    html[data-tone="dark"] #stockBulkFamilies input { color-scheme: dark; }
-    #stockBulkFamilies input:not(:checked) + span,
-    #stockBulkFamilies li strong { color: var(--txt-dim); }
-    #stockBulkPrevious { margin-top: 12px; color: var(--txt-dim); }
-    .stock-bulk-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-
     /* ---------- FILTROS EN CASCADA (Depósito > Zona > Familia) ---------- */
     .filter-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:16px 20px}
     .filter-step{gap:8px}
@@ -2124,25 +2010,11 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                         <div class="top-scrollbar-inner"></div>
                     </div>
                     <div class="sticky-thead-wrap" id="theadWrapStock">
-                        <table class="sticky-header-table stock-grid" id="stickyStockTable">
-                            <colgroup>
-                                <col class="stock-col-selection">
-                                <col class="stock-col-photos">
-                                <col class="stock-col-family">
-                                <col>
-                                <col class="stock-col-brand">
-                                <col class="stock-col-location">
-                                <col class="stock-col-minimum">
-                                <col class="stock-col-quantity">
-                                <col class="stock-col-status">
-                                <col class="stock-col-actions">
-                            </colgroup>
+                        <table class="sticky-header-table" id="stickyStockTable">
                             <thead>
                                 <tr>
-                                    <th data-sort="seleccion" class="stock-selection-header" scope="col">
-                                        <button type="button" class="stock-selection-sort" aria-label="Ordenar por selección">Sel. <span class="arrow" aria-hidden="true"></span></button>
-                                        <button type="button" id="btnSelectFilteredStock" title="Seleccionar todos los productos filtrados" aria-haspopup="dialog" disabled>Seleccionar todos</button>
-                                    </th>
+                                    <th data-sort="seleccion" style="text-align:center;">Sel. <span
+                                            class="arrow"></span></th>
                                     <th data-sort="fotos" style="text-align:center;">Foto(s) <span class="arrow"></span>
                                     </th>
                                     <th data-sort="familia">Familia <span class="arrow"></span></th>
@@ -2159,19 +2031,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                     </div>
                 </div>
                 <div class="table-scroll" id="scrollStock">
-                    <table class="stock-grid" id="stockTable">
-                        <colgroup>
-                            <col class="stock-col-selection">
-                            <col class="stock-col-photos">
-                            <col class="stock-col-family">
-                            <col>
-                            <col class="stock-col-brand">
-                            <col class="stock-col-location">
-                            <col class="stock-col-minimum">
-                            <col class="stock-col-quantity">
-                            <col class="stock-col-status">
-                            <col class="stock-col-actions">
-                        </colgroup>
+                    <table id="stockTable">
                         <tbody id="stockBody"></tbody>
                     </table>
                 </div>
@@ -2195,7 +2055,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             <div class="stats" id="toolsKpis"></div>
             <nav class="tools-subtabs" aria-label="Vistas de herramientas"><button type="button" class="tools-subtab active" data-tools-view="stock"><i class="fa-solid fa-screwdriver-wrench"></i> Todas las herramientas</button><button type="button" class="tools-subtab" data-tools-view="cargo"><i class="fa-solid fa-user-check"></i> Por persona</button><button type="button" class="tools-subtab" data-tools-view="movimientos"><i class="fa-solid fa-clock-rotate-left"></i> Historial</button></nav>
             <section class="table-wrap tools-section tools-view" data-tools-panel="movimientos" id="toolsTraceSection"><div class="tools-section-title"><div><strong>Buscar herramienta y ver su trazabilidad</strong><div class="tools-report-note">Buscá por código, nombre, persona u obra para ver dónde está y todos sus movimientos.</div></div></div><div class="tools-report-controls"><input id="toolTraceSearch" list="toolTraceCodes" type="search" placeholder="Código, herramienta, persona u obra"><datalist id="toolTraceCodes"></datalist></div><div id="toolsTraceResults" class="tools-trace-results"><p class="tools-report-note">Escribí al menos 2 caracteres para buscar.</p></div></section>
-            <section class="table-wrap tools-section tools-view" data-tools-panel="cargo" id="toolsPeopleSection"><div class="tools-section-title"><div><strong>Herramientas a cargo de cada persona</strong><div class="tools-report-note">Seleccioná una persona para ver sus herramientas, la obra y desde cuándo las tiene.</div></div><button type="button" class="btn primary" id="toolsPrintAllPeople">Descargar PDF de todo el personal</button></div><div class="table-scroll"><table class="tools-table"><thead><tr><th>Persona</th><th class="num">Herramientas</th><th>Obra</th><th class="num">Mayor tiempo registrado (días)</th></tr></thead><tbody id="toolsPeopleBody"></tbody></table></div></section>
+            <section class="table-wrap tools-section tools-view" data-tools-panel="cargo" id="toolsPeopleSection"><div class="tools-section-title"><div><strong>Herramientas y tenencias a cargo de cada persona</strong><div class="tools-report-note">Seleccioná una persona para ver sus herramientas, la obra y desde cuándo las tiene.</div></div><button type="button" class="btn primary" id="toolsPrintAllPeople">Descargar PDF de todo el personal</button></div><div class="table-scroll"><table class="tools-table"><thead><tr><th>Persona</th><th class="num">Herramientas</th><th>Obra</th><th class="num">Mayor tiempo registrado (días)</th></tr></thead><tbody id="toolsPeopleBody"></tbody></table></div></section>
             <details id="rnPendientesPanel" class="table-wrap tools-section tools-view rn-pendientes" data-tools-panel="stock"><summary class="tools-section-title"><strong>Pendientes del relevamiento</strong><span id="rnPendientesTotal" class="tools-report-note">Abrir para cargar la lista</span></summary><p class="tools-report-note">Herramientas encontradas que todavía no tienen código. Completalas desde esta lista para darles el alta.</p><button type="button" class="btn small" id="rnActualizarPendientes" style="margin:0 16px 12px">Actualizar lista</button><div class="table-scroll"><table class="tools-table"><thead><tr><th>Herramienta</th><th>Persona / lugar</th><th>Fecha conocida</th><th>Acción</th></tr></thead><tbody id="rnPendientesBody"></tbody></table></div></details>
 <section class="table-wrap tools-section tools-view" data-tools-panel="stock" id="toolsQuickSection"><div class="tools-section-title"><div><strong>¿Qué necesitás hacer?</strong><div class="tools-report-note">Buscá por nombre o código. Mirá cuántas hay disponibles, quién las tiene y elegí una unidad para registrar un movimiento.</div></div><div class="tools-section-actions"><button type="button" class="btn small" id="toolsOpenMovements"><i class="fa-solid fa-clock-rotate-left"></i> Ver movimientos</button></div></div><div class="tools-report-controls"><input id="toolsQuickCode" list="toolsQuickCodes" type="search" placeholder="Ej.: motosierra, taladro o MOCH-004" aria-label="Buscar herramienta por nombre o código" aria-controls="toolsQuickResults" autocomplete="off"><datalist id="toolsQuickCodes"></datalist><button type="button" class="btn primary" id="toolsQuickManage">Buscar herramienta</button><button type="button" class="btn" id="toolsQuickClear">Limpiar</button></div><div id="toolsQuickResults" class="quick-results"><p class="tools-report-note">Escribí el nombre de una herramienta para ver cantidades y códigos.</p></div></section>
             <div class="table-wrap tools-section tools-view" data-tools-panel="stock" id="toolsStockSection">
@@ -2377,7 +2237,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         <div class="fr-buttons" style="justify-content:flex-start"><button type="button" class="btn" id="frRead">Analizar foto con Gemini</button><button type="button" class="btn" id="frAdd">＋ Agregar producto manualmente</button></div>
         <div id="frStatus" role="status" aria-live="polite">La fecha del remito se muestra DD/MM/AAAA. El movimiento se registrará con fecha y hora local de Argentina, en formato 24 horas.</div>
         <div id="frLines"></div>
-        <div class="fr-buttons"><button type="button" class="btn" id="frCancel">Cancelar</button><button type="button" class="btn primary" id="frConfirm" disabled>Revisar y descontar</button></div>
+        <div class="fr-buttons"><button type="button" class="btn" id="frTenencias">Pasar a tenencias sin descontar</button><button type="button" class="btn" id="frCancel">Cancelar</button><button type="button" class="btn primary" id="frConfirm" disabled>Revisar y descontar</button></div>
       </section>
     </div>
 
@@ -2733,21 +2593,6 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         </div>
     </div>
 
-    <dialog id="stockBulkDialog" aria-labelledby="stockBulkTitle">
-        <h2 id="stockBulkTitle">Seleccionar todos los filtrados</h2>
-        <label class="stock-bulk-option">
-            <input type="checkbox" id="stockBulkReponer">
-            <span id="stockBulkReponerLabel">Incluir productos con estado Reponer</span>
-        </label>
-        <p id="stockBulkSummary" aria-live="polite"></p>
-        <ul id="stockBulkFamilies" aria-label="Productos por familia"></ul>
-        <p id="stockBulkPrevious" hidden></p>
-        <form method="dialog" class="stock-bulk-actions">
-            <button type="submit" class="btn ghost" autofocus>Cancelar</button>
-            <button type="button" class="btn primary" id="btnApplyFilteredStock">Marcar productos</button>
-        </form>
-    </dialog>
-
     <!-- Floating Cart Order Bar -->
     <div class="cart-order-bar" id="cartOrderBar" style="display:none;">
         <div style="display:flex;align-items:center;gap:8px;">
@@ -2801,7 +2646,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             document.getElementById('loginOverlay').style.display = user ? 'none' : 'flex';
             actualizarAccesoInformes();
             if (user) { cargarTodo(false); }
-            else { state.stock = []; state.mov = []; renderAll(); }
+            else { state.stock = []; state.mov = []; state.herramientas=[];state.herramientasMov=[];state.herramientasCargadas=false; if(typeof tenLimpiar==='function')tenLimpiar(); renderAll(); }
         });
 
         async function entrarLogin() {
@@ -3485,6 +3330,7 @@ function detalleCompletoInformeTool(h) {
                 const res = await fetch(`${CONFIG.WEB_APP_URL}?action=herr-datos&token=${token}&_=${Date.now()}`, { cache: 'no-store' });
                 const data = await res.json();
                 if (!data.ok) throw new Error(data.error || 'Error cargando herramientas');
+                if(typeof tenRecibir==='function')tenRecibir(data);
                 let movimientosRemotos=[];
                 if (Array.isArray(data.movimientos || data.historial || data.movs)) movimientosRemotos=(data.movimientos || data.historial || data.movs);
                 if (Array.isArray(data.intervencionesMantenimiento)) movimientosRemotos=movimientosRemotos.concat(data.intervencionesMantenimiento);
@@ -3516,6 +3362,7 @@ function detalleCompletoInformeTool(h) {
                 if (state.activeTab==='movherr') renderMovHerramientas();
             } catch (e) {
                 console.error('Error cargando herramientas:', e);
+                if(typeof tenError!=='undefined'){tenCargado=false;tenError='No se pudo actualizar la ficha completa: '+e.message;tenRender();}
                 showToast('No se pudieron cargar las herramientas: ' + e.message, true);
             } finally {
                 state.herramientasCargando=false;
@@ -4515,7 +4362,7 @@ function detalleCompletoInformeTool(h) {
             return products.map(product => stockRowSignature(product, false)).join('\u001e');
         }
 
-        function wireStockRowEvents(tr, product) {
+        function wireStockRowEvents(tr) {
             tr.querySelectorAll('.tool-stock-open').forEach(button => button.addEventListener('click', () => { state.herramientasUi.tipo=button.dataset.toolType; abrirHerramientas(); }));
             const cb = tr.querySelector('.select-cb');
             if (cb) cb.addEventListener('change', e => {
@@ -4533,7 +4380,6 @@ function detalleCompletoInformeTool(h) {
                     const badge = tr.querySelector('.pin-badge');
                     if (badge) badge.remove();
                 }
-                tr.dataset.rowSig = stockRowSignature(product);
                 updateCartOrderBar();
                 if (state.stockUi.sortKey === 'seleccion') {
                     renderStock();
@@ -4586,71 +4432,8 @@ function detalleCompletoInformeTool(h) {
             sel.value = ui.producto;
         }
 
-        const stockBulkDialog = document.getElementById('stockBulkDialog');
-        const stockBulkReponer = document.getElementById('stockBulkReponer');
-        const stockBulkFamilies = document.getElementById('stockBulkFamilies');
-        const stockBulkExcludedFamilies = new Set();
-        let stockBulkFamilyMarkup = '';
-        const btnSelectFilteredStock = document.getElementById('btnSelectFilteredStock');
-        const btnApplyFilteredStock = document.getElementById('btnApplyFilteredStock');
-
-        function renderStockBulkPreview(list) {
-            const ids = new Set();
-            const seenIds = new Set();
-            const families = new Map();
-            let reponerCount = 0;
-            for (const p of list) {
-                if (p.es_herramienta) continue;
-                if (p.estado === 'REPONER') {
-                    reponerCount++;
-                    if (!stockBulkReponer.checked) continue;
-                }
-                if (seenIds.has(p.id)) continue;
-                seenIds.add(p.id);
-                const label = String(p.familia || '').trim() || 'Sin familia';
-                const key = normalizeText(label);
-                if (!families.has(key)) families.set(key, { label, count: 0 });
-                families.get(key).count++;
-                if (!stockBulkExcludedFamilies.has(key)) ids.add(p.id);
-            }
-
-            stockBulkReponer.disabled = reponerCount === 0;
-            document.getElementById('stockBulkReponerLabel').textContent = `Incluir productos con estado Reponer (${reponerCount})`;
-            document.getElementById('stockBulkSummary').textContent = ids.size
-                ? `${ids.size} producto${ids.size === 1 ? '' : 's'} para marcar`
-                : 'No hay productos para marcar con esta opción.';
-            const familyMarkup = Array.from(families)
-                .sort(([, a], [, b]) => a.label.localeCompare(b.label, 'es', { numeric: true }))
-                .map(([key, { label, count }]) => `<li><label>
-                    <input type="checkbox" data-family="${escapeAttr(key)}">
-                    <span>${escapeHtml(label)}</span>
-                    <strong>${count} producto${count === 1 ? '' : 's'}</strong>
-                </label></li>`)
-                .join('');
-
-            // Mantiene el foco y la posición del listado al marcar o desmarcar una familia.
-            if (familyMarkup !== stockBulkFamilyMarkup) {
-                stockBulkFamilies.innerHTML = familyMarkup;
-                stockBulkFamilyMarkup = familyMarkup;
-            }
-            stockBulkFamilies.querySelectorAll('input[data-family]').forEach(checkbox => {
-                checkbox.checked = !stockBulkExcludedFamilies.has(checkbox.dataset.family);
-            });
-
-            const previous = document.getElementById('stockBulkPrevious');
-            const removed = Array.from(state.selectedIds).filter(id => !ids.has(id)).length;
-            previous.hidden = !ids.size || !removed;
-            previous.textContent = removed === 1
-                ? 'Se desmarcará 1 producto de la selección anterior.'
-                : `Se desmarcarán ${removed} productos de la selección anterior.`;
-            btnApplyFilteredStock.disabled = !ids.size;
-            return ids;
-        }
-
         function renderStock() {
             const list = stockFiltrado();
-            btnSelectFilteredStock.disabled = !list.some(p => !p.es_herramienta);
-            if (stockBulkDialog.open) renderStockBulkPreview(list);
             const body = document.getElementById('stockBody');
 
             if (list.length === 0) {
@@ -4687,7 +4470,7 @@ function detalleCompletoInformeTool(h) {
                             tr.innerHTML = innerHtml;
                             tr.className = className;
                             tr.dataset.rowSig = sig;
-                            wireStockRowEvents(tr, p);
+                            wireStockRowEvents(tr);
                         }
                     } else {
                         const { className, innerHtml } = buildStockRowHtml(p);
@@ -4697,7 +4480,7 @@ function detalleCompletoInformeTool(h) {
                         tr.className = className;
                         tr.innerHTML = innerHtml;
                         pendingRows.appendChild(tr);
-                        wireStockRowEvents(tr, p);
+                        wireStockRowEvents(tr);
                     }
                 });
                 insertPendingRows();
@@ -6695,8 +6478,7 @@ function detalleCompletoInformeTool(h) {
         // ============================================================
         function wireSortHeaders(tableId, uiRef, onSorted) {
             document.querySelectorAll(`#${tableId} thead th[data-sort]`).forEach(th => {
-                const trigger = th.querySelector('.stock-selection-sort') || th;
-                trigger.addEventListener('click', () => {
+                th.addEventListener('click', () => {
                     const key = th.dataset.sort;
                     if (key === 'seleccion') {
                         if (uiRef.sortKey === 'seleccion') {
@@ -7402,11 +7184,8 @@ function detalleCompletoInformeTool(h) {
                 timer = setTimeout(() => handler(event), delay);
             };
         }
-        const stockSearchInput = document.getElementById('stockSearch');
-        function applyStockSearch() {
-            const search = stockSearchInput.value;
-            if (state.stockUi.search === search) return;
-            const empiezaBusqueda = Boolean(search.trim()) && !String(state.stockUi.search || '').trim();
+        document.getElementById('stockSearch').addEventListener('input', debounceInput(e => {
+            const empiezaBusqueda = Boolean(String(e.target.value || '').trim()) && !String(state.stockUi.search || '').trim();
             if (empiezaBusqueda) {
                 // Una búsqueda por texto debe poder encontrar productos en cualquier
                 // zona o familia del depósito, sin filtros anteriores que oculten resultados.
@@ -7419,10 +7198,9 @@ function detalleCompletoInformeTool(h) {
                 buildZoneChips();
                 populateStockProductoFilter();
             }
-            state.stockUi.search = search;
+            state.stockUi.search = e.target.value;
             renderStock();
-        }
-        stockSearchInput.addEventListener('input', debounceInput(applyStockSearch));
+        }));
         document.getElementById('filterProductoStock').addEventListener('change', e => { state.stockUi.producto = e.target.value; renderStock(); });
         document.getElementById('filterEstado').addEventListener('change', e => { state.stockUi.estado = e.target.value; renderStock(); });
 
@@ -7458,36 +7236,6 @@ function detalleCompletoInformeTool(h) {
         document.getElementById('fichaPrint').addEventListener('click', imprimirFichaActual);
         document.getElementById('fichaOverlay').addEventListener('click', e => { if (e.target.id === 'fichaOverlay') cerrarFicha(); });
         // ⬆️ FIN NUEVO
-
-        btnSelectFilteredStock.addEventListener('click', () => {
-            applyStockSearch();
-            if (btnSelectFilteredStock.disabled) return;
-            stockBulkExcludedFamilies.clear();
-            stockBulkReponer.checked = state.stockUi.estado === 'REPONER';
-            renderStockBulkPreview(stockFiltrado());
-            stockBulkDialog.showModal();
-            stockBulkFamilies.scrollTop = 0;
-            state.modalOpen = true;
-        });
-        stockBulkReponer.addEventListener('change', () => renderStockBulkPreview(stockFiltrado()));
-        stockBulkFamilies.addEventListener('change', e => {
-            const checkbox = e.target;
-            const key = checkbox.dataset.family;
-            if (checkbox.checked) stockBulkExcludedFamilies.delete(key);
-            else stockBulkExcludedFamilies.add(key);
-            renderStockBulkPreview(stockFiltrado());
-        });
-        stockBulkDialog.addEventListener('close', () => { state.modalOpen = false; });
-        btnApplyFilteredStock.addEventListener('click', () => {
-            const ids = renderStockBulkPreview(stockFiltrado());
-            if (!ids.size) return;
-            state.selectedIds = ids;
-            Object.keys(state.batchDraftQtys).forEach(id => {
-                if (!ids.has(id)) delete state.batchDraftQtys[id];
-            });
-            stockBulkDialog.close();
-            renderStock();
-        });
 
         wireSortHeaders('stickyStockTable', state.stockUi, renderStock);
         wireSortHeaders('stickyMovTable', state.movUi, renderMov);
@@ -7900,12 +7648,13 @@ function detalleCompletoInformeTool(h) {
             const tableScroll = document.getElementById(scrollId);
             if (!topWrap || !tableScroll) return;
 
-            if (tableId && stickyTableId) {
-                const updateWidths = () => syncHeaderWidths(tableId, stickyTableId, wrapId);
-                window.addEventListener('resize', updateWidths);
-                window.addEventListener('tableRendered', updateWidths);
-                setTimeout(updateWidths, 50);
-            }
+            const updateAll = () => {
+                syncHeaderWidths(tableId, stickyTableId, wrapId);
+            };
+
+            window.addEventListener('resize', updateAll);
+            window.addEventListener('tableRendered', updateAll);
+            setTimeout(updateAll, 50);
 
             let isSyncing = false;
             const syncScroll = (source) => {
@@ -7923,7 +7672,7 @@ function detalleCompletoInformeTool(h) {
             if (theadWrap) theadWrap.addEventListener('scroll', () => syncScroll(theadWrap), { passive: true });
         }
 
-        setupTopScrollSync('topScrollStock', 'theadWrapStock', 'scrollStock');
+        setupTopScrollSync('topScrollStock', 'theadWrapStock', 'scrollStock', 'stockTable', 'stickyStockTable');
         setupTopScrollSync('topScrollMov', 'theadWrapMov', 'scrollMov', 'movTable', 'stickyMovTable');
 
         // Barra lateral: logo, contraer/expandir y cerrar sesión
@@ -8027,9 +7776,10 @@ document.getElementById('responsablesRevisar').addEventListener('click',async()=
   let cab=null, inicio=0;
   for(let n=1;n<=Math.min(15,hoja.rowCount);n++) {
    const mapa={}; hoja.getRow(n).eachCell((c,i)=>mapa[normalizarCabeceraResponsables(textoCeldaResponsables(c))]=i);
+   if(!mapa.RESPONSABLE && mapa['COLUMNA 7'])mapa.RESPONSABLE=mapa['COLUMNA 7'];
    if(mapa.CODIGO && mapa.RESPONSABLE && mapa.MOVIMIENTO) {cab=mapa;inicio=n;break;}
   }
-  if(!cab) throw Error('Faltan las columnas CODIGO, RESPONSABLE o MOVIMIENTO.');
+  if(!cab) throw Error('Faltan las columnas CODIGO, RESPONSABLE (o Columna 7) o MOVIMIENTO.');
   const registros=[];
   for(let n=inicio+1;n<=hoja.rowCount;n++) {
    const row=hoja.getRow(n), leer=k=>cab[k]?textoCeldaResponsables(row.getCell(cab[k])):'';
@@ -8059,7 +7809,7 @@ document.getElementById('responsablesAplicar').addEventListener('click',async()=
   const r=await apiPostSeguro(revisionResponsables); if(!r?.ok) throw Error(r?.error||'No se pudo actualizar.');
   revisionResponsables=null;
   msg.textContent=`Actualizadas ${r.actualizados} herramientas. Respaldo: ${r.respaldo||'no requerido'}.`;
-  await cargarHerramientas();
+  await cargarHerramientas(true);
  } catch(e) {
   revisionResponsables=null;
   msg.textContent=e.message+' Revisá Unidades Herramientas y Movimientos Herramientas antes de volver a importar.';
@@ -8657,6 +8407,13 @@ for (const id of ['ahCerrar','ahCerrarX']) ahEl(id).addEventListener('click',()=
  $('btnFotoRemito').onclick=()=>{if(isDemo||!auth.currentUser){showToast('Ingresá al sistema conectado para descontar stock.',true);return;}if(!products().length){showToast('Esperá a que cargue el stock y volvé a intentar.',true);return;}overlay.classList.add('show');};
  $('frCancel').onclick=()=>{overlay.classList.remove('show');};overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.classList.remove('show');});
  $('frAdd').onclick=()=>addLine('', 1);
+ $('frTenencias').onclick=async()=>{
+  if(savingDiscount){status.textContent='Esperá a que finalice el descuento antes de cambiar de operación.';return;}
+  if(isDemo||!auth.currentUser){status.textContent='Ingresá al sistema para registrar tenencias.';return;}
+  const items=[...lines.querySelectorAll('.fr-line')].map(r=>({material:r.querySelector('.fr-text').value,cantidad:r.querySelector('.fr-qty').value}));
+  if(!items.length){status.textContent='Leé el remito o agregá sus artículos primero.';return;}
+  try{await tenRemitoAbrir({items,numero:$('frRemito').value,fecha:$('frFecha').value,obra:$('frObra').value,responsable:$('frResponsable').value});overlay.classList.remove('show');}catch(e){status.textContent=e.message;}
+ };
  $('frRemito').oninput=updateConfirm;$('frResponsable').oninput=updateConfirm;
  file.onchange=()=>{ocrFile=file.files?.[0]||null;lines.replaceChildren();confirmBtn.disabled=true;status.textContent=ocrFile?'Foto lista. Tocá “Analizar foto con Gemini”.':'Elegí o sacá una foto del remito.';if(photoUrl)URL.revokeObjectURL(photoUrl);if(ocrFile){photoUrl=URL.createObjectURL(ocrFile);preview.src=photoUrl;preview.hidden=false;}else preview.hidden=true;};
  $('frRead').onclick = async () => {
@@ -8731,6 +8488,228 @@ for (const id of ['ahCerrar','ahCerrarX']) ahEl(id).addEventListener('click',()=
 };
  confirmBtn.onclick=async()=>{if(savingDiscount)return;const rows=[...lines.querySelectorAll('.fr-line')];if(!$('frRemito').value.trim()){status.textContent='Falta el número de remito.';$('frRemito').focus();return;}if(!$('frResponsable').value.trim()){status.textContent='Falta indicar quién retira o recibe los materiales.';$('frResponsable').focus();return;}if(!rows.length){status.textContent='Agregá al menos un producto del remito.';return;}const sinProducto=rows.find(r=>!r.querySelector('.fr-product').value);if(sinProducto){status.textContent='Elegí el producto del stock para cada renglón. Usá “Buscar en stock” si no aparece entre las sugerencias.';sinProducto.querySelector('.fr-product-search').focus();return;}const sinCantidad=rows.find(r=>!(Number(r.querySelector('.fr-qty').value)>0));if(sinCantidad){status.textContent='Revisá la cantidad: cada renglón debe tener un número mayor que cero.';sinCantidad.querySelector('.fr-qty').focus();return;}const fechaEntrada=$('frFecha').value.trim(),fechaRemito=fechaEntrada?fechaRemitoDMY(fechaEntrada):'';if(fechaEntrada&&!fechaRemito){status.textContent='La fecha del remito debe ser válida y estar en formato DD/MM/AAAA.';$('frFecha').focus();return;}const grouped=new Map();for(const r of rows){const id=r.querySelector('.fr-product').value,qty=Number(r.querySelector('.fr-qty').value)||0;grouped.set(id,(grouped.get(id)||0)+qty);}const items=[...grouped].map(([id,cantidad])=>({id,cantidad}));const details=items.map(it=>{const p=products().find(x=>String(x.id)===it.id);return `• ${p?.descripcion||it.id}: ${it.cantidad} ${p?.unidad||'un'}`;}).join('\n');savingDiscount=true;updateConfirm();status.textContent='Enviando descuento al servidor… ';try{const obs=['REMITO: '+$('frRemito').value.trim(),fechaRemito?'FECHA REMITO: '+fechaRemito:'',$('frFile').files?.[0]?.name?'FOTO REMITO: '+$('frFile').files[0].name:'',`CARGA DESDE FOTO (${items.length} PRODUCTO(S))`].filter(Boolean).join(' | ');const resp=await apiPostSeguro({accion:'ajuste-rapido',zona:products().find(p=>String(p.id)===items[0].id)?.zona||'',tipo_movimiento:'SALIDA',fecha:'',nro_remito:$('frRemito').value.trim(),responsable:$('frResponsable').value.trim(),obra:$('frObra').value.trim(),obs_general:obs,items});if(!resp?.ok)throw Error(resp?.error||'El Apps Script rechazó la salida.');status.textContent=`Salida guardada correctamente. N.º de envío ${resp.envio||'—'}. Fecha y hora de Buenos Aires en formato 24 h.`;await cargarTodo(true);setTimeout(()=>{overlay.classList.remove('show');lines.replaceChildren();file.value='';$('frRemito').value='';$('frFecha').value='';$('frResponsable').value='';$('frObra').value='';preview.hidden=true;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';savingDiscount=false;updateConfirm();},1500);}catch(e){status.textContent=e.message||'No se pudo registrar. Revisá Movimientos antes de volver a enviar.';savingDiscount=false;updateConfirm();}};
 })();
+</script>
+<style>
+#tenenciasPanel{padding:18px;margin:18px 0}#tenenciasPanel .ten-controls{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.ten-note{color:var(--txt-dim);font-size:12px;line-height:1.6}.ten-table{min-width:900px}#tenDialog{background:var(--bg-card);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:24px;width:min(760px,95vw);max-height:90vh;overflow:auto;margin:auto}#tenDialog::backdrop{background:#0009}.ten-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ten-grid label{display:flex;flex-direction:column;gap:5px}.ten-grid input,.ten-grid select,.ten-grid textarea,#tenenciasPanel input{padding:10px;background:var(--bg-elev);color:var(--txt);border:1px solid var(--line);border-radius:6px}.ten-wide{grid-column:1/-1}#tenMensaje,#tenDialogMensaje{white-space:pre-wrap;margin:10px 0}#tenRevision{max-height:350px;overflow:auto}#tenenciasPanel details{margin-top:14px}@media(max-width:600px){.ten-grid{grid-template-columns:1fr}.ten-wide{grid-column:auto}}
+.ten-table small,#toolsPeopleBody td>small{display:block;margin-top:4px;color:var(--txt-dim);font-size:12px;line-height:1.4}.ten-controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.ten-grid input,.ten-grid select,.ten-grid textarea{width:100%;min-width:0}
+</style>
+<section id="tenenciasPanel" class="table-wrap tools-section tools-view" data-tools-panel="cargo">
+ <h3>Tenencias sin conteo y artículos sin código</h3>
+ <p class="ten-note">Lo que ya tiene cada persona. No suma ni descuenta stock. Cantidad vacía = pendiente de conteo; fecha vacía = desconocida. El código de referencia se puede completar después. Los consumibles permanecen en el historial aunque se marquen consumidos.</p>
+ <div class="ten-controls"><button type="button" class="btn primary" id="tenNuevo">Registrar tenencia inicial</button><button type="button" class="btn" id="tenActualizar">Actualizar</button><input id="tenPersona" placeholder="Filtrar persona, artículo o código" aria-label="Filtrar tenencias"><button type="button" class="btn" id="tenImprimir">PDF / historial de esta selección</button></div>
+ <div id="tenMensaje" role="status">Los registros se cargarán junto con las herramientas.</div>
+ <div class="table-scroll"><table class="tools-table ten-table"><thead><tr><th>Persona</th><th>Artículo / grupo</th><th>Código</th><th>Cantidad</th><th>Obra</th><th>Fecha conocida</th><th>Situación</th><th>Acciones</th></tr></thead><tbody id="tenBody"></tbody></table></div>
+ <details><summary>Importar tenencias actuales desde BASE DE DATOS</summary><p class="ten-note">Se revisan las filas A CARGO. Reconoce RESPONSABLE o Columna 7. Los códigos que ya existen en herramientas se omiten. Las filas iguales se conservan como registros separados; volver a importar el mismo contenido no las duplica. Revisá coincidencias y filas omitidas antes de confirmar.</p><div class="ten-controls"><input id="tenArchivo" type="file" accept=".xlsx" aria-label="Excel actualizado"><button type="button" class="btn" id="tenRevisar">Revisar Excel</button><button type="button" class="btn primary" id="tenAplicar" disabled>Confirmar filas nuevas</button></div><div id="tenRevision"></div></details>
+ <details><summary>Historial de tenencias de esta selección</summary><div class="table-scroll"><table class="tools-table ten-table"><thead><tr><th>Registrado</th><th>Acción</th><th>Persona</th><th>Artículo</th><th>Código en ese momento</th><th>Cantidad</th><th>Estado</th><th>Registró</th></tr></thead><tbody id="tenHistorial"></tbody></table></div></details>
+</section>
+<dialog id="tenDialog"><form id="tenForm"><h3 id="tenDialogTitulo">Registrar tenencia inicial</h3><p class="ten-note">Registrá datos conocidos. Asignar un código de referencia no crea existencias en el depósito. Para administrar una unidad ya incorporada a Herramientas, usá Vincular.</p><div class="ten-grid">
+ <label>Responsable<input id="tenResponsable" required maxlength="1500"></label><label>Grupo<select id="tenGrupo"><option>SIN CLASIFICAR</option><option>HERRAMIENTA</option><option>CONSUMIBLE</option><option>EPP</option></select></label>
+ <label class="ten-wide">Descripción<input id="tenDescripcion" required maxlength="1500"></label><label>Detalle / medida<input id="tenDetalle" maxlength="1500"></label><label>Marca<input id="tenMarca" maxlength="1500"></label>
+ <label>Cantidad conocida (dejar vacía si falta contar)<input id="tenCantidad" type="number" min="0.000001" step="any"></label><label>Unidad<input id="tenUnidad" value="UN" required></label>
+ <label>Obra<input id="tenObra"></label><label>Fecha conocida (opcional)<input id="tenFecha" type="date"></label><label>Remito<input id="tenRemito"></label><label>Código de referencia (opcional)<input id="tenCodigo" maxlength="60"></label>
+ <label>Situación<select id="tenEstado"><option>A CARGO</option><option>DEVUELTO</option><option>CONSUMIDO</option><option value="VINCULADO">Vincular unidad existente en Herramientas</option></select></label><label class="ten-wide">Observaciones<textarea id="tenObservaciones" maxlength="1500"></textarea></label>
+ </div><div id="tenDialogMensaje" role="status"></div><div class="ten-controls"><button class="btn primary" type="submit">Guardar en historial</button><button class="btn" type="button" id="tenCerrar">Cerrar</button></div></form></dialog>
+<script>
+// Complemento de tenencias: no modifica state.herramientas ni el cálculo de stock.
+document.getElementById('toolsPeopleSection').after(document.getElementById('tenenciasPanel'));
+let tenRegistros=[],tenEventos=[],tenLegados=[],tenCargado=false,tenError='',tenEditado=null,tenOcupado=false,tenRevision=null;
+const tenCampos={Responsable:'responsable',Grupo:'grupo',Descripcion:'descripcion',Detalle:'detalle',Marca:'marca',Cantidad:'cantidad',Unidad:'unidad',Obra:'obra',Fecha:'fecha',Remito:'remito',Codigo:'codigo',Estado:'estado',Observaciones:'observaciones'};
+const tenEl=id=>document.getElementById(id);
+function tenLimpiar(){tenRegistros=[];tenEventos=[];tenLegados=[];tenCargado=false;tenError='';tenEditado=null;tenRevision=null;if(tenEl('tenDialog').open)tenEl('tenDialog').close();tenEl('tenRevision').replaceChildren();tenEl('tenAplicar').disabled=true;tenRender();}
+function tenCantidad(p){return p.cantidad==null?'Pendiente de conteo':String(p.cantidad)+' '+(p.unidad||'UN');}
+function tenCoincide(p,q){return !q||[p.responsable,p.descripcion,p.detalle,p.codigo,p.id].some(v=>normalizarTextoMovimiento(v||'').includes(normalizarTextoMovimiento(q)))||buscarPersonaTool(p.responsable||'',q);}
+function tenActivos(){return [...tenRegistros,...tenLegados].filter(p=>p.estado==='A CARGO');}
+function tenRecibir(data){
+ if(!Array.isArray(data.tenencias)||!Array.isArray(data.tenencias_eventos)){tenCargado=false;tenError='Publicá el Apps Script actualizado para consultar las tenencias. No se muestra una ficha completa sin esta información.';tenRender();return;}
+ tenRegistros=data.tenencias;tenEventos=data.tenencias_eventos;tenLegados=data.tenencias_legadas||[];tenCargado=true;tenError='';tenRender();
+}
+async function tenCargar(){
+ if(isDemo||!auth.currentUser)throw Error('Ingresá al sistema conectado para consultar tenencias.');
+ const u=new URL(CONFIG.WEB_APP_URL);u.searchParams.set('action','rpm-tenencias-datos');u.searchParams.set('token',await getIdToken());u.searchParams.set('_',Date.now());
+ try{const r=await(await fetch(u,{cache:'no-store'})).json();if(!r.ok)throw Error(r.error||'No se pudieron cargar las tenencias.');tenRecibir({tenencias:r.registros,tenencias_eventos:r.eventos,tenencias_legadas:r.legados});if(state.herramientasUi.vista==='cargo')renderPersonasHerramientas();}
+ catch(e){tenCargado=false;tenError='No se pudo actualizar la ficha completa: '+e.message;tenRender();throw e;}
+}
+function tenRender(){
+ if(!tenEl('tenBody'))return;
+ const q=tenEl('tenPersona').value.trim(),regs=[...tenRegistros,...tenLegados].filter(p=>tenCoincide(p,q));
+ tenEl('tenMensaje').textContent=tenError||(tenCargado?`${regs.length} registros complementarios. Las cantidades pendientes no se suman como unidades.`:'Ingresá y actualizá para cargar las tenencias.');
+ tenEl('tenBody').innerHTML=tenCargado?(regs.map(p=>`<tr><td>${escTool(p.responsable)}</td><td><strong>${escTool(p.descripcion)}</strong><small class="tools-report-note">${escTool([p.detalle,p.marca,p.grupo].filter(Boolean).join(' · '))}</small></td><td>${escTool(p.codigo||'Sin código')}<small class="tools-report-note">${escTool(p.id)}</small></td><td>${escTool(tenCantidad(p))}</td><td>${escTool(p.obra||'Sin indicar')}</td><td>${escTool(p.fecha||'Desconocida')}</td><td>${escTool(p.estado)}${p.codigo&&p.estado==='A CARGO'&&p.grupo==='HERRAMIENTA'&&state.herramientas.some(h=>normalizarTextoMovimiento(h.codigo)===normalizarTextoMovimiento(p.codigo))?'<small>Ya existe en Herramientas: revisar vinculación</small>':''}</td><td>${p.legado?'<span class="ten-note">Editar en Pendientes del relevamiento</span>':p.estado==='VINCULADO'?'<span class="ten-note">Administrar en Herramientas</span>':`<button type="button" class="btn small" data-ten-edit="${escTool(p.id)}">Editar / codificar</button>`}</td></tr>`).join('')||'<tr><td colspan="8">No hay tenencias complementarias para esta selección.</td></tr>'):'<tr><td colspan="8">Tenencias pendientes de cargar.</td></tr>';
+ // El ID permanente permite seguir cambios de responsable y de código.
+ const ids=new Set(regs.map(p=>p.id));
+ const eventos=tenEventos.filter(e=>ids.has(e.registro_id)||tenCoincide(e.datos,q));
+ tenEl('tenHistorial').innerHTML=tenCargado?(eventos.slice().reverse().map(e=>`<tr><td>${escTool(e.registrado)}</td><td>${escTool(e.accion)}</td><td>${escTool(e.datos.responsable)}</td><td>${escTool(e.datos.descripcion)}<small>${escTool(e.registro_id)}</small></td><td>${escTool(e.datos.codigo||'Sin código')}</td><td>${escTool(tenCantidad(e.datos))}</td><td>${escTool(e.datos.estado)}</td><td>${escTool(e.datos.registrado_por||'—')}</td></tr>`).join('')||'<tr><td colspan="8">Sin eventos para esta selección. Los pendientes anteriores se muestran en la ficha sin inventar eventos históricos.</td></tr>'):'';
+ tenEl('tenBody').querySelectorAll('[data-ten-edit]').forEach(b=>b.onclick=()=>tenAbrir(b.dataset.tenEdit));
+}
+function tenBloquear(on){tenOcupado=on;document.querySelectorAll('#tenDialog input,#tenDialog select,#tenDialog textarea,#tenDialog button,#tenenciasPanel button,#tenArchivo').forEach(e=>e.disabled=on);if(!on)tenEl('tenAplicar').disabled=!tenRevision?.cambios?.length;}
+function tenAbrir(id=''){
+ if(isDemo||!auth.currentUser)return showToast('Ingresá al sistema para guardar.',true);
+ tenEditado=id?tenRegistros.find(p=>p.id===id):null;if(id&&!tenEditado)return;
+ tenEl('tenForm').reset();Object.entries(tenCampos).forEach(([field,k])=>{tenEl('ten'+field).value=tenEditado?.[k]??({unidad:'UN',grupo:'SIN CLASIFICAR',estado:'A CARGO'}[k]||'');});
+ tenEl('tenDialogTitulo').textContent=id?'Editar / codificar tenencia':'Registrar tenencia inicial';tenEl('tenDialogMensaje').textContent='';tenEl('tenEstado').disabled=!id;tenEl('tenFecha').max=rnHoy();tenEl('tenDialog').showModal();
+}
+tenEl('tenForm').onsubmit=async e=>{
+ e.preventDefault();if(tenOcupado)return;
+ const payload={accion:'rpm-tenencias-guardar',id:tenEditado?.id||'',version:tenEditado?.version||0};Object.entries(tenCampos).forEach(([field,k])=>payload[k]=tenEl('ten'+field).value.trim());
+ // Se conserva el mismo payload/txid durante los reintentos de transporte.
+ tenBloquear(true);tenEl('tenDialogMensaje').textContent='Guardando…';let guardado=false;
+ try{const r=await apiPostSeguro(payload);if(!r?.ok)throw Error(r?.error||'No se pudo guardar.');guardado=true;tenEl('tenDialog').close();await tenCargar();showToast('Tenencia guardada con su historial.');}
+ catch(err){(guardado?tenEl('tenMensaje'):tenEl('tenDialogMensaje')).textContent=(guardado?'Guardado. No se pudo refrescar la vista: ':'')+err.message;}finally{tenBloquear(false);if(!tenEditado)tenEl('tenEstado').disabled=true;}
+};
+tenEl('tenDialog').addEventListener('cancel',e=>{if(tenOcupado)e.preventDefault();});
+tenEl('tenCerrar').onclick=()=>{if(!tenOcupado)tenEl('tenDialog').close();};
+tenEl('tenNuevo').onclick=()=>tenAbrir();tenEl('tenPersona').oninput=tenRender;
+tenEl('tenActualizar').onclick=async()=>{tenBloquear(true);try{await tenCargar();}catch(e){showToast(e.message,true);}finally{tenBloquear(false);}};
+function tenCelda(c){const v=c.value;if(v==null)return '';if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v==='object'){if(v.error)throw Error('Celda con error Excel: '+v.error);if(v.richText)return v.richText.map(t=>t.text).join('').trim();if('result'in v){if(v.result?.error)throw Error('Fórmula con error: '+v.result.error);return v.result??'';}if(v.formula)throw Error('Fórmula sin resultado guardado.');return v.text||'';}return v;}
+function tenFechaExcel(v){if(v==='')return '';if(typeof v==='number')return new Date(Date.UTC(1899,11,30)+v*86400000).toISOString().slice(0,10);const s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');throw Error('Fecha de Excel no reconocida: '+s);}
+async function tenLeerExcel(file){
+ const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());const hoja=wb.worksheets.find(s=>normalizarCabeceraResponsables(s.name)==='BASE DE DATOS');if(!hoja)throw Error('Falta la hoja BASE DE DATOS.');
+ let cab,inicio;for(let n=1;n<=Math.min(15,hoja.rowCount);n++){const m={};hoja.getRow(n).eachCell((c,i)=>m[normalizarCabeceraResponsables(String(tenCelda(c)))]=i);if(m['HERRAMIENTA / EQUIPO']&&m.MOVIMIENTO){cab=m;inicio=n;break;}}
+ if(!cab||!(cab.RESPONSABLE||cab['COLUMNA 7']))throw Error('Faltan descripción, MOVIMIENTO o RESPONSABLE / Columna 7.');
+ const regs=[];for(let n=inicio+1;n<=hoja.rowCount;n++){const row=hoja.getRow(n),leer=k=>cab[k]?tenCelda(row.getCell(cab[k])):'';try{const descripcion=leer('HERRAMIENTA / EQUIPO');if(!String(descripcion).trim())continue;regs.push({fila:n,descripcion,detalle:leer('DETALLE'),marca:leer('MARCA'),codigo:leer('CODIGO'),responsable:leer(cab.RESPONSABLE?'RESPONSABLE':'COLUMNA 7'),cantidad:leer('CANTIDAD'),unidad:leer('UNIDAD')||'UN',obra:leer('OBRA'),movimiento:leer('MOVIMIENTO'),fecha:tenFechaExcel(leer('FECHA')),remito:leer('N° REMITO')||leer('Nº REMITO')||leer('N REMITO'),observaciones:leer('OBSERVACIONES'),grupo:'SIN CLASIFICAR'});}catch(e){regs.push({fila:n,error:e.message});}}
+ return regs;
+}
+function tenInvalidar(){tenRevision=null;tenEl('tenAplicar').disabled=true;tenEl('tenRevision').textContent='Volvé a revisar el archivo antes de confirmar.';}
+tenEl('tenArchivo').onchange=tenInvalidar;
+tenEl('tenRevisar').onclick=async()=>{
+ tenInvalidar();const f=tenEl('tenArchivo').files[0];if(!f)return showToast('Seleccioná el Excel.',true);tenBloquear(true);tenEl('tenRevision').textContent='Leyendo y comparando…';
+ try{const registros=await tenLeerExcel(f),payload={accion:'rpm-tenencias-importar',fase:'REVISAR',registros},r=await apiPostSeguro(payload);if(!r?.ok)throw Error(r?.error||'No se pudo revisar.');tenRevision={...payload,fase:'APLICAR',huella:r.huella,cambios:r.cambios};delete tenRevision._txid;
+ tenEl('tenRevision').innerHTML=`<p><strong>${r.cambios.length} filas nuevas · ${r.omitidos.length} omitidas para revisar</strong></p><p class="ten-note">Se cargarán como SIN CLASIFICAR. No se genera ninguna salida ni se ajusta stock.</p><table class="tools-table"><thead><tr><th>Persona</th><th>Artículo</th><th>Cantidad</th><th>Código</th></tr></thead><tbody>${r.cambios.map(p=>`<tr><td>${escTool(p.responsable)}</td><td>${escTool(p.descripcion+' '+p.detalle)}</td><td>${escTool(tenCantidad(p))}</td><td>${escTool(p.codigo||'Sin código')}</td></tr>`).join('')}</tbody></table><h4>Filas omitidas</h4><table class="tools-table"><thead><tr><th>Fila Excel</th><th>Artículo</th><th>Motivo</th></tr></thead><tbody>${r.omitidos.map(p=>`<tr><td>${escTool(p.fila)}</td><td>${escTool(p.descripcion)}</td><td>${escTool(p.motivo)}</td></tr>`).join('')}</tbody></table>`;
+ }catch(e){tenEl('tenRevision').textContent=e.message;}finally{tenBloquear(false);}
+};
+tenEl('tenAplicar').onclick=async()=>{
+ if(!tenRevision||tenOcupado)return;const payload={...tenRevision};delete payload.cambios;tenBloquear(true);let guardado=false;
+ try{const r=await apiPostSeguro(payload);if(!r?.ok)throw Error(r?.error||'No se pudo importar.');guardado=true;tenRevision=null;tenEl('tenRevision').textContent=`${r.total} tenencias guardadas con su historial. No se modificó el stock.`;await tenCargar();}
+ catch(e){tenRevision=null;tenEl('tenMensaje').textContent=(guardado?'La importación se guardó. ':'')+e.message+' Actualizá y revisá antes de repetir.';}finally{tenBloquear(false);}
+};
+function tenTablaComplementos(rows){return `<table><thead><tr><th>Artículo / grupo</th><th>Código / ID</th><th>Cantidad</th><th>Obra</th><th>Fecha conocida</th><th>Situación</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${escTool([p.descripcion,p.detalle,p.marca,p.grupo].filter(Boolean).join(' · '))}</td><td>${escTool(p.codigo||'Sin código')}<small>${escTool(p.id)}</small></td><td>${escTool(tenCantidad(p))}</td><td>${escTool(p.obra||'Sin indicar')}</td><td>${escTool(p.fecha||'Desconocida')}</td><td>${escTool(p.estado)}</td></tr>`).join('')}</tbody></table>`;}
+function tenHistorialHtml(persona){const ev=tenEventos.filter(e=>mismaPersonaTool(e.datos.responsable,persona));return ev.length?'<h3>Historial complementario registrado</h3>'+`<table><thead><tr><th>Registrado</th><th>Acción</th><th>Artículo / ID</th><th>Código</th><th>Cantidad</th><th>Situación</th></tr></thead><tbody>${ev.map(e=>`<tr><td>${escTool(e.registrado)}</td><td>${escTool(e.accion)}</td><td>${escTool(e.datos.descripcion)}<small>${escTool(e.registro_id)}</small></td><td>${escTool(e.datos.codigo||'Sin código')}</td><td>${escTool(tenCantidad(e.datos))}</td><td>${escTool(e.datos.estado)}</td></tr>`).join('')}</tbody></table>`:'';}
+const tenRenderPersonasOriginal=renderPersonasHerramientas;
+renderPersonasHerramientas=function(){
+ tenRenderPersonasOriginal();const body=tenEl('toolsPeopleBody');if(!body)return;const activos=tenActivos();
+ const nombres=[...new Set(activos.map(p=>nombrePersonaTool(p.responsable)))];
+ nombres.forEach(nombre=>{
+  const regs=activos.filter(p=>mismaPersonaTool(p.responsable,nombre));let row=[...body.querySelectorAll('[data-persona-tool]')].find(r=>mismaPersonaTool(r.dataset.personaTool,nombre));
+  if(!row){if(!body.querySelector('[data-persona-tool]'))body.replaceChildren();row=document.createElement('tr');row.dataset.personaTool=nombre;row.className='tools-person-main';row.tabIndex=0;row.innerHTML=`<td><strong>${escTool(nombre)}</strong></td><td>0 herramientas</td><td>${escTool([...new Set(regs.map(p=>p.obra||'Sin indicar'))].join(', '))}</td><td>Sin fecha</td>`;body.append(row);row.onclick=()=>{state.herramientasUi.personaAbierta=state.herramientasUi.personaAbierta===nombre?'':nombre;renderPersonasHerramientas();};row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click();}};}
+  row.children[1].insertAdjacentHTML('beforeend',`<small class="tools-report-note">${regs.length} registros sin conteo / complementarios</small>`);
+  if(mismaPersonaTool(state.herramientasUi.personaAbierta,nombre)){
+   let detail=row.nextElementSibling;if(!detail?.classList.contains('tools-person-detail')){detail=document.createElement('tr');detail.className='tools-person-detail';detail.innerHTML='<td colspan="4"></td>';row.after(detail);}
+   const box=document.createElement('div');box.style.padding='14px';box.innerHTML='<h4>Tenencias complementarias a cargo</h4><p class="ten-note">Las cantidades pendientes no equivalen a una unidad. Código de referencia: no acredita stock contado.</p>'+tenTablaComplementos(regs)+`<button type="button" class="btn small" data-ten-pdf>PDF completo de esta persona</button>`;box.querySelector('[data-ten-pdf]').onclick=()=>tenPdf(nombre);detail.children[0].append(box);
+  }
+ });
+ if(!tenCargado)body.insertAdjacentHTML('afterbegin',`<tr><td colspan="4" class="ten-note">${escTool(tenError||'Falta cargar tenencias complementarias para completar estas fichas.')}</td></tr>`);
+ tenRender();
+};
+async function tenPdf(persona='',soloComplementos=false){
+ try{if(state.herramientasCargando)throw Error('Las herramientas están cargando. Esperá y volvé a intentar.');await tenCargar();if(!soloComplementos){await cargarHerramientas(true);if(!tenCargado)throw Error(tenError);}
+ const q=soloComplementos?tenEl('tenPersona').value.trim():'';
+ const nombres=new Map();const agregar=n=>{if(n&&(!persona||mismaPersonaTool(n,persona)))nombres.set(clavePersonaTool(n),nombrePersonaTool(n));};
+ if(!soloComplementos)salidasActualesTool().forEach(x=>agregar(x.persona));
+ [...tenRegistros,...tenLegados].filter(p=>tenCoincide(p,q)).forEach(p=>agregar(p.responsable));tenEventos.filter(e=>tenCoincide(e.datos,q)).forEach(e=>agregar(e.datos.responsable));
+ let html='<p>Ficha de tenencias. Las herramientas codificadas y las tenencias complementarias se muestran por separado. Pendiente de conteo no equivale a cero ni a una unidad. Las fechas conocidas del relevamiento no acreditan la fecha exacta de entrega. Generado: '+escTool(fechaTool())+'</p>';
+ [...nombres.values()].sort().forEach(n=>{const tools=soloComplementos?[]:salidasActualesTool().filter(x=>mismaPersonaTool(x.persona,n));const regs=(soloComplementos?[...tenRegistros,...tenLegados]:tenActivos()).filter(p=>mismaPersonaTool(p.responsable,n)&&tenCoincide(p,q));html+='<section><h2>'+escTool(n)+'</h2>';if(tools.length)html+='<h3>Herramientas codificadas actualmente a cargo</h3><table><thead><tr><th>Código</th><th>Herramienta</th><th>Cantidad</th><th>Obra</th><th>Fecha entrega / referencia</th></tr></thead><tbody>'+tools.map(x=>`<tr><td>${escTool(x.h.codigo)}</td><td>${escTool([x.h.tipo,x.h.descripcion].filter(Boolean).join(' · '))}</td><td>1 UN</td><td>${escTool(x.obra||'Sin indicar')}</td><td>${fechaTenenciaHtmlTool(x)}</td></tr>`).join('')+'</tbody></table>';if(regs.length)html+='<h3>Tenencias complementarias'+(soloComplementos?'':' actualmente a cargo')+'</h3>'+tenTablaComplementos(regs);html+=tenHistorialHtml(n)+'</section>';});
+ if(!nombres.size)throw Error('No hay registros para imprimir.');await imprimirHtmlHerramientas('Ficha de tenencias del personal',html);
+ }catch(e){showToast('No se pudo generar la ficha: '+e.message,true);}
+}
+imprimirHerramientasPersona=persona=>tenPdf(persona);imprimirTodoPersonalHerramientas=()=>tenPdf();tenEl('toolsPrintAllPeople').onclick=()=>tenPdf();tenEl('tenImprimir').onclick=()=>tenPdf('',true);
+tenRender();
+if(state.herramientasCargadas&&auth.currentUser&&!isDemo)tenCargar().catch(e=>console.warn(e.message));
+</script>
+
+<style>
+#tenLoteDialog{background:var(--bg-card);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(1120px,96vw);max-height:92vh;overflow:auto;margin:auto}#tenLoteDialog::backdrop{background:#0009}#tenLoteDialog h3{font-size:20px;margin-bottom:8px}#tenLoteDialog input,#tenLoteDialog select,#tenLoteDialog textarea{background:var(--bg-elev);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:10px;min-width:0;width:100%;font:inherit}#tenLoteDialog label{display:flex;flex-direction:column;gap:6px;font-size:12px}.ten-lote-comun{display:grid;grid-template-columns:2fr 2fr 1.3fr 1fr;gap:12px;margin:18px 0}.ten-lote-row{display:grid;grid-template-columns:32px minmax(160px,2.1fr) minmax(120px,1.3fr) minmax(100px,1.1fr) 95px 70px 115px 38px;gap:8px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}.ten-lote-num{align-self:center;font-weight:700;color:var(--txt-dim)}.ten-lote-row .ten-lote-quitar{padding:10px 0;min-height:38px}.ten-lote-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0;flex-wrap:wrap}#tenLoteMensaje{white-space:pre-wrap;line-height:1.5;margin:10px 0}#tenLoteContador{font-size:12px;color:var(--txt-dim)}@media(max-width:900px){.ten-lote-comun{grid-template-columns:1fr 1fr}.ten-lote-row{grid-template-columns:30px 1fr 1fr}.ten-lote-row label:first-of-type{grid-column:2/-1}.ten-lote-row .ten-lote-quitar{grid-column:3;justify-self:end;width:38px}}@media(max-width:500px){#tenLoteDialog{padding:16px}.ten-lote-comun{grid-template-columns:1fr}.ten-lote-row{grid-template-columns:24px 1fr 1fr;gap:8px}.ten-lote-row input,.ten-lote-row select{font-size:13px}}
+@media(max-width:900px){.ten-lote-row{grid-template-columns:26px minmax(0,1fr)}.ten-lote-row label,.ten-lote-row label:first-of-type{grid-column:2/-1}.ten-lote-row .ten-lote-quitar{grid-column:2;justify-self:end}.ten-lote-row label{font-size:12px}}
+</style>
+<dialog id="tenLoteDialog"><form id="tenLoteForm">
+ <h3>Varios artículos para una persona</h3>
+ <p class="ten-note">Completá el responsable una sola vez y agregá todos los artículos. Esta carga registra lo que ya tiene: no descuenta stock del depósito.</p>
+ <details id="tenLoteFotoPanel" style="margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:8px"><summary>Cargar artículos desde una foto de remito</summary><p class="ten-note">Usa el mismo lector de remitos del sistema. Revisá la transcripción y elegí quién los tiene. La lectura no guarda artículos ni modifica stock.</p><div class="ten-controls"><input id="tenLoteFoto" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Foto del remito" style="max-width:350px"><button type="button" id="tenLoteLeer" class="btn">Leer foto del remito</button></div><img id="tenLoteFotoVista" alt="Foto del remito seleccionada" hidden style="max-width:100%;max-height:260px;object-fit:contain;margin-top:12px"><p id="tenLoteFotoEstado" class="ten-note" role="status">Elegí una foto para comenzar.</p></details>
+ <div class="ten-lote-comun"><label>Responsable<input id="tenLoteResponsable" required maxlength="1500" placeholder="Apellido y nombre"></label><label>Obra / destino<input id="tenLoteObra" maxlength="1500" placeholder="Opcional"></label><label>Fecha conocida<input id="tenLoteFecha" type="date"></label><label>Remito<input id="tenLoteRemito" maxlength="1500" placeholder="Opcional"></label></div>
+ <p class="ten-note">Un renglón por artículo. Si son iguales y conocés la cantidad, podés agruparlos. Cantidad y código vacíos quedan pendientes.</p>
+ <div id="tenLoteFilas"></div>
+ <div class="ten-lote-actions"><button type="button" id="tenLoteAgregar" class="btn">+ Agregar otro artículo</button><span id="tenLoteContador" role="status"></span></div>
+ <label>Observaciones para esta carga<textarea id="tenLoteObs" rows="2" maxlength="1500" placeholder="Opcional"></textarea></label>
+ <label id="tenLoteRevisionRemito" hidden style="margin:14px 0;display:none"><span><input type="checkbox" id="tenLoteRevisado" style="width:auto;margin-right:8px">Revisé los artículos, las cantidades y el responsable de este remito. Se registrará una tenencia inicial sin descontar stock.</span></label>
+ <div id="tenLoteMensaje" role="status"></div>
+ <div class="ten-lote-actions"><button type="submit" id="tenLoteGuardar" class="btn primary">Guardar todos en el historial</button><button type="button" id="tenLoteCerrar" class="btn">Cerrar</button></div>
+</form></dialog>
+<script>
+let tenLoteEnviando=false,tenLotePayload=null,tenLoteLeyendo=false,tenLoteDesdeRemito=false,tenLoteFotoUrl='';
+const tenBotonLote=document.createElement('button');tenBotonLote.type='button';tenBotonLote.id='tenVarios';tenBotonLote.className='btn primary';tenBotonLote.textContent='Cargar varios artículos';
+tenEl('tenNuevo').before(tenBotonLote);tenEl('tenNuevo').classList.remove('primary');tenEl('tenNuevo').textContent='Cargar un artículo';
+function tenLoteContar(){const n=tenEl('tenLoteFilas').children.length;tenEl('tenLoteContador').textContent=n+' renglón'+(n===1?'':'es')+' · cantidades pendientes se conservan sin contar';tenEl('tenLoteAgregar').disabled=n>=100;[...tenEl('tenLoteFilas').children].forEach((r,i)=>r.querySelector('.ten-lote-num').textContent=String(i+1).padStart(2,'0'));}
+function tenLoteFila(p={}){
+ if(tenLoteEnviando||tenEl('tenLoteFilas').children.length>=100)return;
+ const row=document.createElement('div');row.className='ten-lote-row';
+ row.innerHTML='<span class="ten-lote-num"></span><label>Artículo<input data-k="descripcion" required maxlength="1500" placeholder="Ej.: martillo"></label><label>Detalle / marca<input data-k="detalle" maxlength="1500" placeholder="Medida, modelo…"></label><label>Grupo<select data-k="grupo"><option>HERRAMIENTA</option><option>CONSUMIBLE</option><option>EPP</option><option>SIN CLASIFICAR</option></select></label><label>Cantidad<input data-k="cantidad" type="number" min="0.000001" step="any" placeholder="Sin contar"></label><label>Unidad<input data-k="unidad" value="UN" required maxlength="30"></label><label>Código<input data-k="codigo" maxlength="60" placeholder="Opcional"></label><button type="button" class="btn ten-lote-quitar" aria-label="Quitar artículo">×</button>';
+ row.querySelectorAll('[data-k]').forEach(e=>{if(p[e.dataset.k]!=null)e.value=p[e.dataset.k];});
+ row.querySelector('button').onclick=()=>{if(tenLoteEnviando)return;if(tenEl('tenLoteFilas').children.length===1){row.querySelectorAll('input').forEach(e=>e.value=e.dataset.k==='unidad'?'UN':'');}else row.remove();tenLotePayload=null;tenEl('tenLoteRevisado').checked=false;tenLoteContar();};
+ tenEl('tenLoteFilas').append(row);tenLotePayload=null;tenEl('tenLoteRevisado').checked=false;tenLoteContar();return row;
+}
+function tenLoteAbrir(){
+ if(isDemo||!auth.currentUser)return showToast('Ingresá al sistema para guardar.',true);
+ if(tenLoteEnviando||tenLoteLeyendo)return;tenEl('tenLoteForm').reset();tenEl('tenLoteFilas').replaceChildren();tenLotePayload=null;tenLoteDesdeRemito=false;tenEl('tenLoteRevisionRemito').hidden=true;tenEl('tenLoteRevisionRemito').style.display='none';tenEl('tenLoteRemito').required=false;tenEl('tenLoteMensaje').textContent='';tenEl('tenLoteFotoEstado').textContent='Elegí una foto para comenzar.';tenEl('tenLoteFotoVista').hidden=true;if(tenLoteFotoUrl){URL.revokeObjectURL(tenLoteFotoUrl);tenLoteFotoUrl='';}tenEl('tenLoteFecha').max=rnHoy();
+ for(let i=0;i<3;i++)tenLoteFila();tenEl('tenLoteDialog').showModal();tenEl('tenLoteResponsable').focus();
+}
+tenBotonLote.onclick=tenLoteAbrir;
+tenEl('tenLoteAgregar').onclick=()=>{const row=tenLoteFila();if(row)row.querySelector('input').focus();};
+tenEl('tenLoteCerrar').onclick=()=>{if(!tenLoteEnviando&&!tenLoteLeyendo)tenEl('tenLoteDialog').close();};
+tenEl('tenLoteDialog').addEventListener('cancel',e=>{if(tenLoteEnviando||tenLoteLeyendo)e.preventDefault();});
+tenEl('tenLoteForm').addEventListener('input',()=>{tenLotePayload=null;});
+tenEl('tenLoteForm').addEventListener('change',()=>{tenLotePayload=null;});
+tenEl('tenLoteForm').onsubmit=async e=>{
+ e.preventDefault();if(tenLoteEnviando||tenLoteLeyendo)return;
+ if(tenLoteDesdeRemito&&!tenEl('tenLoteRevisado').checked){tenEl('tenLoteMensaje').textContent='Revisá los datos del remito y marcá la casilla antes de guardar.';tenEl('tenLoteRevisado').focus();return;}
+ if(!tenLotePayload){
+  const val=id=>tenEl(id).value.trim(),items=[...tenEl('tenLoteFilas').children].map(row=>Object.fromEntries([...row.querySelectorAll('[data-k]')].map(e=>[e.dataset.k,e.value.trim()])));
+  tenLotePayload={accion:'rpm-tenencias-lote',responsable:val('tenLoteResponsable'),obra:val('tenLoteObra'),fecha:val('tenLoteFecha'),remito:val('tenLoteRemito'),observaciones:val('tenLoteObs'),items,desde_remito:tenLoteDesdeRemito,remito_revisado:tenEl('tenLoteRevisado').checked};
+ }
+ tenLoteEnviando=true;tenEl('tenLoteForm').querySelectorAll('input,select,textarea,button').forEach(e=>e.disabled=true);tenEl('tenLoteMensaje').textContent='Validando y guardando todos los artículos…';let guardado=false;
+ try{
+  const r=await apiPostSeguro(tenLotePayload);if(!r?.ok)throw Error(r?.error||'No se pudo guardar la carga.');guardado=true;tenLotePayload=null;tenEl('tenLoteDialog').close();await tenCargar();showToast(r.repetida?'Este remito ya estaba registrado; no se duplicaron artículos.':(r.total||'Los')+' artículos guardados en el historial de la persona.');
+ }catch(err){(guardado?tenEl('tenMensaje'):tenEl('tenLoteMensaje')).textContent=(guardado?'La carga se guardó, pero no se pudo actualizar la vista. ':'')+err.message;}
+ finally{tenLoteEnviando=false;tenEl('tenLoteForm').querySelectorAll('input,select,textarea,button').forEach(e=>e.disabled=false);tenLoteContar();}
+};
+const tenLimpiarSinLote=tenLimpiar;
+tenLimpiar=function(){tenLimpiarSinLote();tenLotePayload=null;tenEl('tenLoteForm').reset();tenEl('tenLoteFilas').replaceChildren();if(tenEl('tenLoteDialog').open)tenEl('tenLoteDialog').close();};
+</script>
+
+<script>
+// Se reutiliza la ruta de lectura existente; esta fase nunca escribe tenencias ni stock.
+function tenRemitoFecha(v){const s=String(v||'').trim();if(!s)return '';let m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return s;m=s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';}
+function tenRemitoCargar(datos){
+ const items=Array.isArray(datos.items)?datos.items:[];
+ if(!items.length||items.length>100)throw Error('El remito debe contener entre 1 y 100 artículos.');
+ const filas=items.map((x,i)=>{const descripcion=String(x.material||x.descripcion||'').trim();if(!descripcion)throw Error('Falta la descripción del renglón '+(i+1)+'.');const q=String(x.cantidad??'').trim(),n=Number(q.replace(',','.'));return {descripcion,detalle:'',grupo:'SIN CLASIFICAR',cantidad:q&&Number.isFinite(n)&&n>0?n:'',unidad:'UN',codigo:''};});
+ // Se sustituyen las filas solo después de validar toda la transcripción.
+ tenEl('tenLoteFilas').replaceChildren();filas.forEach(tenLoteFila);
+ tenEl('tenLoteRemito').value=String(datos.numero||'').trim();tenEl('tenLoteFecha').value=tenRemitoFecha(datos.fecha);tenEl('tenLoteObra').value=String(datos.obra||datos.destino||'').trim();
+ if(datos.responsable)tenEl('tenLoteResponsable').value=String(datos.responsable).trim();
+ tenLoteDesdeRemito=true;tenLotePayload=null;tenEl('tenLoteRemito').required=true;tenEl('tenLoteRevisionRemito').hidden=false;tenEl('tenLoteRevisionRemito').style.display='flex';tenEl('tenLoteRevisado').checked=false;
+ tenEl('tenLoteMensaje').textContent='Se cargaron '+filas.length+' renglones para revisar. Completá quién los tiene, verificá cantidades, unidades y grupos, y confirmá la revisión. Todavía no se guardó nada.';
+}
+async function tenRemitoAbrir(datos){tenLoteAbrir();tenRemitoCargar(datos);}
+async function tenRemitoComprimir(file){
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error('Elegí una imagen JPG, PNG o WebP.');
+ return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{try{const scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);const b64=c.toDataURL('image/jpeg',.72).split(',')[1];if(!b64)throw Error('No se pudo preparar la foto.');resolve(b64);}catch(e){reject(e);}finally{URL.revokeObjectURL(url);}};img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('No se pudo abrir la imagen.'));};img.src=url;});
+}
+tenEl('tenLoteFoto').onchange=()=>{
+ if(tenLoteFotoUrl)URL.revokeObjectURL(tenLoteFotoUrl);const file=tenEl('tenLoteFoto').files[0];tenLoteFotoUrl=file?URL.createObjectURL(file):'';tenEl('tenLoteFotoVista').src=tenLoteFotoUrl;tenEl('tenLoteFotoVista').hidden=!file;tenEl('tenLoteFotoEstado').textContent=file?'Foto lista. Leerla reemplazará los renglones de esta carga; no guarda ni descuenta stock.':'Elegí una foto para comenzar.';tenEl('tenLoteRevisado').checked=false;
+};
+tenEl('tenLoteLeer').onclick=async()=>{
+ if(tenLoteLeyendo||tenLoteEnviando)return;
+ const file=tenEl('tenLoteFoto').files[0];if(!file){tenEl('tenLoteFotoEstado').textContent='Elegí una foto del remito.';return;}
+ tenLoteLeyendo=true;tenEl('tenLoteForm').querySelectorAll('input,select,textarea,button').forEach(e=>e.disabled=true);tenEl('tenLoteFotoEstado').textContent='Leyendo el remito…';
+ try{const foto_base64=await tenRemitoComprimir(file),r=await apiPost({accion:'remito-analizar-ia',foto_base64});if(!r?.ok)throw Error(r?.error||'No se pudo leer el remito.');
+  // El lector no decide la persona: siempre se conserva la elegida por el usuario.
+  tenRemitoCargar({items:r.items,numero:r.numero,fecha:r.fecha,obra:r.obra,destino:r.destino});tenEl('tenLoteFotoEstado').textContent='Lectura lista. Revisá los renglones antes de guardar.';
+ }catch(e){tenEl('tenLoteFotoEstado').textContent=e.message+' Los renglones anteriores se conservaron.';}
+ finally{tenLoteLeyendo=false;tenEl('tenLoteForm').querySelectorAll('input,select,textarea,button').forEach(e=>e.disabled=false);tenLoteContar();}
+};
+// Cualquier corrección posterior exige volver a confirmar la revisión.
+tenEl('tenLoteForm').addEventListener('input',e=>{if(e.target.id!=='tenLoteRevisado')tenEl('tenLoteRevisado').checked=false;});
+tenEl('tenLoteForm').addEventListener('change',e=>{if(e.target.id!=='tenLoteRevisado')tenEl('tenLoteRevisado').checked=false;});
+tenEl('tenLoteRevisado').addEventListener('change',()=>{if(tenEl('tenLoteRevisado').checked)tenEl('tenLoteMensaje').textContent='Revisión confirmada. Al guardar se registrarán todos los artículos a nombre de esta persona, sin descontar stock.';});
+
 </script>
 </body>
 </html>
