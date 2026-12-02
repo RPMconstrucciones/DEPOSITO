@@ -1731,6 +1731,74 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
 
     /* Rendimiento: sin desenfoque en superficies grandes */
     .table-wrap, .filter-panel, .toolbar, .stat, .side { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+    /* ---------- STOCK EN CELULAR: cada fila pasa a ser una tarjeta ---------- */
+    @media (max-width: 700px) {
+        .sticky-top-bar:has(#stickyStockTable) { display: none; }
+        #scrollStock { overflow-x: visible; }
+        #stockTable { display: block; width: 100%; min-width: 0; table-layout: auto; }
+        #stockTable colgroup { display: none; }
+        #stockTable tbody { display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+        #stockBody > tr[data-row-id] { contain-intrinsic-size: auto 190px; }
+
+        #stockTable tbody tr {
+            display: grid;
+            grid-template-columns: 28px 52px minmax(0, 1fr) minmax(0, 1fr) auto;
+            grid-template-areas:
+                "sel foto fam   fam   act"
+                "sel foto desc  desc  desc"
+                "sel foto marca marca marca"
+                "sel foto ubic  ubic  ubic"
+                "sel foto stock min   estado";
+            gap: 8px 10px;
+            align-items: start;
+            padding: 12px;
+            border: 1px solid var(--glass-line);
+            border-radius: 14px;
+            background: color-mix(in srgb, var(--txt) 4%, transparent);
+        }
+        #stockTable tbody tr.row-selected { background: var(--accent-soft); border-color: var(--accent); }
+        #stockTable tbody tr.empty-row { display: block; border: none; background: none; }
+
+        #stockTable tbody tr:nth-child(n) td:nth-child(n) {
+            display: block;
+            min-width: 0;
+            padding: 0;
+            border: none;
+            overflow: visible;
+            text-overflow: clip;
+            text-align: left;
+            white-space: normal;
+            background: transparent !important;
+        }
+        #stockTable tbody td:nth-child(1) { grid-area: sel; padding-top: 2px; }
+        #stockTable tbody td:nth-child(2) { grid-area: foto; }
+        #stockTable tbody td:nth-child(3) { grid-area: fam; }
+        #stockTable tbody td:nth-child(4) { grid-area: desc; }
+        #stockTable tbody td:nth-child(5) { grid-area: marca; }
+        #stockTable tbody td:nth-child(6) { grid-area: ubic; }
+        #stockTable tbody td:nth-child(7) { grid-area: min; align-self: center; }
+        #stockTable tbody td:nth-child(8) { grid-area: stock; align-self: center; display: flex; align-items: center; gap: 6px; }
+        #stockTable tbody td:nth-child(9) { grid-area: estado; align-self: center; }
+        #stockTable tbody td:nth-child(10) { grid-area: act; justify-self: end; }
+
+        #stockTable tbody td:nth-child(1) input { width: 22px; height: 22px; }
+        #stockTable .thumbs-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+        #stockTable .thumb, #stockTable .thumb-empty { width: 44px; height: 44px; }
+        #stockTable .act-edit { width: 38px; height: 38px; }
+        #stockTable tbody td:nth-child(3) .fam-badge { white-space: normal; }
+
+        /* Etiquetas chiquitas para los datos que en la tabla tenían encabezado */
+        #stockTable tbody td:nth-child(5)::before { content: "Marca: "; }
+        #stockTable tbody td:nth-child(6)::before { content: "Ubicación: "; margin-right: 4px; }
+        #stockTable tbody td:nth-child(7)::before { content: "Mín: "; }
+        #stockTable tbody td:nth-child(5)::before,
+        #stockTable tbody td:nth-child(6)::before,
+        #stockTable tbody td:nth-child(7)::before {
+            color: var(--txt-faint); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+        }
+        #stockTable tbody td:nth-child(5), #stockTable tbody td:nth-child(7) { font-size: 13px; }
+    }
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script>
