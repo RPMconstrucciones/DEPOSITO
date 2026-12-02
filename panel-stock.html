@@ -1764,18 +1764,32 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
 
     #stockBulkReponer { flex: none; accent-color: var(--accent); }
     #stockBulkSummary { font-weight: 700; }
-    #stockBulkFamilies { list-style: none; max-height: min(34vh, 250px); overflow: auto; }
-    #stockBulkFamilies li {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 12px;
+    #stockBulkFamilies {
+        list-style: none;
+        max-height: min(34vh, 250px);
+        overflow-y: auto;
+        padding-inline-end: 14px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--txt-faint) transparent;
+        scrollbar-gutter: stable;
+    }
+
+    #stockBulkFamilies li label {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 9px;
         border-bottom: 1px solid var(--line-soft);
         padding: 7px 0;
         overflow-wrap: anywhere;
+        cursor: pointer;
     }
 
-    #stockBulkFamilies li strong { flex: none; color: var(--txt-dim); }
+    #stockBulkFamilies li label:hover { background: var(--hover-bg); }
+    #stockBulkFamilies input { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
+    html[data-tone="dark"] #stockBulkFamilies input { color-scheme: dark; }
+    #stockBulkFamilies input:not(:checked) + span,
+    #stockBulkFamilies li strong { color: var(--txt-dim); }
     #stockBulkPrevious { margin-top: 12px; color: var(--txt-dim); }
     .stock-bulk-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
@@ -4574,11 +4588,15 @@ function detalleCompletoInformeTool(h) {
 
         const stockBulkDialog = document.getElementById('stockBulkDialog');
         const stockBulkReponer = document.getElementById('stockBulkReponer');
+        const stockBulkFamilies = document.getElementById('stockBulkFamilies');
+        const stockBulkExcludedFamilies = new Set();
+        let stockBulkFamilyMarkup = '';
         const btnSelectFilteredStock = document.getElementById('btnSelectFilteredStock');
         const btnApplyFilteredStock = document.getElementById('btnApplyFilteredStock');
 
         function renderStockBulkPreview(list) {
             const ids = new Set();
+            const seenIds = new Set();
             const families = new Map();
             let reponerCount = 0;
             for (const p of list) {
@@ -4587,12 +4605,13 @@ function detalleCompletoInformeTool(h) {
                     reponerCount++;
                     if (!stockBulkReponer.checked) continue;
                 }
-                if (ids.has(p.id)) continue;
-                ids.add(p.id);
+                if (seenIds.has(p.id)) continue;
+                seenIds.add(p.id);
                 const label = String(p.familia || '').trim() || 'Sin familia';
                 const key = normalizeText(label);
                 if (!families.has(key)) families.set(key, { label, count: 0 });
                 families.get(key).count++;
+                if (!stockBulkExcludedFamilies.has(key)) ids.add(p.id);
             }
 
             stockBulkReponer.disabled = reponerCount === 0;
@@ -4600,10 +4619,23 @@ function detalleCompletoInformeTool(h) {
             document.getElementById('stockBulkSummary').textContent = ids.size
                 ? `${ids.size} producto${ids.size === 1 ? '' : 's'} para marcar`
                 : 'No hay productos para marcar con esta opción.';
-            document.getElementById('stockBulkFamilies').innerHTML = Array.from(families.values())
-                .sort((a, b) => a.label.localeCompare(b.label, 'es', { numeric: true }))
-                .map(({ label, count }) => `<li><span>${escapeHtml(label)}</span><strong>${count} producto${count === 1 ? '' : 's'}</strong></li>`)
+            const familyMarkup = Array.from(families)
+                .sort(([, a], [, b]) => a.label.localeCompare(b.label, 'es', { numeric: true }))
+                .map(([key, { label, count }]) => `<li><label>
+                    <input type="checkbox" data-family="${escapeAttr(key)}">
+                    <span>${escapeHtml(label)}</span>
+                    <strong>${count} producto${count === 1 ? '' : 's'}</strong>
+                </label></li>`)
                 .join('');
+
+            // Mantiene el foco y la posición del listado al marcar o desmarcar una familia.
+            if (familyMarkup !== stockBulkFamilyMarkup) {
+                stockBulkFamilies.innerHTML = familyMarkup;
+                stockBulkFamilyMarkup = familyMarkup;
+            }
+            stockBulkFamilies.querySelectorAll('input[data-family]').forEach(checkbox => {
+                checkbox.checked = !stockBulkExcludedFamilies.has(checkbox.dataset.family);
+            });
 
             const previous = document.getElementById('stockBulkPrevious');
             const removed = Array.from(state.selectedIds).filter(id => !ids.has(id)).length;
@@ -7430,12 +7462,21 @@ function detalleCompletoInformeTool(h) {
         btnSelectFilteredStock.addEventListener('click', () => {
             applyStockSearch();
             if (btnSelectFilteredStock.disabled) return;
+            stockBulkExcludedFamilies.clear();
             stockBulkReponer.checked = state.stockUi.estado === 'REPONER';
             renderStockBulkPreview(stockFiltrado());
             stockBulkDialog.showModal();
+            stockBulkFamilies.scrollTop = 0;
             state.modalOpen = true;
         });
         stockBulkReponer.addEventListener('change', () => renderStockBulkPreview(stockFiltrado()));
+        stockBulkFamilies.addEventListener('change', e => {
+            const checkbox = e.target;
+            const key = checkbox.dataset.family;
+            if (checkbox.checked) stockBulkExcludedFamilies.delete(key);
+            else stockBulkExcludedFamilies.add(key);
+            renderStockBulkPreview(stockFiltrado());
+        });
         stockBulkDialog.addEventListener('close', () => { state.modalOpen = false; });
         btnApplyFilteredStock.addEventListener('click', () => {
             const ids = renderStockBulkPreview(stockFiltrado());
