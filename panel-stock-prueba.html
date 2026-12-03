@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PRUEBA · RPM Stock — Panel con circuito de herramientas</title>
+    <title>PRUEBA · RPM Stock — Herramientas con circuito</title>
     <style>
         :root {
             --bg: #0b1220;
@@ -2175,6 +2175,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
 
         <!-- HERRAMIENTAS PANEL -->
         <div id="panel-herramientas" style="display:none;">
+<div id="cxHost"><iframe id="cxFrame" title="Circuito de herramientas"></iframe></div>
                 <div class="tools-page-head">
                     <div>
                         <div class="brand-eyebrow">Trazabilidad individual</div>
@@ -2929,7 +2930,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             document.querySelectorAll('#panel-herramientas [data-tools-view]').forEach(button=>button.classList.toggle('active',button.dataset.toolsView===vista));
         }
         function cambiarVistaHerramientas(vista) {
-            if (!['stock','cargo','movimientos','cx-obras','cx-fin','cx-relev','cx-remitos'].includes(vista)) return;
+            if (!['stock','cargo','movimientos'].includes(vista)) return;
             state.herramientasUi.vista=vista;
             aplicarVistaHerramientas();
             renderHerramientas();
@@ -8891,177 +8892,512 @@ tenEl('tenLoteRevisado').addEventListener('change',()=>{if(tenEl('tenLoteRevisad
 </script>
 
 <style id="cx-css">
-/* ===== circuito de herramientas (PRUEBA) ===== */
+/* PRUEBA: la pestaña Herramientas muestra el diseño del circuito (se oculta lo anterior, no se borra) */
+#panel-herramientas > :not(#cxHost){display:none!important}
+#cxHost{margin:0}
+#cxFrame{display:block;width:100%;height:calc(100vh - 150px);min-height:640px;border:1px solid var(--line);border-radius:12px;background:#0b1220}
 .cx-badge-prueba{position:fixed;left:12px;bottom:12px;z-index:90;background:var(--amber-soft);color:var(--amber);border:1px solid #5a4410;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-.cx-strip{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}
-.cx-strip-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.cx-pills{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
-.cx-b{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
-.cx-b.cod{background:var(--devol-bg);color:var(--devol-fg)}.cx-b.sc,.cx-b.amb{background:var(--amber-soft);color:var(--amber)}
-.cx-b.co{background:#2a2250;color:#c4b5fd}.cx-b.ok{background:var(--ok-bg);color:var(--ok-fg)}.cx-b.bad{background:var(--bad-bg);color:var(--bad-fg)}.cx-b.dim{background:#2a2f3f;color:var(--txt-dim)}
-.cx-chip{background:var(--bg-elev);border:1px solid var(--line);color:var(--txt-dim);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
-.cx-chip.on{background:var(--accent-soft);border-color:var(--accent);color:#fff}
-.cx-chip.bad{border-color:#6b2222;color:var(--bad-fg);background:var(--bad-bg)}.cx-chip.amb{border-color:#5a4410;color:var(--amber);background:var(--amber-soft)}
-.cx-link{background:none;border:0;padding:0;text-align:left;font-weight:600;cursor:pointer;color:var(--txt);font:inherit}.cx-link:hover{color:var(--devol-fg);text-decoration:underline}
-.cx-dim{color:var(--txt-dim)}
-.cx-det{margin-top:6px}.cx-det summary{cursor:pointer;color:var(--txt-dim);font-size:13px}.cx-al{padding:5px 0;border-bottom:1px solid var(--line-soft);font-size:13px}
-.cx-card{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
-.cx-box{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:var(--bg-elev)}
-.cx-h{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
-.cx-acts{display:flex;gap:5px;flex-wrap:wrap}
-.cx-rem{font-family:var(--mono);background:var(--bg-elev);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:13px}.cx-rem.sn{background:var(--bad-bg);border-color:#6b2222;color:var(--bad-fg)}
-.cx-age.old{color:var(--bad-fg);font-weight:600}.cx-age.mid{color:var(--amber)}
-.cx-panel{padding:18px;margin:18px 0}.cx-panel h3{margin:0 0 4px}.cx-panel h4{margin:14px 0 6px}
-.cx-panel .ten-controls{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;align-items:center}
-.cx-panel input,.cx-win input,.cx-win select,.cx-win textarea{background:var(--bg-elev);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--txt);font:inherit}
-.cx-panel .ten-controls input[type=text],.cx-panel .ten-controls input:not([type]){flex:1 1 240px}
-.cx-t td,.cx-t th{vertical-align:top}
-.cx-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
-.cx-kpi{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.cx-kpi small{display:block;color:var(--txt-dim)}.cx-kpi b{font-size:22px}.cx-kpi.bad b{color:var(--bad-fg)}
-.cx-n{background:var(--bad-bg);color:var(--bad-fg);border-radius:999px;font-size:11px;padding:1px 7px;margin-left:6px}
-.cx-foot-note{text-align:right;font-size:12px;color:var(--txt-dim);margin:0 4px 10px}
-.cx-back{position:fixed;inset:0;background:rgba(3,7,15,.72);display:flex;align-items:center;justify-content:center;z-index:1000;padding:10px}
-.cx-win{background:var(--bg-elev);border:1px solid var(--line);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px;padding:16px;color:var(--txt)}
-.cx-win h3{margin:0 0 4px;font-size:18px}.cx-win label{display:block;font-size:13px;color:var(--txt-dim)}.cx-win label>*{margin-top:4px;color:var(--txt);width:100%}
-.cx-row{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin:10px 0}@media(max-width:560px){.cx-row{grid-template-columns:1fr}}
-.cx-chk{display:flex!important;align-items:center;gap:6px;margin-top:22px}.cx-chk input{width:auto!important;margin:0!important}
-.cx-req{color:var(--bad-fg)}.cx-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
-.cx-err{background:var(--bad-bg);color:var(--bad-fg);border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
-.cx-warn{background:var(--amber-soft);color:var(--amber);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
-.cx-info{background:var(--devol-bg);color:var(--devol-fg);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
-.cx-sel{display:grid;grid-template-columns:auto 1fr 96px;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line-soft)}.cx-sel input[type=number]{padding:5px 8px;width:100%}
-</style><div class="cx-badge-prueba">COPIA DE PRUEBA · circuito de herramientas</div><script id="cx-js">
-/* ===== CIRCUITO DE HERRAMIENTAS (PRUEBA) · módulo agregado sobre el panel =====
-   - LEE los datos reales que el panel ya cargó (herramientas con código, tenencias sin código, historial).
-   - Lo nuevo (relevamientos, obras terminadas, seguimientos, devolución/consumo parcial de lo sin código,
-     cambio de obra) se guarda SOLO en este navegador (localStorage). No escribe en la planilla.
-   - Para lo que tiene código usa las fichas del panel de siempre (gestionarHerramienta / tenAbrir). */
-(function(){
-'use strict';
-if(window.__cx)return;window.__cx=1;
-var LS='rpm_circuito_prueba_v1',D0={relevDias:90,avisoDias:15,seguimientoDias:7};
-var O={ev:[],seq:0,cfg:Object.assign({},D0)};
-try{var s0=JSON.parse(localStorage.getItem(LS)||'null');if(s0&&Array.isArray(s0.ev))O=s0;O.cfg=Object.assign({},D0,O.cfg||{});}catch(e){}
-function save(){try{localStorage.setItem(LS,JSON.stringify(O))}catch(e){}}
-var $=function(id){return document.getElementById(id)};
-function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
-function U(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim()}
-function pad(n){return ('0'+n).slice(-2)}
-function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-function hoy(){try{if(typeof rnHoy==='function'){var r=rnHoy();if(/^\d{4}-\d{2}-\d{2}$/.test(r))return r}}catch(e){}return iso(new Date())}
-function dias(f){if(!f)return null;return Math.round((new Date(hoy()+'T00:00:00')-new Date(f+'T00:00:00'))/86400000)}
-function fmtF(f){if(!f)return '—';var p=String(f).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:f}
-function addDias(f,n){var d=new Date(f+'T00:00:00');d.setDate(d.getDate()+n);return iso(d)}
-function toIso(v){if(!v)return '';var d=(typeof parseFechaTool==='function')?parseFechaTool(v):new Date(v);return(d&&!isNaN(d.getTime()))?iso(d):''}
-function remNorm(r){r=String(r==null?'':r).trim();return/^(s\/?n|sin remito|null|-|—)?$/i.test(r)?'':r}
-function toast(m,err){if(typeof showToast==='function')showToast(m,!!err);else alert(m)}
-function nuevoId(){O.seq=(O.seq||0)+1;return 'CX-'+('0000'+O.seq).slice(-4)}
-function nomP(n){try{return typeof nombrePersonaTool==='function'?nombrePersonaTool(n):U(n)}catch(e){return U(n)}}
-
-var MOTIVOS=['REMITO EN PAPEL PENDIENTE DE CARGA','ENTREGA URGENTE (SE REGULARIZA DESPUÉS)','DEVOLUCIÓN SIN REMITO','HERRAMIENTA HEREDADA / SIN ORIGEN CONOCIDO','OTRO'];
-var TIPO_LBL={DEVUELTO:'Devolución al depósito',CONSUMIDO:'Consumido en obra',CAMBIO_OBRA:'Cambio de obra',RELEVAMIENTO:'Relevamiento',OBRA_FIN:'Obra terminada',OBRA_REABRE:'Obra reabierta',SEGUIMIENTO:'Seguimiento de devolución',REGULARIZA:'Regulariza remito'};
-
-/* ---------- datos reales del panel -> líneas de tenencia ---------- */
-function descH(h){return String(h.descripcion||h.detalle||h.tipo||h.codigo||'').trim()}
-function baseLines(){
-  var L=[];
-  try{
-    if(typeof salidasActualesTool==='function'&&typeof state!=='undefined'&&Array.isArray(state.herramientas)){
-      salidasActualesTool().forEach(function(x){
-        var h=x.h;
-        L.push({id:'U:'+h.codigo,src:'COD',itemTipo:'COD',persona:x.persona,obra:U(x.obra),obraTxt:x.obra||'',remito:remNorm(x.remito),codigo:h.codigo,desc:descH(h),unidad:'UN',cant:1,restante:1,fecha:x.desde?iso(x.desde):'',fuente:x.fuenteFecha||''});
-      });
-    }
-  }catch(e){console.warn('cx: salidasActualesTool',e)}
-  try{
-    if(typeof tenActivos==='function'){
-      tenActivos().forEach(function(p){
-        var cons=U(p.grupo)==='CONSUMIBLE',n=(p.cantidad==null||p.cantidad==='')?null:Number(p.cantidad);
-        L.push({id:'T:'+p.id,src:'TEN',itemTipo:cons?'CONS':'SC',persona:nomP(p.responsable),obra:U(p.obra),obraTxt:p.obra||'',remito:remNorm(p.remito),codigo:p.codigo||'',ref:p.id,desc:[p.descripcion,p.detalle].filter(Boolean).join(' · '),unidad:p.unidad||'UN',cant:n==null?1:n,sinCantidad:n==null,restante:n==null?1:n,fecha:toIso(p.fecha),fuente:'Tenencias'});
-      });
-    }
-  }catch(e){console.warn('cx: tenActivos',e)}
-  return L;
+</style><div class="cx-badge-prueba">COPIA DE PRUEBA · circuito de herramientas</div><script type="text/plain" id="cxSrc"><!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuito de herramientas</title>
+<style>
+:root{
+  --bg:#0b1220;--bg-elev:#111a2c;--bg-card:#141d33;--line:#223050;--line-soft:#1a2540;
+  --txt:#e7ecf7;--txt-dim:#8b98b8;--txt-faint:#5a6786;--accent:#3b82f6;--accent-soft:#1d3a66;
+  --amber:#f59e0b;--amber-soft:#3a2c10;--ok-fg:#4ade80;--ok-bg:#123321;--bad-fg:#f87171;--bad-bg:#3a1414;
+  --blue-fg:#60a5fa;--blue-bg:#122a4a;--vio-fg:#c4b5fd;--vio-bg:#2a2250;--hover:#16213b;
 }
-function consumosReales(){
-  var out=[];
-  try{
-    var regs=[].concat(typeof tenRegistros!=='undefined'?tenRegistros:[],typeof tenLegados!=='undefined'?tenLegados:[]);
-    regs.forEach(function(p){if(p.estado==='CONSUMIDO')out.push({obra:U(p.obra),obraTxt:p.obra||'',desc:p.descripcion||'',cant:p.cantidad==null?null:Number(p.cantidad),unidad:p.unidad||'UN',persona:nomP(p.responsable),src:'planilla'})});
-  }catch(e){}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:70px}
+button,input,select,textarea{font:inherit;color:inherit}
+small{color:var(--txt-dim)}
+.banner{background:var(--amber-soft);color:var(--amber);padding:8px 14px;font-size:13px;text-align:center;border-bottom:1px solid #5a4410}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 6px;max-width:1150px;margin:0 auto;flex-wrap:wrap}
+.top h1{margin:0;font-size:20px}
+.top p{margin:2px 0 0;color:var(--txt-dim);font-size:13px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;max-width:1150px;margin:0 auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;background:var(--bg-elev);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;color:var(--txt-dim);white-space:nowrap}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.tab .n{background:var(--bad-bg);color:var(--bad-fg);border-radius:999px;font-size:11px;padding:1px 7px;margin-left:6px}
+main{max-width:1150px;margin:0 auto;padding:6px 16px}
+.btn{background:var(--accent);border:1px solid var(--accent);color:#fff;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--txt-dim);font-weight:500}
+.btn.sec{background:var(--bg-elev);border-color:var(--line);color:var(--txt)}
+.btn.sm{padding:5px 9px;font-size:13px;border-radius:8px}
+.btn.warn{background:var(--amber);border-color:var(--amber);color:#1a1200}
+.btn.bad{background:var(--bad-bg);border-color:#6b2222;color:var(--bad-fg)}
+.btn.okb{background:var(--ok-bg);border-color:#1e5a38;color:var(--ok-fg)}
+.link{background:none;border:0;padding:0;text-align:left;font-weight:600;cursor:pointer;color:var(--txt)}
+.link:hover{color:var(--blue-fg);text-decoration:underline}
+.sec-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.sec-head h2{margin:0;font-size:17px}
+.sec-head .sp{flex:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 12px}
+.kpi{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left}
+.kpi:hover{border-color:var(--accent)}
+.kpi small{display:block}
+.kpi b{font-size:22px}
+.kpi.alert b{color:var(--bad-fg)}.kpi.amber b{color:var(--amber)}.kpi.blue b{color:var(--blue-fg)}.kpi.vio b{color:var(--vio-fg)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.toolbar input[type=search]{flex:1 1 220px}
+input,select,textarea{background:var(--bg-elev);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+.toolbar select{width:auto;flex:0 0 auto}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+input[type=checkbox]{width:auto;accent-color:var(--accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.chip{background:var(--bg-elev);border:1px solid var(--line);color:var(--txt-dim);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:#fff}
+.card{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.card .h{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.card .h b{font-size:16px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge.cod{background:var(--blue-bg);color:var(--blue-fg)}
+.badge.sc{background:var(--amber-soft);color:var(--amber)}
+.badge.co{background:var(--vio-bg);color:var(--vio-fg)}
+.badge.ok{background:var(--ok-bg);color:var(--ok-fg)}
+.badge.bad{background:var(--bad-bg);color:var(--bad-fg)}
+.badge.dim{background:#2a2f3f;color:var(--txt-dim)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top}
+th{color:var(--txt-dim);font-weight:500;font-size:13px}
+.tw{overflow-x:auto}
+.acts{display:flex;gap:5px;flex-wrap:wrap}
+.empty{text-align:center;color:var(--txt-dim);padding:26px 10px;border:1px dashed var(--line);border-radius:12px}
+.age.old{color:var(--bad-fg);font-weight:600}.age.mid{color:var(--amber)}
+.rem{font-family:ui-monospace,Consolas,monospace;background:var(--bg-elev);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.rem.sn{background:var(--bad-bg);border-color:#6b2222;color:var(--bad-fg)}
+.mback{position:fixed;inset:0;background:rgba(3,7,15,.72);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+@media(min-width:700px){.mback{align-items:center}}
+.modal{background:var(--bg-elev);border:1px solid var(--line);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+@media(min-width:700px){.modal{border-radius:16px}}
+.modal h3{margin:0 0 4px;font-size:18px}
+.modal .row{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin:10px 0}
+.modal .row.one{grid-template-columns:1fr}
+.modal .row.three{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:560px){.modal .row,.modal .row.three{grid-template-columns:1fr}}
+.modal label{display:block;font-size:13px;color:var(--txt-dim)}
+.modal label>*{margin-top:4px;color:var(--txt)}
+.modal .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.err{background:var(--bad-bg);color:var(--bad-fg);border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
+.warnbox{background:var(--amber-soft);color:var(--amber);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
+.infobox{background:var(--blue-bg);color:var(--blue-fg);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+.mtabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.box{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:var(--bg-card)}
+.sel{display:grid;grid-template-columns:auto 1fr 90px;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line-soft)}
+.sel input[type=number]{padding:5px 8px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2d4d;border:1px solid var(--accent);color:#fff;border-radius:10px;padding:10px 16px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw}
+#toast.on{opacity:1}
+.steps{counter-reset:s;display:grid;gap:8px}
+.step{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 44px;position:relative}
+.step::before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:10px;background:var(--accent);border-radius:999px;width:22px;height:22px;text-align:center;font-weight:700;font-size:13px;line-height:22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+h4{margin:10px 0 4px}
+</style>
+</head>
+<body>
+<div class="banner">PRUEBA · lo que tiene cada persona viene de las hojas (solo lectura) · lo que registres acá se guarda solo en este navegador · NO modifica el script ni la planilla</div>
+<div class="top">
+  <div><h1>Circuito de herramientas · consumibles · remitos</h1>
+  <p>Todo movimiento lleva remito, persona y obra. Se puede ver por persona, por obra o por remito. Con código o sin código.</p></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button class="btn" data-act="nuevo">+ Registrar movimiento</button>
+    <button class="btn ghost sm" data-act="csv">Exportar historial (CSV)</button>
+    <button class="btn ghost sm" data-act="reset">Borrar lo cargado en la prueba</button>
+  </div>
+</div>
+<div class="tabs" id="tabs"></div>
+<main id="main"></main>
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ============================== MODELO ==============================
+ Un MOVIMIENTO (ev) = un remito con varias líneas. Es un registro que solo se agrega (nunca se edita ni borra).
+ Las TENENCIAS (lo que cada persona/obra tiene) NO se guardan: se calculan sumando y restando movimientos.
+ Cada línea de tenencia nace en una SALIDA y se cierra con DEVUELTO / CONSUMIDO / TRASLADO / REPARACION / BAJA.
+ Una herramienta sin código puede CODIFICARSE después: la línea conserva remito y fecha de origen.
+*/
+var KEY='rpm_circuito_prueba_v2';
+var TIPOS={
+  A_CARGO:{lbl:'Salida · A CARGO',dir:'out',cls:'cod'},
+  PARA_OBRA:{lbl:'Salida · PARA OBRA',dir:'out',cls:'cod'},
+  PARA_SERVICIO:{lbl:'Salida · PARA SERVICIO',dir:'out',cls:'cod'},
+  DEVUELTO:{lbl:'Devolución al depósito',dir:'in',cls:'ok'},
+  CONSUMIDO:{lbl:'Consumido en obra',dir:'in',cls:'co'},
+  TRASLADO:{lbl:'Traslado / cambio de obra',dir:'move',cls:'sc'},
+  REPARACION:{lbl:'A reparación',dir:'in',cls:'sc'},
+  BAJA:{lbl:'Baja / extraviada',dir:'in',cls:'bad'},
+  CODIFICA:{lbl:'Codificación',dir:'sys',cls:'dim'},
+  REGULARIZA:{lbl:'Regulariza remito',dir:'sys',cls:'dim'},
+  ANULA:{lbl:'Anulación',dir:'sys',cls:'dim'},
+  RELEVAMIENTO:{lbl:'Relevamiento',dir:'sys',cls:'co'},
+  OBRA_FIN:{lbl:'Obra terminada',dir:'sys',cls:'bad'},
+  OBRA_REABRE:{lbl:'Obra reabierta',dir:'sys',cls:'ok'},
+  SEGUIMIENTO:{lbl:'Seguimiento de devolución',dir:'sys',cls:'sc'}
+};
+var SIGLAS={HER:'HERRAMIENTA MANUAL (genérica)',KHA:'KIT AISLADO',CON:'CONO DE PRECAUCION',AMO:'AMOLADORA ANGULAR',AMOI:'AMOLADORA INALAMBRICA',TAL:'TALADRO PERCUTOR',ROT:'ROTOMARTILLO',SCI:'SIERRA CIRCULAR',ALA:'ALARGADOR',APA:'APAREJO ELECTRICO',AGU:'AGUJEREADORA DE PIE',ESC:'ESCALERA',PRO:'PROLONGADOR',PAL:'PALA',MAR:'MARTILLO',LLA:'LLAVE FRANCESA',CIN:'CINTA METRICA'};
+var MOTIVOS=['REMITO EN PAPEL PENDIENTE DE CARGA','ENTREGA URGENTE (SE REGULARIZA DESPUÉS)','DEVOLUCIÓN SIN REMITO','DEVOLUCIÓN DURANTE RELEVAMIENTO','DETECTADO EN RELEVAMIENTO (NO FIGURABA)','HERRAMIENTA HEREDADA / SIN ORIGEN CONOCIDO','OTRO'];
+var PERSONAS=[];
+var OBRAS=[];
+var CONS_CAT=['DISCO DE CORTE 115 MM','DISCO DE DESBASTE 115 MM','MECHA WIDIA Nº8','MECHA ACERO RAPIDO','ELECTRODOS 6013','CINTA AISLADORA','GUANTES DE CUERO'];
+
+var S=null, TAB='resumen', M=null, FILT={q:'',tipo:'',obra:'',persona:'',pers:'',opers:'',oobra:'',rq:'',rel:'todos'}, OPEN={};
+var CFG0={relevDias:90,avisoDias:15,seguimientoDias:7};
+
+function U(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase().replace(/\s+/g,' ')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function hoy(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function hace(n){var d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function dias(f){if(!f)return 0;var r=Math.round((new Date(hoy())-new Date(f))/86400000);return isNaN(r)?0:Math.max(0,r)}
+function fmtF(f){if(!f)return '';var p=f.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+function $(id){return document.getElementById(id)}
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){e.classList.remove('on')},2600)}
+
+/* ============================== DATOS REALES (los entrega el panel) ============================== */
+function bridge(){try{return parent.__cxDatos?parent.__cxDatos():null}catch(e){return null}}
+var USER=null;
+function loadUser(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&Array.isArray(o.ev)){o.cfg=Object.assign({},CFG0,o.cfg||{});o.extraSiglas=o.extraSiglas||{};o.newUnits=o.newUnits||[];return o}}}catch(e){}return{ev:[],seq:0,cfg:Object.assign({},CFG0),extraSiglas:{},newUnits:[]}}
+function hash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
+function baseEventos(D){
+  var groups={},out=[];
+  D.hold.forEach(function(x){
+    var tipo=x.obra?'PARA_OBRA':'A_CARGO',key=[x.persona,x.obra,x.remito,x.fecha,tipo].join('|');
+    var g=groups[key]=groups[key]||{key:key,tipo:tipo,persona:x.persona,obra:x.obra,remito:x.remito,fecha:x.fecha,items:[]};
+    g.items.push(x);
+  });
+  Object.keys(groups).forEach(function(k){
+    var g=groups[k],sn=!g.remito;
+    g.items.sort(function(p,q){return p.id<q.id?-1:p.id>q.id?1:0});
+    out.push({id:'B'+hash(k),base:true,ts:g.fecha?new Date(g.fecha+'T00:00:00').getTime():0,fecha:g.fecha,tipo:g.tipo,persona:g.persona,personaDest:'',obra:g.obra,
+      remito:sn?'S/N':g.remito,remSN:sn,motivo:sn?'SIN REMITO EN LA PLANILLA (CARGA INICIAL)':'',obs:'Tenencia actual leída de las hojas',user:'planilla',
+      items:g.items.map(function(x){return{itemTipo:x.itemTipo,key:x.itemTipo==='COD'?x.codigo:(x.itemTipo==='CONS'?'CO:':'SC:')+U(x.desc),codigo:x.codigo||'',desc:x.desc,unidad:x.unidad,cant:x.cant}})});
+  });
+  out.sort(function(p,q){return (p.ts-q.ts)||(p.id<q.id?-1:1)});
   return out;
 }
+function load(){
+  var D=bridge()||{cargado:false,units:[],hold:[],consumos:[]};
+  var u=USER||(USER=loadUser()),seen={};
+  var units=D.units.map(function(x){seen[x.codigo]=1;return{codigo:x.codigo,desc:x.desc,estado:x.estado}});
+  u.newUnits.forEach(function(x){if(!seen[x.codigo])units.push(x)});
+  S={units:units,ev:baseEventos(D).concat(u.ev),seq:u.seq,cfg:u.cfg,extraSiglas:u.extraSiglas,consReal:D.consumos,cargado:D.cargado};
+  // siglas reales (a partir de los códigos que ya existen)
+  units.forEach(function(x){var s=siglaDe(x.codigo);if(s&&!SIGLAS[s]&&!S.extraSiglas[s])S.extraSiglas[s]=s});
+}
+function save(){
+  USER.ev=S.ev.filter(function(e){return !e.base});USER.seq=S.seq;USER.cfg=S.cfg;
+  USER.extraSiglas={};Object.keys(S.extraSiglas||{}).forEach(function(k){if(S.extraSiglas[k]!==k)USER.extraSiglas[k]=S.extraSiglas[k]});
+  USER.newUnits=S.units.filter(function(x){return x.alta});
+  try{localStorage.setItem(KEY,JSON.stringify(USER))}catch(e){}
+}
+window.__cxRefresh=function(){load();render()};
 
-/* ---------- motor ---------- */
+/* ============================== MOTOR: calcula tenencias ============================== */
 function analizar(){
-  var lines=baseLines(),byId={},obras={},relev={},segs={},ne={},reg={},cons=consumosReales();
-  lines.forEach(function(l){byId[l.id]=l;l.cierres=[];l.cambios=[]});
-  O.ev.slice().sort(function(a,b){return a.ts-b.ts}).forEach(function(e){
-    if(e.tipo==='DEVUELTO'||e.tipo==='CONSUMIDO'){
-      (e.items||[]).forEach(function(it){
-        var l=byId[it.lineId];if(!l||l.restante<=0)return;
-        var t=l.sinCantidad?1:Math.min(it.cant,l.restante);if(t<=0)return;
-        l.restante=l.sinCantidad?0:l.restante-t;
-        l.cierres.push({evId:e.id,tipo:e.tipo,cant:t,fecha:e.fecha,remito:e.remito,remSN:e.remSN});
-        if(e.tipo==='CONSUMIDO')cons.push({obra:U(e.obra),obraTxt:e.obra,desc:l.desc,cant:l.sinCantidad?null:t,unidad:l.unidad,persona:l.persona,src:'prueba'});
-      });
-    }else if(e.tipo==='CAMBIO_OBRA'){
-      (e.items||[]).forEach(function(it){var l=byId[it.lineId];if(!l||l.restante<=0)return;l.cambios.push({de:l.obraTxt,a:e.obra,fecha:e.fecha,remito:e.remito,remSN:e.remSN});l.obra=U(e.obra);l.obraTxt=e.obra;});
-    }else if(e.tipo==='OBRA_FIN'){obras[U(e.obra)]={estado:'TERMINADA',fin:e.fecha,obs:e.obs,txt:e.obra};
-    }else if(e.tipo==='OBRA_REABRE'){obras[U(e.obra)]={estado:'ACTIVA',fin:'',obs:e.obs,txt:e.obra};
-    }else if(e.tipo==='SEGUIMIENTO'){segs[U(e.obra)+'|'+e.persona]=e;
-    }else if(e.tipo==='RELEVAMIENTO'){relev[e.persona]=e;(e.items||[]).forEach(function(it){if(it.res==='NO_ENC')ne[it.lineId]=e.fecha;else delete ne[it.lineId]});
-    }else if(e.tipo==='REGULARIZA'){reg[e.refEv]=e;}
+  var lines=[],byId={},warns=[],anul={},reg={},obras={},relev={},segs={},ne={};
+  S.ev.forEach(function(e){if(e.tipo==='ANULA')anul[e.refEv]=1});
+  var evs=S.ev.slice().sort(function(a,b){return a.ts-b.ts});
+  function nl(o){o.restante=o.cant;o.cierres=[];lines.push(o);byId[o.id]=o;return o}
+  function consume(e,it,persona){
+    var need=it.cant,out=[];
+    var cand=lines.filter(function(l){return l.persona===persona&&l.key===it.key&&l.restante>0});
+    cand.sort(function(a,b){
+      var pa=(a.id===it.lineId?0:(a.obra===(it.obraOrigen||''))?1:2),pb=(b.id===it.lineId?0:(b.obra===(it.obraOrigen||''))?1:2);
+      return pa-pb;
+    });
+    for(var i=0;i<cand.length&&need>0;i++){
+      var l=cand[i],t=Math.min(need,l.restante);l.restante-=t;need-=t;
+      l.cierres.push({evId:e.id,tipo:e.tipo,cant:t,fecha:e.fecha,remito:e.remito,personaDest:e.personaDest});
+      out.push({line:l,cant:t});
+    }
+    if(need>0)warns.push(e.id+': faltan '+need+' de '+it.desc+' en '+persona);
+    return out;
+  }
+  evs.forEach(function(e){
+    if(anul[e.id]||e.tipo==='ANULA')return;
+    var d=TIPOS[e.tipo]&&TIPOS[e.tipo].dir;
+    if(e.tipo==='OBRA_FIN'){obras[e.obra]={estado:'TERMINADA',fin:e.fecha,obs:e.obs};return}
+    if(e.tipo==='OBRA_REABRE'){obras[e.obra]={estado:'ACTIVA',fin:'',obs:e.obs};return}
+    if(e.tipo==='SEGUIMIENTO'){segs[e.obra+'|'+e.persona]=e;return}
+    if(e.tipo==='RELEVAMIENTO'){relev[e.persona]=e;e.items.forEach(function(it){if(it.res==='NO_ENC')ne[it.lineId]=e.fecha;else delete ne[it.lineId]});return}
+    if(e.tipo==='REGULARIZA'){reg[e.refEv]=e;lines.forEach(function(l){if(l.srcEv===e.refEv){l.remito=e.remito;l.remSN=false;l.regularizado=true}});return}
+    e.items.forEach(function(it,i){
+      if(d==='out'){
+        nl({id:e.id+'#'+i,evId:e.id,srcEv:e.id,persona:e.persona,obra:e.obra||'',tipoMov:e.tipo,key:it.key,itemTipo:it.itemTipo,codigo:it.codigo,desc:it.desc,unidad:it.unidad,cant:it.cant,fecha:e.fecha,remito:e.remito,remSN:e.remSN,motivo:e.motivo,origen:''});
+      }else if(d==='in'){
+        consume(e,it,e.persona);
+      }else if(d==='move'){
+        consume(e,it,e.persona).forEach(function(c){
+          nl({id:e.id+'#'+i+'.'+c.line.id,evId:e.id,srcEv:e.id,persona:e.personaDest,obra:e.obra||c.line.obra,tipoMov:'TRASLADO',key:it.key,itemTipo:it.itemTipo,codigo:it.codigo,desc:it.desc,unidad:it.unidad,cant:c.cant,fecha:e.fecha,remito:e.remito,remSN:e.remSN,motivo:e.motivo,origen:'Traslado desde '+e.persona+' (remito original '+c.line.remito+')'});
+        });
+      }else if(e.tipo==='CODIFICA'){
+        consume(e,{key:it.key,cant:1,desc:it.desc,obraOrigen:it.obraOrigen,lineId:it.lineId},e.persona).forEach(function(c){
+          nl({id:e.id+'#'+i,evId:e.id,srcEv:c.line.srcEv,persona:e.persona,obra:c.line.obra,tipoMov:c.line.tipoMov,key:it.codigoNuevo,itemTipo:'COD',codigo:it.codigoNuevo,desc:it.descNueva||c.line.desc,unidad:'UN',cant:1,fecha:c.line.fecha,remito:c.line.remito,remSN:c.line.remSN,motivo:c.line.motivo,origen:'Antes sin código ('+c.line.desc+'), codificada el '+fmtF(e.fecha)});
+        });
+      }
+    });
   });
   var open=lines.filter(function(l){return l.restante>0});
   open.forEach(function(l){if(ne[l.id])l.noEnc=ne[l.id]});
-  return{lines:lines,open:open,byId:byId,obras:obras,relev:relev,segs:segs,cons:cons,reg:reg};
+  return{lines:lines,byId:byId,warns:warns,reg:reg,anul:anul,open:open,obras:obras,relev:relev,segs:segs};
 }
-function obraDe(A,key){return A.obras[key]||null}
+function siglaDe(c){return c.split('-')[0]}
+function nextCodigo(sigla,extra){
+  var mx=0;
+  S.units.forEach(function(u){if(u.codigo.indexOf(sigla+'-')===0){var n=parseInt(u.codigo.split('-')[1],10);if(n>mx)mx=n}});
+  (extra||[]).forEach(function(c){if(c.indexOf(sigla+'-')===0){var n=parseInt(c.split('-')[1],10);if(n>mx)mx=n}});
+  return sigla+'-'+String(mx+1).padStart(3,'0');
+}
+function remEfec(e,A){var r=A.reg[e.id];return r?r.remito:e.remito}
+function remSNpend(e,A){return e.remSN&&!A.reg[e.id]}
 
-/* ---------- alertas ---------- */
-function ultimaPlanilla(persona){
-  var m='';
-  try{state.herramientas.forEach(function(h){if(mismaPersonaTool(h.responsable,persona)){var f=toIso(h.fecha_relevamiento);if(f&&f>m)m=f}})}catch(e){}
-  return m;
+/* ============================== VISTAS ============================== */
+function grupoTxt(t){return t==='COD'?'<span class="badge cod">CON CÓDIGO</span>':t==='SC'?'<span class="badge sc">SIN CÓDIGO</span>':'<span class="badge co">CONSUMIBLE</span>'}
+function remTag(r,sn){return '<span class="rem'+(sn?' sn':'')+'">'+esc(r)+'</span>'}
+function edad(f){if(!f)return '<small>s/f</small>';var d=dias(f);return '<span class="age '+(d>45?'old':d>20?'mid':'')+'">'+d+' d</span>'}
+function lineaAcciones(l){
+  var b='<button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-l="'+esc(l.id)+'">Devolver</button>';
+  if(l.itemTipo==='CONS')b+='<button class="btn sm sec" data-act="mov" data-t="CONSUMIDO" data-l="'+esc(l.id)+'">Consumido</button>';
+  else b+='<button class="btn sm sec" data-act="mov" data-t="CONSUMIDO" data-l="'+esc(l.id)+'">Consumido</button>';
+  b+='<button class="btn sm sec" data-act="mov" data-t="TRASLADO" data-l="'+esc(l.id)+'">Traspasar</button>';
+  if(l.itemTipo==='SC')b+='<button class="btn sm warn" data-act="cod" data-l="'+esc(l.id)+'">Codificar</button>';
+  if(l.itemTipo==='COD')b+='<button class="btn sm sec" data-act="mov" data-t="REPARACION" data-l="'+esc(l.id)+'">A reparar</button>';
+  return '<div class="acts">'+b+'</div>';
 }
+function tablaLineas(ls,mostrar){
+  mostrar=mostrar||{};
+  var h='<div class="tw"><table><tr><th>Ítem</th><th>Cant.</th>'+(mostrar.persona?'<th>Persona</th>':'')+(mostrar.obra!==false?'<th>Obra / destino</th>':'')+'<th>Remito</th><th>Desde</th><th></th></tr>';
+  ls.forEach(function(l){
+    h+='<tr><td>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||l.desc)+'</b>'+(l.codigo?'<br><small>'+esc(l.desc)+'</small>':'')+(l.origen?'<br><small>↳ '+esc(l.origen)+'</small>':'')+'</td>'
+     +'<td><b>'+l.restante+'</b> '+(l.itemTipo==='CONS'?esc(l.unidad):'')+(l.restante!==l.cant?'<br><small>de '+l.cant+'</small>':'')+'</td>'
+     +(mostrar.persona?'<td>'+esc(l.persona)+'</td>':'')
+     +(mostrar.obra!==false?'<td>'+(l.obra?esc(l.obra):'<small>— a cargo general —</small>')+'<br><small>'+esc(TIPOS[l.tipoMov].lbl)+'</small></td>':'')
+     +'<td>'+remTag(l.remito,l.remSN)+(l.remSN?'<br><small>'+esc(l.motivo||'sin remito')+'</small>':'')+'</td>'
+     +'<td>'+fmtF(l.fecha)+'<br>'+edad(l.fecha)+'</td>'
+     +'<td>'+lineaAcciones(l)+'</td></tr>';
+  });
+  return h+'</table></div>';
+}
+function resumenCuentas(ls){
+  var cod=0,sc=0,co=0;ls.forEach(function(l){if(l.itemTipo==='COD')cod+=l.restante;else if(l.itemTipo==='SC')sc+=l.restante;else co++});
+  return '<span class="badge cod">'+cod+' con código</span> <span class="badge sc">'+sc+' sin código</span> <span class="badge co">'+co+' consumibles</span>';
+}
+
+function vResumen(A){
+  var op=A.open,pers={},obras={},ct=contadores(A);
+  op.forEach(function(l){pers[l.persona]=1;if(l.obra)obras[l.obra]=1});
+  var sinC=op.filter(function(l){return l.itemTipo==='SC'}).length;
+  var cons=op.filter(function(l){return l.itemTipo==='CONS'}).length;
+  var snp=S.ev.filter(function(e){return TIPOS[e.tipo].dir!=='sys'&&!A.anul[e.id]&&remSNpend(e,A)}).length;
+  var viejos=op.filter(function(l){return dias(l.fecha)>45}).length;
+  var h='<div class="cards">'
+   +'<div class="kpi blue" data-go="personas"><small>Personas con material</small><b>'+Object.keys(pers).length+'</b></div>'
+   +'<div class="kpi blue" data-go="obras"><small>Obras con material</small><b>'+Object.keys(obras).length+'</b></div>'
+   +'<div class="kpi" data-go="personas"><small>Líneas a cargo</small><b>'+op.length+'</b></div>'
+   +'<div class="kpi vio" data-go="consumibles"><small>Consumibles en poder</small><b>'+cons+'</b></div>'
+   +'<div class="kpi amber" data-go="sincodigo"><small>Sin código</small><b>'+sinC+'</b></div>'
+   +'<div class="kpi alert" data-go="remitos"><small>Remitos S/N a regularizar</small><b>'+snp+'</b></div>'
+   +'<div class="kpi alert" data-go="personas"><small>Más de 45 días fuera</small><b>'+viejos+'</b></div>'
+   +'<div class="kpi alert" data-go="obrasfin"><small>Obras terminadas con material</small><b>'+ct.obrasfin+'</b></div>'
+   +'<div class="kpi alert" data-go="relev"><small>Relevamientos vencidos</small><b>'+ct.relev+'</b></div>'
+   +'<div class="kpi amber" data-go="relev"><small>Relevamientos por vencer</small><b>'+ct.relevPor+'</b></div>'
+   +'<div class="kpi alert" data-go="relev"><small>No encontradas</small><b>'+ct.ne+'</b></div>'
+   +'</div>';
+  var al=alertasLista(A);
+  h+='<div class="card"><div class="h"><b>Alertas</b><span class="badge '+(al.length?'bad':'ok')+'">'+al.length+'</span></div>';
+  if(!al.length)h+='<div class="empty">Sin alertas</div>';
+  else h+=al.slice(0,8).map(function(a){return '<div style="padding:6px 0;border-bottom:1px solid var(--line-soft)"><span class="badge '+a.cls+'">'+(a.cls==='bad'?'URGENTE':'AVISO')+'</span> <button class="link" data-go="'+a.go+'" style="font-weight:500">'+esc(a.txt)+'</button></div>'}).join('')+(al.length>8?'<small>… y '+(al.length-8)+' más (ver pestañas Obras terminadas y Relevamientos)</small>':'');
+  h+='</div>';
+  h+='<div class="two"><div class="card"><div class="h"><b>Lo que más tiempo lleva afuera</b></div>';
+  var old=op.slice().sort(function(a,b){return a.fecha<b.fecha?-1:1}).slice(0,6);
+  if(!old.length)h+='<div class="empty">Nada afuera</div>';
+  else{h+='<table>';old.forEach(function(l){h+='<tr><td><b>'+esc(l.codigo||l.desc)+'</b><br><small>'+esc(l.persona)+(l.obra?' · '+esc(l.obra):'')+'</small></td><td>'+remTag(l.remito,l.remSN)+'</td><td>'+edad(l.fecha)+'</td></tr>'});h+='</table>'}
+  h+='</div><div class="card"><div class="h"><b>Últimos movimientos</b></div><table>';
+  S.ev.slice().sort(function(a,b){return b.ts-a.ts}).slice(0,6).forEach(function(e){
+    h+='<tr><td><span class="badge '+TIPOS[e.tipo].cls+'">'+esc(TIPOS[e.tipo].lbl)+'</span><br><small>'+esc(e.persona)+(e.obra?' · '+esc(e.obra):'')+'</small></td><td>'+(e.remito?remTag(remEfec(e,A),remSNpend(e,A)):'')+'</td><td>'+fmtF(e.fecha)+'</td></tr>';
+  });
+  h+='</table></div></div>';
+  if(A.warns.length)h+='<div class="err">Inconsistencias detectadas: '+esc(A.warns.join(' | '))+'</div>';
+  h+=(S.cargado?'':'<div class="warnbox">Todavía no llegaron los datos de herramientas desde las hojas. Iniciá sesión en el panel y esperá unos segundos.</div>')+'<div class="infobox">Lo que cada persona tiene a cargo viene de las hojas (solo lectura). Todo lo que registres acá —entregas, devoluciones, consumos, relevamientos, obras terminadas, seguimientos— se guarda <b>solo en este navegador</b> y no modifica la planilla. Probá: <b>Por obra</b> → "Marcar terminada"; <b>Relevamientos</b> → "Relevar ahora"; <b>Por persona</b> → abrir una persona → "Devolver" o "Consumido".</div>';
+  return h;
+}
+
+function vPersonas(A){
+  var map={};A.open.forEach(function(l){(map[l.persona]=map[l.persona]||[]).push(l)});
+  var nombres=Object.keys(map).filter(function(p){return !FILT.pers||p.indexOf(U(FILT.pers))>=0}).sort();
+  var h='<div class="sec-head"><h2>Por persona · lo que tiene a cargo</h2><span class="sp"></span></div>'
+   +'<div class="toolbar"><input type="search" id="fPers" placeholder="Buscar persona…" value="'+esc(FILT.pers)+'"></div>';
+  if(!nombres.length)return h+'<div class="empty">No hay personas con material a cargo.</div>';
+  nombres.forEach(function(p){
+    var ls=map[p],open=OPEN['p:'+p],viejo=ls.some(function(l){return dias(l.fecha)>45}),sn=ls.some(function(l){return l.remSN});
+    h+='<div class="card"><div class="h"><div><button class="link" data-act="tog" data-k="p:'+esc(p)+'"><b>'+(open?'▾ ':'▸ ')+esc(p)+'</b></button><div class="pills">'+resumenCuentas(ls)+(viejo?' <span class="badge bad">+45 días</span>':'')+(sn?' <span class="badge bad">remito S/N</span>':'')+'</div></div>'
+     +'<div class="acts"><button class="btn sm" data-act="mov" data-t="A_CARGO" data-p="'+esc(p)+'">+ Entregar</button><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-p="'+esc(p)+'">Devolver varios</button></div></div>';
+    if(open)h+=tablaLineas(ls.slice().sort(function(a,b){return a.fecha<b.fecha?-1:1}),{obra:true});
+    h+='</div>';
+  });
+  return h;
+}
+
+function vObras(A){
+  var map={};A.open.forEach(function(l){var k=l.obra||'(sin obra · a cargo general)';(map[k]=map[k]||[]).push(l)});
+  var cons={};
+  S.ev.forEach(function(e){if(e.tipo==='CONSUMIDO'&&!A.anul[e.id])e.items.forEach(function(it){var k=(e.obra||'(sin obra)');cons[k]=cons[k]||{};cons[k][it.desc]=(cons[k][it.desc]||0)+it.cant})});
+  (S.consReal||[]).forEach(function(c){var k=c.obra||'(sin obra)';cons[k]=cons[k]||{};cons[k][c.desc]=(cons[k][c.desc]||0)+(c.cant==null?1:c.cant)});
+  var nombres=Object.keys(map).filter(function(o){return !FILT.oobra||o.indexOf(U(FILT.oobra))>=0}).sort();
+  var h='<div class="sec-head"><h2>Por obra / destino · qué hay y qué se consumió</h2></div>'
+   +'<div class="toolbar"><input type="search" id="fOb" placeholder="Buscar obra…" value="'+esc(FILT.oobra)+'"></div>';
+  if(!nombres.length)h+='<div class="empty">Sin material en obras.</div>';
+  nombres.forEach(function(o){
+    var ls=map[o],open=OPEN['o:'+o];
+    var porP={};ls.forEach(function(l){porP[l.persona]=1});
+    h+='<div class="card"><div class="h"><div><button class="link" data-act="tog" data-k="o:'+esc(o)+'"><b>'+(open?'▾ ':'▸ ')+esc(o)+'</b></button><div class="pills">'+resumenCuentas(ls)+' <span class="badge dim">'+Object.keys(porP).length+' persona(s)</span>'+(A.obras[o]&&A.obras[o].estado==='TERMINADA'?' <span class="badge bad">OBRA TERMINADA '+fmtF(A.obras[o].fin)+'</span>':'')+'</div></div>'
+     +'<div class="acts"><button class="btn sm" data-act="mov" data-t="PARA_OBRA" data-o="'+esc(o)+'">+ Enviar a esta obra</button><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-o="'+esc(o)+'">Cerrar / devolver</button>'+(o.charAt(0)==='('?'':(A.obras[o]&&A.obras[o].estado==='TERMINADA'?'<button class="btn sm ghost" data-act="reabre" data-o="'+esc(o)+'">Reabrir</button>':'<button class="btn sm warn" data-act="fin" data-o="'+esc(o)+'">Marcar terminada</button>'))+'</div></div>';
+    if(cons[o]){h+='<div class="pills">'+Object.keys(cons[o]).map(function(k){return '<span class="badge co">Consumido: '+esc(k)+' × '+cons[o][k]+'</span>'}).join('')+'</div>'}
+    if(open)h+=tablaLineas(ls,{persona:true,obra:false});
+    h+='</div>';
+  });
+  var solo=Object.keys(cons).filter(function(o){return !map[o]});
+  if(solo.length){h+='<h4>Obras con consumo ya cerrado</h4>';solo.forEach(function(o){h+='<div class="card"><b>'+esc(o)+'</b><div class="pills">'+Object.keys(cons[o]).map(function(k){return '<span class="badge co">Consumido: '+esc(k)+' × '+cons[o][k]+'</span>'}).join('')+'</div></div>'})}
+  return h;
+}
+
+function vConsumibles(A){
+  var ls=A.open.filter(function(l){return l.itemTipo==='CONS'});
+  var h='<div class="sec-head"><h2>Consumibles · en poder (sin descontar stock todavía)</h2></div>'
+   +'<div class="infobox">Estos ítems <b>no restan del Stock</b>. Solo registran qué se llevó cada persona y qué pasó después (consumido en obra / devuelto, aunque sea parcial). Cuando el consumible se cargue al stock, estos mismos registros se pueden <b>vincular</b> al artículo y descontar.</div>';
+  if(!ls.length)return h+'<div class="empty">No hay consumibles en poder.</div>';
+  var tot={};ls.forEach(function(l){var k=l.desc+'|'+l.unidad;tot[k]=(tot[k]||0)+l.restante});
+  h+='<div class="pills" style="margin-bottom:10px">'+Object.keys(tot).map(function(k){var p=k.split('|');return '<span class="badge co">'+esc(p[0])+': '+tot[k]+' '+esc(p[1])+'</span>'}).join('')+'</div>';
+  return h+'<div class="card">'+tablaLineas(ls.sort(function(a,b){return a.fecha<b.fecha?-1:1}),{persona:true})+'</div>';
+}
+
+function vSinCodigo(A){
+  var ls=A.open.filter(function(l){return l.itemTipo==='SC'});
+  var h='<div class="sec-head"><h2>Herramientas sin código</h2></div>'
+   +'<div class="infobox">Siguen siendo trazables aunque no tengan código: se registran por descripción con su remito, persona y obra. Podés <b>codificarlas ahora, después, o nunca</b>. Al codificar, la línea conserva el remito y la fecha de salida originales.</div>';
+  if(!ls.length)return h+'<div class="empty">No hay herramientas sin código a cargo.</div>';
+  return h+'<div class="card">'+tablaLineas(ls.sort(function(a,b){return a.fecha<b.fecha?-1:1}),{persona:true})+'</div>';
+}
+
+function vRemitos(A){
+  var evs=S.ev.filter(function(e){return TIPOS[e.tipo].dir!=='sys'&&!A.anul[e.id]});
+  var q=U(FILT.rq);
+  var pend=evs.filter(function(e){return remSNpend(e,A)});
+  var h='<div class="sec-head"><h2>Remitos · trazabilidad</h2></div>';
+  if(pend.length){
+    h+='<div class="card"><div class="h"><b>Pendientes de regularizar (S/N)</b><span class="badge bad">'+pend.length+'</span></div><div class="tw"><table><tr><th>Movimiento</th><th>Persona / obra</th><th>Motivo</th><th></th></tr>';
+    pend.forEach(function(e){h+='<tr><td>'+esc(e.id)+'<br><small>'+fmtF(e.fecha)+' · '+esc(TIPOS[e.tipo].lbl)+'</small></td><td>'+esc(e.persona)+'<br><small>'+esc(e.obra)+'</small></td><td><small>'+esc(e.motivo)+'</small></td><td><button class="btn sm warn" data-act="regu" data-e="'+esc(e.id)+'">Cargar remito</button></td></tr>'});
+    h+='</table></div></div>';
+  }
+  h+='<div class="toolbar"><input type="search" id="fRem" placeholder="Buscar por Nº de remito, persona, obra o ítem…" value="'+esc(FILT.rq)+'"></div>';
+  var grupos={};
+  evs.forEach(function(e){var r=remEfec(e,A);(grupos[r]=grupos[r]||[]).push(e)});
+  var keys=Object.keys(grupos).filter(function(r){
+    if(!q)return true;
+    return r.toUpperCase().indexOf(q)>=0||grupos[r].some(function(e){return U(e.persona+' '+e.obra+' '+e.items.map(function(i){return i.desc+' '+i.codigo}).join(' ')).indexOf(q)>=0});
+  }).sort(function(a,b){var fa=grupos[a][0].ts,fb=grupos[b][0].ts;return fb-fa});
+  if(!keys.length)return h+'<div class="empty">Sin resultados.</div>';
+  keys.forEach(function(r){
+    h+='<div class="card"><div class="h"><b>Remito '+remTag(r,r==='S/N')+'</b></div>';
+    grupos[r].forEach(function(e){
+      h+='<div style="margin-top:8px"><span class="badge '+TIPOS[e.tipo].cls+'">'+esc(TIPOS[e.tipo].lbl)+'</span> <small>'+fmtF(e.fecha)+' · '+esc(e.persona)+(e.personaDest?' → '+esc(e.personaDest):'')+(e.obra?' · '+esc(e.obra):'')+'</small><ul style="margin:4px 0 0 18px;padding:0">';
+      e.items.forEach(function(it,i){
+        var l=A.byId[e.id+'#'+i],est='';
+        if(l&&TIPOS[e.tipo].dir==='out'){
+          est=l.restante===0?' <span class="badge ok">cerrado</span>':(l.restante===l.cant?' <span class="badge sc">todo pendiente</span>':' <span class="badge sc">pendiente '+l.restante+' de '+l.cant+'</span>');
+          if(l.cierres.length)est+=' <small>('+l.cierres.map(function(c){return esc(TIPOS[c.tipo].lbl)+' '+c.cant+' · rem. '+esc(c.remito)}).join('; ')+')</small>';
+        }
+        h+='<li>'+esc(it.codigo||it.desc)+' <small>× '+it.cant+(it.itemTipo==='CONS'?' '+esc(it.unidad):'')+'</small>'+est+'</li>';
+      });
+      h+='</ul></div>';
+    });
+    h+='</div>';
+  });
+  return h;
+}
+
+function vHistorial(A){
+  var q=U(FILT.q);
+  var evs=S.ev.slice().sort(function(a,b){return b.ts-a.ts}).filter(function(e){
+    if(FILT.tipo&&e.tipo!==FILT.tipo)return false;
+    if(!q)return true;
+    return U(e.id+' '+e.persona+' '+e.personaDest+' '+e.obra+' '+e.remito+' '+e.items.map(function(i){return i.desc+' '+i.codigo}).join(' ')).indexOf(q)>=0;
+  });
+  var h='<div class="sec-head"><h2>Historial completo (solo se agrega, no se borra)</h2></div>'
+   +'<div class="toolbar"><input type="search" id="fHist" placeholder="Buscar persona, obra, remito, código…" value="'+esc(FILT.q)+'"><select id="fTipo"><option value="">Todos los tipos</option>'+Object.keys(TIPOS).map(function(t){return '<option value="'+t+'"'+(FILT.tipo===t?' selected':'')+'>'+esc(TIPOS[t].lbl)+'</option>'}).join('')+'</select></div>';
+  if(!evs.length)return h+'<div class="empty">Sin movimientos.</div>';
+  h+='<div class="card tw"><table><tr><th>Fecha</th><th>Movimiento</th><th>Persona / obra</th><th>Remito</th><th>Detalle</th><th></th></tr>';
+  evs.forEach(function(e){
+    var an=A.anul[e.id];
+    h+='<tr'+(an?' style="opacity:.5;text-decoration:line-through"':'')+'><td>'+fmtF(e.fecha)+'<br><small>'+esc(e.id)+'</small></td><td><span class="badge '+TIPOS[e.tipo].cls+'">'+esc(TIPOS[e.tipo].lbl)+'</span></td>'
+     +'<td>'+esc(e.persona)+(e.personaDest?' → <b>'+esc(e.personaDest)+'</b>':'')+'<br><small>'+esc(e.obra)+'</small></td>'
+     +'<td>'+(e.remito?remTag(remEfec(e,A),remSNpend(e,A)):'—')+(e.motivo?'<br><small>'+esc(e.motivo)+'</small>':'')+'</td>'
+     +'<td>'+detalleEv(e)+(e.obs?'<br><small>'+esc(e.obs)+'</small>':'')+'</td>'
+     +'<td>'+(((!e.base&&(TIPOS[e.tipo].dir!=='sys'||['RELEVAMIENTO','OBRA_FIN','OBRA_REABRE','SEGUIMIENTO'].indexOf(e.tipo)>=0))&&!an)?'<button class="btn sm ghost" data-act="anul" data-e="'+esc(e.id)+'">Anular</button>':(an?'<span class="badge dim">anulado</span>':''))+'</td></tr>';
+  });
+  return h+'</table></div>';
+}
+
+/* ============================== ALERTAS: relevamiento 90 días, obras terminadas ============================== */
+function addDias(f,n){var d=new Date(f+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function relevEstado(A){
-  var ps={};
+  var cfg=S.cfg,ps={};
   A.open.forEach(function(l){var p=ps[l.persona]=ps[l.persona]||{persona:l.persona,n:0,sc:0,ne:0};p.n++;if(l.itemTipo==='SC')p.sc++;if(l.noEnc)p.ne++});
-  var c=O.cfg,out=Object.keys(ps).map(function(k){
-    var p=ps[k],r=A.relev[k],f=r?r.fecha:'';
-    p.fuente=r?'registro de prueba':'';
-    if(!f){f=ultimaPlanilla(k);if(f)p.fuente='planilla'}
-    p.last=f;
-    if(!f){p.estado='NUNCA';p.delta=-99999}
-    else{p.dias=dias(f);p.due=addDias(f,c.relevDias);p.delta=c.relevDias-p.dias;p.estado=p.delta<0?'VENCIDO':p.delta<=c.avisoDias?'POR_VENCER':'AL_DIA'}
+  var out=Object.keys(ps).map(function(k){
+    var p=ps[k],r=A.relev[k];
+    p.last=r?r.fecha:'';
+    if(!r){p.estado='NUNCA';p.dias=null;p.due='';p.delta=-9999}
+    else{p.dias=dias(r.fecha);p.due=addDias(r.fecha,cfg.relevDias);p.delta=cfg.relevDias-p.dias;p.estado=p.delta<0?'VENCIDO':p.delta<=cfg.avisoDias?'POR_VENCER':'AL_DIA'}
     return p;
   });
   var ord={VENCIDO:0,NUNCA:1,POR_VENCER:2,AL_DIA:3};
-  out.sort(function(a,b){return(ord[a.estado]-ord[b.estado])||(a.delta-b.delta)||(a.persona<b.persona?-1:1)});
+  out.sort(function(a,b){return (ord[a.estado]-ord[b.estado])||(a.delta-b.delta)||(a.persona<b.persona?-1:1)});
   return out;
 }
-function segEstado(A,obraKey,persona){
-  var s=A.segs[obraKey+'|'+persona],h=hoy();
+function segEstado(A,obra,persona){
+  var s=A.segs[obra+'|'+persona],c=S.cfg,h=hoy();
   if(!s)return{cls:'bad',txt:'Sin seguimiento todavía',alerta:true};
   if(s.estadoSeg==='COMPROMETIO DEVOLUCION'&&s.fechaComp){
     if(s.fechaComp<h)return{cls:'bad',txt:'Compromiso vencido hace '+dias(s.fechaComp)+' d (prometió el '+fmtF(s.fechaComp)+')',alerta:true,s:s};
-    return{cls:'amb',txt:'Prometió devolver el '+fmtF(s.fechaComp),alerta:false,s:s};
+    return{cls:'sc',txt:'Prometió devolver el '+fmtF(s.fechaComp),alerta:false,s:s};
   }
   if(s.estadoSeg==='SIN RESPUESTA')return{cls:'bad',txt:'Sin respuesta · último contacto hace '+dias(s.fecha)+' d',alerta:true,s:s};
-  if(dias(s.fecha)>O.cfg.seguimientoDias)return{cls:'amb',txt:'Volver a contactar · último contacto hace '+dias(s.fecha)+' d ('+String(s.estadoSeg).toLowerCase()+')',alerta:true,s:s};
-  return{cls:'ok',txt:'Seguimiento al día · '+String(s.estadoSeg).toLowerCase()+' hace '+dias(s.fecha)+' d',alerta:false,s:s};
+  if(dias(s.fecha)>c.seguimientoDias)return{cls:'sc',txt:'Volver a contactar · último contacto hace '+dias(s.fecha)+' d ('+s.estadoSeg.toLowerCase()+')',alerta:true,s:s};
+  return{cls:'ok',txt:'Seguimiento al día · '+s.estadoSeg.toLowerCase()+' hace '+dias(s.fecha)+' d',alerta:false,s:s};
 }
 function obrasTerminadas(A){
   var res=[];
-  Object.keys(A.obras).forEach(function(k){
-    var ob=A.obras[k];if(ob.estado!=='TERMINADA')return;
-    var ls=A.open.filter(function(l){return l.obra===k}),gr={};
+  Object.keys(A.obras).forEach(function(o){
+    var ob=A.obras[o];if(ob.estado!=='TERMINADA')return;
+    var ls=A.open.filter(function(l){return l.obra===o}),gr={};
     ls.forEach(function(l){(gr[l.persona]=gr[l.persona]||[]).push(l)});
-    res.push({key:k,obra:ob.txt||k,fin:ob.fin,dias:dias(ob.fin),obs:ob.obs,lineas:ls,personas:Object.keys(gr).sort().map(function(p){return{persona:p,lineas:gr[p],seg:segEstado(A,k,p)}})});
+    res.push({obra:o,fin:ob.fin,dias:dias(ob.fin),obs:ob.obs,lineas:ls,personas:Object.keys(gr).sort().map(function(p){return{persona:p,lineas:gr[p],seg:segEstado(A,o,p)}})});
   });
-  res.sort(function(a,b){return(b.lineas.length-a.lineas.length)||(a.fin<b.fin?-1:1)});
+  res.sort(function(a,b){return (b.lineas.length-a.lineas.length)||(a.fin<b.fin?-1:1)});
   return res;
+}
+function alertasLista(A){
+  var L=[];
+  obrasTerminadas(A).forEach(function(o){
+    if(!o.lineas.length)return;
+    L.push({cls:'bad',go:'obrasfin',txt:'Obra '+o.obra+' terminó hace '+o.dias+' d y quedan '+o.lineas.length+' línea(s) sin devolver: '+o.personas.map(function(p){return p.persona}).join(', ')});
+    o.personas.forEach(function(p){if(p.seg.alerta)L.push({cls:'sc',go:'obrasfin',txt:o.obra+' · '+p.persona+': '+p.seg.txt.toLowerCase()})});
+  });
+  relevEstado(A).forEach(function(r){
+    if(r.estado==='VENCIDO')L.push({cls:'bad',go:'relev',txt:'Relevamiento vencido: '+r.persona+' (hace '+r.dias+' d, le tocaba el '+fmtF(r.due)+')'});
+    else if(r.estado==='NUNCA')L.push({cls:'sc',go:'relev',txt:r.persona+' tiene '+r.n+' línea(s) a cargo y nunca fue relevado'});
+    else if(r.estado==='POR_VENCER')L.push({cls:'sc',go:'relev',txt:'Le toca relevamiento a '+r.persona+' el '+fmtF(r.due)+' (en '+r.delta+' d)'});
+  });
+  A.open.filter(function(l){return l.noEnc}).forEach(function(l){L.push({cls:'bad',go:'relev',txt:'No encontrada en el relevamiento: '+(l.codigo||l.desc)+' de '+l.persona})});
+  return L;
 }
 function contadores(A){
   var rs=relevEstado(A),ot=obrasTerminadas(A);
@@ -9070,392 +9406,644 @@ function contadores(A){
     relevPor:rs.filter(function(r){return r.estado==='POR_VENCER'}).length,
     obrasfin:ot.filter(function(o){return o.lineas.length}).length,
     ne:A.open.filter(function(l){return l.noEnc}).length,
-    sinRemito:A.open.filter(function(l){return!l.remito}).length,
     segAl:ot.reduce(function(a,o){return a+o.personas.filter(function(p){return p.seg.alerta}).length},0)
   };
 }
-function alertasLista(A){
-  var L=[];
-  obrasTerminadas(A).forEach(function(o){
-    if(!o.lineas.length)return;
-    L.push({cls:'bad',go:'cx-fin',txt:'Obra '+o.obra+' terminó hace '+o.dias+' d y quedan '+o.lineas.length+' línea(s) sin devolver: '+o.personas.map(function(p){return p.persona}).join(', ')});
-    o.personas.forEach(function(p){if(p.seg.alerta)L.push({cls:'amb',go:'cx-fin',txt:o.obra+' · '+p.persona+': '+p.seg.txt.toLowerCase()})});
-  });
-  relevEstado(A).forEach(function(r){
-    if(r.estado==='VENCIDO')L.push({cls:'bad',go:'cx-relev',txt:'Relevamiento vencido: '+r.persona+' (hace '+r.dias+' d, le tocaba el '+fmtF(r.due)+')'});
-    else if(r.estado==='POR_VENCER')L.push({cls:'amb',go:'cx-relev',txt:'Le toca relevamiento a '+r.persona+' el '+fmtF(r.due)+' (en '+r.delta+' d)'});
-  });
-  A.open.filter(function(l){return l.noEnc}).forEach(function(l){L.push({cls:'bad',go:'cx-relev',txt:'No encontrada en el relevamiento: '+(l.codigo||l.desc)+' de '+l.persona})});
-  return L;
-}
 
-/* ---------- piezas de vista ---------- */
-function grupoTxt(t){return t==='COD'?'<span class="cx-b cod">CON CÓDIGO</span>':t==='SC'?'<span class="cx-b sc">SIN CÓDIGO</span>':'<span class="cx-b co">CONSUMIBLE</span>'}
-function remTag(r){return r?'<span class="cx-rem">'+esc(r)+'</span>':'<span class="cx-rem sn">sin remito</span>'}
-function edad(f){var d=dias(f);if(d==null)return '<span class="cx-dim">sin fecha</span>';return '<span class="cx-age '+(d>45?'old':d>20?'mid':'')+'">'+d+' d</span>'}
-function cant(l){return l.sinCantidad?'<small class="cx-dim">sin contar</small>':'<b>'+l.restante+'</b>'+(l.itemTipo==='CONS'?' '+esc(l.unidad):'')+(l.restante!==l.cant?'<br><small class="cx-dim">de '+l.cant+'</small>':'')}
-function cuentas(ls){var c=0,s=0,k=0;ls.forEach(function(l){if(l.itemTipo==='COD')c++;else if(l.itemTipo==='SC')s++;else k++});return '<span class="cx-b cod">'+c+' con código</span> <span class="cx-b sc">'+s+' sin código</span> <span class="cx-b co">'+k+' consumibles</span>'}
-function acciones(l){
-  var b='';
-  if(l.src==='COD'){
-    b+='<button class="btn small" data-cx="ficha" data-cod="'+esc(l.codigo)+'">Ficha / devolver</button>';
-  }else{
-    b+='<button class="btn small" data-cx="mov" data-t="DEVUELTO" data-l="'+esc(l.id)+'">Devolver</button>';
-    b+='<button class="btn small" data-cx="mov" data-t="CONSUMIDO" data-l="'+esc(l.id)+'">Consumido</button>';
-    b+='<button class="btn small" data-cx="ten" data-id="'+esc(l.ref)+'">'+(l.itemTipo==='SC'?'Codificar / editar':'Editar')+'</button>';
+/* ----- Vista: Relevamientos ----- */
+function vRelev(A){
+  var rs=relevEstado(A),f=FILT.rel,c={VENCIDO:0,NUNCA:0,POR_VENCER:0,AL_DIA:0};
+  rs.forEach(function(r){c[r.estado]++});
+  var h='<div class="sec-head"><h2>Relevamientos al personal</h2><span class="sp"></span><label style="font-size:13px;color:var(--txt-dim)">Cada <input id="cfgRel" type="number" min="15" max="365" value="'+S.cfg.relevDias+'" style="width:72px;display:inline-block"> días</label></div>'
+   +'<div class="infobox">Cada persona con material a cargo debe ser relevada cada <b>'+S.cfg.relevDias+' días</b>. El sistema calcula la próxima fecha desde el último relevamiento y avisa con '+S.cfg.avisoDias+' días de anticipación. Al relevar se marca cada línea como <b>la tiene</b>, <b>no la encontró</b> o <b>la devolvió ahora</b>, y se puede registrar lo que aparece y no figuraba.</div>';
+  h+='<div class="toolbar"><button class="btn sm sec" data-act="relini">Tomar un relevamiento anterior (ej. 06/10/2026) como el primero de todos</button></div>';
+  h+='<div class="chips">'+[['todos','Todos ('+rs.length+')'],['VENCIDO','Vencidos ('+c.VENCIDO+')'],['NUNCA','Nunca relevados ('+c.NUNCA+')'],['POR_VENCER','Por vencer ('+c.POR_VENCER+')'],['AL_DIA','Al día ('+c.AL_DIA+')']].map(function(x){return '<button class="chip'+(f===x[0]?' on':'')+'" data-act="relf" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
+  var vis=rs.filter(function(r){return f==='todos'||r.estado===f});
+  if(!vis.length)h+='<div class="empty">Nada para mostrar con este filtro.</div>';
+  else{
+    h+='<div class="card tw"><table><tr><th>Persona</th><th>A cargo</th><th>Último relevamiento</th><th>Próximo</th><th>Estado</th><th></th></tr>';
+    vis.forEach(function(r){
+      var b=r.estado==='VENCIDO'?'<span class="badge bad">VENCIDO hace '+(-r.delta)+' d</span>':r.estado==='NUNCA'?'<span class="badge bad">NUNCA RELEVADO</span>':r.estado==='POR_VENCER'?'<span class="badge sc">Le toca en '+r.delta+' d</span>':'<span class="badge ok">Al día</span>';
+      h+='<tr><td><b>'+esc(r.persona)+'</b>'+(r.ne?'<br><span class="badge bad">'+r.ne+' no encontrada(s)</span>':'')+'</td><td>'+r.n+' líneas'+(r.sc?'<br><small>'+r.sc+' sin código</small>':'')+'</td><td>'+(r.last?fmtF(r.last)+'<br><small>hace '+r.dias+' d</small>':'<small>—</small>')+'</td><td>'+(r.due?fmtF(r.due):'<small>ya</small>')+'</td><td>'+b+'</td><td><button class="btn sm'+(r.estado==='VENCIDO'||r.estado==='NUNCA'?'':' sec')+'" data-act="relev" data-p="'+esc(r.persona)+'">Relevar ahora</button></td></tr>';
+    });
+    h+='</table></div>';
   }
-  b+='<button class="btn small" data-cx="mov" data-t="CAMBIO_OBRA" data-l="'+esc(l.id)+'">Cambiar obra</button>';
-  return '<div class="cx-acts">'+b+'</div>';
-}
-function tabla(ls,o){
-  o=o||{};
-  var h='<div class="table-scroll"><table class="tools-table cx-t" style="min-width:760px"><thead><tr><th>Ítem</th><th>Cant.</th>'+(o.persona?'<th>Persona</th>':'')+(o.obra!==false?'<th>Obra</th>':'')+'<th>Remito</th><th>Desde</th><th></th></tr></thead><tbody>';
-  ls.forEach(function(l){
-    h+='<tr><td>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo&&l.src==='COD'?l.codigo:l.desc)+'</b>'+(l.src==='COD'?'<br><small class="cx-dim">'+esc(l.desc)+'</small>':(l.codigo?'<br><small class="cx-dim">Ref. '+esc(l.codigo)+'</small>':''))+(l.cambios.length?'<br><small class="cx-dim">↳ cambió de obra: '+esc(l.cambios.map(function(c){return c.de||'(sin obra)'}).join(' → '))+' → '+esc(l.obraTxt)+'</small>':'')+(l.noEnc?'<br><span class="cx-b bad">no encontrada '+fmtF(l.noEnc)+'</span>':'')+'</td>'
-     +'<td>'+cant(l)+'</td>'
-     +(o.persona?'<td>'+esc(l.persona)+'</td>':'')
-     +(o.obra!==false?'<td>'+(l.obraTxt?esc(l.obraTxt):'<small class="cx-dim">— a cargo general —</small>')+'</td>':'')
-     +'<td>'+remTag(l.remito)+'</td><td>'+(l.fecha?fmtF(l.fecha):'<small class="cx-dim">—</small>')+'<br>'+edad(l.fecha)+'</td><td>'+acciones(l)+'</td></tr>';
-  });
-  return h+'</tbody></table></div>';
-}
-function head(titulo,nota){return '<h3>'+titulo+'</h3>'+(nota?'<p class="ten-note">'+nota+'</p>':'')}
-var OPEN={},FILT={obra:'',rel:'todos',rem:'',remSoloSin:false};
-
-/* ---------- vista: por obra ---------- */
-function vObras(A){
-  var g={};A.open.forEach(function(l){var k=l.obra||'';(g[k]=g[k]||{k:k,txt:l.obraTxt,ls:[]}).ls.push(l)});
-  var q=U(FILT.obra),keys=Object.keys(g).filter(function(k){return!q||(k||'(SIN OBRA)').indexOf(q)>=0}).sort(function(a,b){if(!a)return 1;if(!b)return-1;return a<b?-1:1});
-  var consObra={};A.cons.forEach(function(c){var k=c.obra||'';(consObra[k]=consObra[k]||{}) ;var d=U(c.desc);consObra[k][d]=(consObra[k][d]||{txt:c.desc,u:c.unidad,n:0,sc:false});if(c.cant==null)consObra[k][d].sc=true;else consObra[k][d].n+=c.cant});
-  var h=head('Por obra · qué hay y qué se consumió','Todo lo que sigue a cargo del personal, agrupado por obra. El consumo sale de las tenencias marcadas CONSUMIDO y de los registros de prueba.')
-   +'<div class="ten-controls"><input id="cxObraQ" placeholder="Buscar obra…" value="'+esc(FILT.obra)+'"></div>';
-  if(!keys.length)h+='<p class="tools-empty">No hay material a cargo con obra.</p>';
-  keys.forEach(function(k){
-    var o=g[k],ob=obraDe(A,k),open=OPEN['o:'+k],per={};o.ls.forEach(function(l){per[l.persona]=1});
-    var term=ob&&ob.estado==='TERMINADA';
-    h+='<div class="cx-card"><div class="cx-h"><div><button class="cx-link" data-cx="tog" data-k="o:'+esc(k)+'"><b>'+(open?'▾ ':'▸ ')+esc(o.txt||'(sin obra · a cargo general)')+'</b></button> '+(term?'<span class="cx-b bad">TERMINADA '+fmtF(ob.fin)+'</span>':'')+'<div class="cx-pills">'+cuentas(o.ls)+' <span class="cx-b dim">'+Object.keys(per).length+' persona(s)</span></div></div>'
-     +'<div class="cx-acts">'+(k?(term?'<button class="btn small" data-cx="reabrir" data-o="'+esc(o.txt)+'">Reabrir</button>':'<button class="btn small" data-cx="fin" data-o="'+esc(o.txt)+'">Marcar terminada</button>'):'')+'</div></div>';
-    var cs=consObra[k];if(cs)h+='<div class="cx-pills">'+Object.keys(cs).map(function(d){var c=cs[d];return '<span class="cx-b co">Consumido: '+esc(c.txt)+' × '+(c.n||(c.sc?'s/c':0))+'</span>'}).join('')+'</div>';
-    if(open)h+=tabla(o.ls.slice().sort(function(a,b){return a.persona<b.persona?-1:1}),{persona:true,obra:false});
-    h+='</div>';
-  });
-  var solo=Object.keys(consObra).filter(function(k){return!g[k]&&k});
-  if(solo.length){h+='<h4>Obras con consumo y sin material pendiente</h4>';solo.forEach(function(k){var cs=consObra[k];h+='<div class="cx-card"><b>'+esc(Object.keys(cs).length?k:k)+'</b><div class="cx-pills">'+Object.keys(cs).map(function(d){var c=cs[d];return '<span class="cx-b co">Consumido: '+esc(c.txt)+' × '+(c.n||(c.sc?'s/c':0))+'</span>'}).join('')+'</div></div>'})}
+  var ne=A.open.filter(function(l){return l.noEnc});
+  if(ne.length){
+    h+='<h4>No encontradas en el último relevamiento (a verificar)</h4><div class="card tw"><table><tr><th>Ítem</th><th>Persona</th><th>Remito de salida</th><th>Detectado</th><th></th></tr>';
+    ne.forEach(function(l){h+='<tr><td>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||l.desc)+'</b> ×'+l.restante+'</td><td>'+esc(l.persona)+'</td><td>'+remTag(l.remito,l.remSN)+'</td><td>'+fmtF(l.noEnc)+'</td><td><div class="acts"><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-l="'+esc(l.id)+'">Apareció / devolvió</button><button class="btn sm bad" data-act="mov" data-t="BAJA" data-l="'+esc(l.id)+'">Dar de baja</button></div></td></tr>'});
+    h+='</table></div>';
+  }
   return h;
 }
 
-/* ---------- vista: obras terminadas ---------- */
-function vFin(A){
-  var ot=obrasTerminadas(A),con=ot.filter(function(o){return o.lineas.length}),sin=ot.filter(function(o){return!o.lineas.length});
-  var h=head('Obras terminadas · herramientas por recuperar','Marcá una obra como terminada desde <b>Por obra</b>. Todo lo que siga a cargo del personal en esa obra aparece acá con su seguimiento. Alerta si pasa la fecha prometida o si pasan '+O.cfg.seguimientoDias+' días sin contacto.');
-  if(!ot.length)return h+'<p class="tools-empty">Ninguna obra marcada como terminada. En <b>Por obra</b> usá “Marcar terminada”.</p>';
+/* ----- Vista: Obras terminadas ----- */
+function vObrasFin(A){
+  var ot=obrasTerminadas(A),con=ot.filter(function(o){return o.lineas.length}),sin=ot.filter(function(o){return !o.lineas.length});
+  var h='<div class="sec-head"><h2>Obras terminadas · herramientas por recuperar</h2></div>'
+   +'<div class="infobox">Cuando se marca una obra como terminada (en <b>Por obra</b>), todo lo que sigue a cargo del personal en esa obra aparece acá, con el seguimiento de cada persona: <b>avisado</b>, <b>comprometió devolución</b>, <b>sin respuesta</b>. Si pasa la fecha prometida o no hay contacto en '+S.cfg.seguimientoDias+' días, salta la alerta.</div>';
+  if(!ot.length)return h+'<div class="empty">Ninguna obra marcada como terminada. En <b>Por obra</b> usá "Marcar terminada".</div>';
   con.forEach(function(o){
-    h+='<div class="cx-card"><div class="cx-h"><div><b>'+esc(o.obra)+'</b> <span class="cx-b bad">TERMINADA hace '+o.dias+' d</span> <small class="cx-dim">fin '+fmtF(o.fin)+(o.obs?' · '+esc(o.obs):'')+'</small><div class="cx-pills">'+cuentas(o.lineas)+' <span class="cx-b dim">'+o.personas.length+' persona(s)</span></div></div><div class="cx-acts"><button class="btn small" data-cx="reabrir" data-o="'+esc(o.obra)+'">Reabrir obra</button></div></div>';
+    h+='<div class="card"><div class="h"><div><b>'+esc(o.obra)+'</b> <span class="badge bad">TERMINADA hace '+o.dias+' d</span> <small>fin '+fmtF(o.fin)+(o.obs?' · '+esc(o.obs):'')+'</small>'
+     +'<div class="pills">'+resumenCuentas(o.lineas)+' <span class="badge dim">'+o.personas.length+' persona(s)</span></div></div><div class="acts"><button class="btn sm ghost" data-act="reabre" data-o="'+esc(o.obra)+'">Reabrir obra</button></div></div>';
     o.personas.forEach(function(p){
-      var k='f:'+o.key+'|'+p.persona,open=OPEN[k],nCod=p.lineas.filter(function(l){return l.src==='COD'}).length;
-      h+='<div class="cx-box"><div class="cx-h"><div><button class="cx-link" data-cx="tog" data-k="'+esc(k)+'">'+(open?'▾ ':'▸ ')+esc(p.persona)+'</button> <small class="cx-dim">'+p.lineas.length+' línea(s)</small><div class="cx-pills"><span class="cx-b '+p.seg.cls+'">'+esc(p.seg.txt)+'</span></div>'+(p.seg.s&&p.seg.s.obs?'<small class="cx-dim">“'+esc(p.seg.s.obs)+'”</small>':'')+'</div>'
-       +'<div class="cx-acts"><button class="btn small primary" data-cx="seg" data-o="'+esc(o.obra)+'" data-p="'+esc(p.persona)+'">Dar seguimiento</button>'
-       +'<button class="btn small" data-cx="mov" data-t="DEVUELTO" data-p="'+esc(p.persona)+'" data-fo="'+esc(o.key)+'" data-all="1">Devolver lo sin código</button>'
-       +'<button class="btn small" data-cx="mov" data-t="CAMBIO_OBRA" data-p="'+esc(p.persona)+'" data-fo="'+esc(o.key)+'" data-all="1">Pasar a otra obra</button></div></div>'
-       +(nCod?'<small class="cx-dim">'+nCod+' con código: se devuelven desde su ficha (botón en cada línea).</small>':'');
-      if(open)h+=tabla(p.lineas,{obra:false});
+      var k='of:'+o.obra+'|'+p.persona,open=OPEN[k];
+      h+='<div class="box"><div class="h"><div><button class="link" data-act="tog" data-k="'+esc(k)+'">'+(open?'▾ ':'▸ ')+esc(p.persona)+'</button> <small>'+p.lineas.length+' línea(s)</small>'
+       +'<div class="pills"><span class="badge '+p.seg.cls+'">'+esc(p.seg.txt)+'</span></div>'+(p.seg.s&&p.seg.s.obs?'<small>“'+esc(p.seg.s.obs)+'”</small>':'')+'</div>'
+       +'<div class="acts"><button class="btn sm warn" data-act="seg" data-o="'+esc(o.obra)+'" data-p="'+esc(p.persona)+'">Dar seguimiento</button>'
+       +'<button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-p="'+esc(p.persona)+'" data-fo="'+esc(o.obra)+'" data-all="1">Devolver todo</button>'
+       +'<button class="btn sm sec" data-act="mov" data-t="TRASLADO" data-p="'+esc(p.persona)+'" data-fo="'+esc(o.obra)+'" data-all="1" data-same="1">Pasar a otra obra</button></div></div>';
+      if(open)h+=tablaLineas(p.lineas,{obra:false});
       h+='</div>';
     });
     h+='</div>';
   });
-  if(sin.length)h+='<h4>Terminadas sin pendientes</h4><div class="cx-pills">'+sin.map(function(o){return '<span class="cx-b ok">✓ '+esc(o.obra)+' · fin '+fmtF(o.fin)+'</span>'}).join('')+'</div>';
+  if(sin.length)h+='<h4>Terminadas sin pendientes</h4><div class="pills">'+sin.map(function(o){return '<span class="badge ok">✓ '+esc(o.obra)+' · fin '+fmtF(o.fin)+'</span>'}).join('')+'</div>';
   return h;
 }
 
-/* ---------- vista: relevamientos ---------- */
-function vRelev(A){
-  var rs=relevEstado(A),f=FILT.rel,c={VENCIDO:0,NUNCA:0,POR_VENCER:0,AL_DIA:0};rs.forEach(function(r){c[r.estado]++});
-  var h=head('Relevamientos al personal · cada '+O.cfg.relevDias+' días','Cada persona con material a cargo se releva cada '+O.cfg.relevDias+' días; avisa '+O.cfg.avisoDias+' días antes. Al relevar se marca cada línea: la tiene · no la encontró · la devolvió ahora.')
-   +'<div class="ten-controls"><label class="cx-dim">Cada <input id="cxRelDias" type="number" min="15" max="365" value="'+O.cfg.relevDias+'" style="width:78px;display:inline-block"> días</label>'
-   +'<button class="btn small" data-cx="relinicial">Tomar un relevamiento anterior como primero de todos (prueba)</button></div>';
-  h+='<div class="cx-pills">'+[['todos','Todos ('+rs.length+')'],['VENCIDO','Vencidos ('+c.VENCIDO+')'],['NUNCA','Sin relevar ('+c.NUNCA+')'],['POR_VENCER','Por vencer ('+c.POR_VENCER+')'],['AL_DIA','Al día ('+c.AL_DIA+')']].map(function(x){return '<button class="cx-chip'+(f===x[0]?' on':'')+'" data-cx="relf" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
-  var vis=rs.filter(function(r){return f==='todos'||r.estado===f});
-  if(!vis.length)h+='<p class="tools-empty">Nada para mostrar con este filtro.</p>';
-  else{
-    h+='<div class="table-scroll"><table class="tools-table cx-t" style="min-width:760px"><thead><tr><th>Persona</th><th>A cargo</th><th>Último relevamiento</th><th>Próximo</th><th>Estado</th><th></th></tr></thead><tbody>';
-    vis.forEach(function(r){
-      var b=r.estado==='VENCIDO'?'<span class="cx-b bad">VENCIDO hace '+(-r.delta)+' d</span>':r.estado==='NUNCA'?'<span class="cx-b bad">SIN RELEVAR</span>':r.estado==='POR_VENCER'?'<span class="cx-b amb">Le toca en '+r.delta+' d</span>':'<span class="cx-b ok">Al día</span>';
-      h+='<tr><td><b>'+esc(r.persona)+'</b>'+(r.ne?'<br><span class="cx-b bad">'+r.ne+' no encontrada(s)</span>':'')+'</td><td>'+r.n+' líneas'+(r.sc?'<br><small class="cx-dim">'+r.sc+' sin código</small>':'')+'</td><td>'+(r.last?fmtF(r.last)+'<br><small class="cx-dim">hace '+r.dias+' d · '+r.fuente+'</small>':'<small class="cx-dim">sin registro</small>')+'</td><td>'+(r.due?fmtF(r.due):'<small class="cx-dim">ya</small>')+'</td><td>'+b+'</td><td><button class="btn small'+(r.estado==='VENCIDO'||r.estado==='NUNCA'?' primary':'')+'" data-cx="relev" data-p="'+esc(r.persona)+'">Relevar ahora</button></td></tr>';
-    });
-    h+='</tbody></table></div>';
-  }
-  var ne=A.open.filter(function(l){return l.noEnc});
-  if(ne.length){
-    h+='<h4>No encontradas en el último relevamiento (a verificar)</h4><div class="table-scroll"><table class="tools-table cx-t" style="min-width:640px"><thead><tr><th>Ítem</th><th>Persona</th><th>Remito de salida</th><th>Detectado</th><th></th></tr></thead><tbody>';
-    ne.forEach(function(l){h+='<tr><td>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo&&l.src==='COD'?l.codigo:l.desc)+'</b></td><td>'+esc(l.persona)+'</td><td>'+remTag(l.remito)+'</td><td>'+fmtF(l.noEnc)+'</td><td>'+acciones(l)+'</td></tr>'});
-    h+='</tbody></table></div>';
-  }
+
+/* ----- Vista: hojas del Excel y panel ----- */
+function vHojas(){
+  var G1=[['Stock','1.699 filas','Artículos del depósito. NO SE TOCA.'],['Movimientos','3.250 filas','Entradas, salidas y devoluciones de todo el stock. NO SE TOCA.'],['Firmas Salidas','988 filas','Firmas y N° de envío de cada salida. NO SE TOCA.']];
+  var G2=[
+    ['Unidades Herramientas','1.757','Estado actual de cada unidad. Ya tiene FECHA ENTREGA, OBRA ACTUAL y REMITO ACTUAL','Se usa más: llenar siempre esas 3 columnas'],
+    ['Movimientos Herramientas Nuevos','645','Libro de movimientos con código (el que lee el panel)','Agregar al final REMITO y MOTIVO S/N'],
+    ['Tenencias sin conteo','932','Libro de lo sin código y consumibles (solo agrega filas)','Acciones nuevas: SALIDA, DEVOLUCION, CONSUMO, TRASLADO, CODIFICA, RELEVAMIENTO, OBRA_FIN, SEGUIMIENTO'],
+    ['Stock Herramientas','1.557','Resumen calculado, el script la reescribe sola','Sin cambios'],
+    ['REF Herramientas','66','Siglas y modo (equipo / herramienta)','Agregar HER, KHA, CON'],
+    ['Catalogo Siglas Herramientas','—','Catálogo de siglas para codificar','Sin cambios'],
+    ['Catalogo Personal Herramientas','—','Lista de personas','Sin cambios'],
+    ['Registro Equipo y Herramientas','1.545','Altas de códigos (de acá sale el próximo HER-####)','Sin cambios']];
+  var G3=[
+    ['Unidades Herramientas Prueba','Copia de prueba. Solo la usa la función de pruebas. 1.529 de 1.757 filas ya difieren de la real.','Sacar'],
+    ['Respaldo resp 20261202 115709-0','Copia automática del 02/12. Nadie la lee. 580 filas ya difieren de la real.','Sacar después de validar'],
+    ['Movimientos Herramientas','Nombre viejo: 396 filas de conciliación del 02/11. El panel lee "… Nuevos". 44 filas tienen códigos que no están en Nuevos.','Exportar y sacar'],
+    ['Revisión Import Herramientas','Informe de avisos de la importación vieja (141). Se vuelve a crear sola al importar.','Sacar'],
+    ['Listado de Equipos y herramient','Es el relevamiento (1.696 de 1.812 filas idénticas al del 6-10-26). El script la usa para completar el catálogo de personas y para importar. NO renombrar.','Conservar hasta terminar la carga inicial']];
+  var P=[
+    ['Herramientas → Por persona','Pasa a ser el listado unificado (con código + sin código + consumibles) con remito, obra y antigüedad, y los botones Devolver / Consumido / Traspasar / Codificar. El panel de "Tenencias sin conteo" ya está ahí.'],
+    ['Herramientas → Historial','Mismo historial, con columna REMITO y los tipos nuevos de movimiento.'],
+    ['Herramientas → Por obra (nueva)','Quién tiene qué en cada obra, consumos por obra, botón Marcar terminada.'],
+    ['Herramientas → Obras terminadas (nueva)','Lo que falta devolver, con seguimiento por persona y alertas.'],
+    ['Herramientas → Relevamientos (nueva)','A quién le toca (cada 90 días), vencidos, no encontradas.'],
+    ['Pestaña Herramientas (contador)','Números rojos con las alertas, como en el demo.'],
+    ['Stock / Movimientos / Salidas acumuladas','No cambian. El único punto de contacto: cuando un consumible se cargue al Stock, se usa "Vincular" (ya existe en el diálogo de tenencias) y desde esa fecha descuenta.']];
+  function tb(h,rows,c3){return '<div class="card tw"><table><tr>'+h.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr>'+rows.map(function(r){return '<tr>'+r.map(function(x,i){return '<td>'+(i===0?'<b>'+x+'</b>':x)+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'}
+  return '<div class="sec-head"><h2>Cómo queda el Excel y el panel</h2></div>'
+   +'<div class="infobox">Basado en los archivos descargados (DEPOSITO (1).xlsx y el script). Nada se borra: primero se hace una copia de la planilla y las hojas a sacar se <b>ocultan</b> unos días.</div>'
+   +'<h4>1 · Hojas que no se tocan</h4>'+tb(['Hoja','Tamaño','Qué guarda'],G1)
+   +'<h4>2 · Hojas de herramientas que el script usa en vivo</h4>'+tb(['Hoja','Filas','Para qué','Cambio'],G2)
+   +'<h4>3 · Hojas con información vieja o copias</h4>'+tb(['Hoja','Por qué','Decisión'],G3)
+   +'<h4>4 · Dónde entra en el panel</h4>'+tb(['Lugar del panel','Qué pasa'],P)
+   +'<div class="infobox">Planilla de 16 hojas → 12 hojas. No hace falta ninguna hoja nueva: relevamientos, obras terminadas y seguimientos se guardan como filas nuevas en <b>Tenencias sin conteo</b>.</div>';
+}
+
+/* ----- Vista: cómo se integra el Excel del relevamiento ----- */
+function vIntegra(){
+  var rows=[
+    ['A CARGO QUISPE SALVADOR','A CARGO · QUISPE SALVADOR','Persona normalizada con el catálogo de personal'],
+    ['GUTIEERES CRISTIAN CORTE EJESA','A CARGO · GUTIERREZ CRISTIAN · obra CORTE EJESA','Hoy persona y obra vienen pegadas en un solo texto: se separan'],
+    ['DEPOSITO / DEPÓSITO ARISMENDI / DEPOSITO ARISMENDI','EN DEPÓSITO ARISMENDI','3 formas de escribir lo mismo (898 filas)'],
+    ['TALLER DE MTO MECANICO - PALPALA','EN TALLER · MTO MECÁNICO PALPALÁ','Es una ubicación, no una persona'],
+    ['PRESTADO GUDIÑO QUIQUE','A CARGO · GUDIÑO QUIQUE · motivo préstamo','Persona externa: se registra igual, con remito'],
+    ['MANTENIMIENTO 28/10/26','EN MANTENIMIENTO desde 28/10/26','Estado mezclado con lugar'],
+    ['PURMAMARCA / OBRA EJESA','PARA OBRA · falta saber a cargo de quién','Se agenda para el próximo relevamiento'],
+    ['(vacío)','SIN DATO','209 filas: se resuelven relevando a la persona'],
+    ['Obs.: “DEVOLVIO CARLOS ARRIETA DURANTE EL RELEVAMIENTO”','DEVOLUCIÓN · remito S/N · motivo “devolución durante relevamiento”','La nota pasa a ser un movimiento trazable'],
+    ['Obs.: “Pasar de Perez Dario a Castillo Guillermo”','TRASLADO Perez Dario → Castillo Guillermo','Hoy es un comentario; en el circuito es un movimiento'],
+    ['Obs.: “PARA SERVICIO”','Salida · PARA SERVICIO','Se convierte en tipo de movimiento']
+  ];
+  var conf=[
+    ['AMO-001','A CARGO QUISPE SALVADOR','DEPÓSITO ARISMENDI','Confirmar con la persona; si lo tiene, registrar salida'],
+    ['AMO-004','A CARGO DE CASTILLO GUILLERMO','DEPÓSITO ARISMENDI','Registrar salida a Castillo con remito S/N “detectado en relevamiento”'],
+    ['CAN-006','DEPOSITO','A CARGO DE CRUZ JOSE','Verificar si fue devuelto; registrar devolución'],
+    ['HER-065','DEPOSITO ARISMENDI','A CARGO DE CRUZ JOSE','Verificar si fue devuelto; registrar devolución'],
+    ['AMO-011','DEPOSITO ARISMENDI','A CARGO DE CRUZ JOSE','Verificar si fue devuelto; registrar devolución'],
+    ['HER-036','TALLER MTO ARISMENDI','DEPÓSITO ARISMENDI','Registrar ingreso a taller / reparación'],
+    ['HER-066 a 071','NO APTO','APTO','Actualizar estado (6 unidades)'],
+    ['HER-784 / 785','BAJA','DADO DE BAJA','Unificar el nombre del estado']
+  ];
+  var h='<div class="sec-head"><h2>Cómo entra el relevamiento (Excel 6-10-26) al circuito</h2></div>'
+   +'<div class="infobox">Datos reales de <b>Listado de equipos y herramientas (6-10-26)</b> comparados con la hoja Unidades Herramientas. Esta pantalla es informativa: no carga nada.</div>'
+   +'<div class="cards">'
+   +'<div class="kpi"><small>Filas del relevamiento</small><b>1.812</b></div>'
+   +'<div class="kpi blue"><small>Con código HER-### (genérico)</small><b>1.334</b></div>'
+   +'<div class="kpi amber"><small>Sin codificar (“-”)</small><b>194</b></div>'
+   +'<div class="kpi vio"><small>Códigos nuevos vs sistema</small><b>64</b></div>'
+   +'<div class="kpi alert"><small>Lugar distinto al sistema</small><b>160</b></div>'
+   +'<div class="kpi alert"><small>Lugar vacío</small><b>209</b></div></div>'
+   +'<h4>1 · La codificación que se hizo</h4><div class="card"><ul style="margin:0 0 0 18px;padding:0"><li><b>HER-###</b>: sigla genérica para herramientas manuales, numeración corrida (HER-001 … HER-1324). Quedó como sigla “HERRAMIENTA MANUAL” en el circuito; la próxima codificada será <b>HER-1325</b>.</li><li><b>Siglas específicas</b> para equipos (AMO, TAL, ROT, APA, CAN…) y <b>KHA-001-01</b> para ítems de un kit (cada pieza del kit con subnúmero).</li><li>Las 49 altas del 21/11 (Hoja 5: HER-1276 a HER-1324, APA-007 a 009, AMO-019, CAR-003) son las que el sistema todavía no conoce.</li><li>194 filas dicen “NO ESTÁ CODIFICADO”: en el circuito quedan como <b>sin código</b> hasta que se las codifique desde el botón <i>Codificar</i>.</li></ul></div>'
+   +'<h4>2 · Cómo se traduce el texto de “LUGAR / PERSONA”</h4><div class="card tw"><table><tr><th>Dice el Excel</th><th>Queda en el circuito</th><th>Por qué</th></tr>'
+   +rows.map(function(r){return '<tr><td><small>'+esc(r[0])+'</small></td><td><b>'+esc(r[1])+'</b></td><td><small>'+esc(r[2])+'</small></td></tr>'}).join('')+'</table></div>'
+   +'<h4>3 · Diferencias reales a resolver (ejemplos de las 160)</h4><div class="card tw"><table><tr><th>Código</th><th>Relevamiento</th><th>Sistema</th><th>Qué hacer</th></tr>'
+   +conf.map(function(r){return '<tr><td><b>'+esc(r[0])+'</b></td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td><small>'+esc(r[3])+'</small></td></tr>'}).join('')+'</table></div>'
+   +'<h4>4 · Pasos propuestos para integrarlo</h4><div class="steps">'
+   +'<div class="step"><b>Normalizar personas y lugares</b><br>Un texto libre → persona del catálogo, o depósito / taller. Dar de alta una lista de obras para dejar de escribirlas a mano.</div>'
+   +'<div class="step"><b>Alta de los 64 códigos nuevos</b><br>Se cargan en Unidades Herramientas con su sigla, y el próximo HER arranca en 1325.</div>'
+   +'<div class="step"><b>Carga inicial como movimientos</b><br>Cada herramienta que el relevamiento ubica en una persona se registra como <i>A CARGO</i> con remito S/N, motivo <b>“CARGA INICIAL DESDE RELEVAMIENTO 06/10/26”</b>, solo si el sistema no coincidía. Los 1.395 casos que coinciden no se tocan.</div>'
+   +'<div class="step"><b>Conflictos a revisión</b><br>Los 160 casos con lugar distinto quedan en una lista para el encargado de depósito; se resuelven con devolución, salida o traslado, cada uno con su remito.</div>'
+   +'<div class="step"><b>Arranca el reloj de 90 días</b><br>La fecha del relevamiento (06/10/2026) pasa a ser el <b>primer relevamiento</b> de cada persona con material: el próximo les toca el <b>04/01/2027</b>. A partir de ahí la pestaña <b>Relevamientos</b> avisa a quién le toca.</div>'
+   +'</div>';
   return h;
 }
-
-/* ---------- vista: remitos ---------- */
-function movimientos(A){
-  var out=[];
-  try{(state.herramientasMov||[]).forEach(function(m){
-    var x=(typeof normalizarMovimientoHerramienta==='function')?normalizarMovimientoHerramienta(m):m;
-    out.push({fecha:toIso(x.fecha||m.fecha),f0:x.fecha||m.fecha||'',codigo:x.codigo||m.codigo||'',desc:'',accion:String(x.accion||m.accion||m.tipo_movimiento||''),persona:nomP(x.responsable||m.responsable||m.persona||''),obra:x.obra||m.obra||'',remito:remNorm(x.remito||m.remito),src:'historial'});
-  })}catch(e){}
-  try{(typeof tenEventos!=='undefined'?tenEventos:[]).forEach(function(e){
-    var d=e.datos||{};out.push({fecha:toIso(d.fecha_movimiento||d.fecha),f0:d.fecha_movimiento||d.fecha||'',codigo:d.codigo||'',desc:d.descripcion||'',accion:'TENENCIA · '+(d.estado||e.accion||''),persona:nomP(d.responsable||''),obra:d.obra||'',remito:remNorm(d.remito),src:'tenencias'});
-  })}catch(e){}
-  O.ev.forEach(function(e){
-    if(!TIPO_LBL[e.tipo]||e.tipo==='REGULARIZA'||e.tipo==='RELEVAMIENTO'||e.tipo==='OBRA_FIN'||e.tipo==='OBRA_REABRE'||e.tipo==='SEGUIMIENTO')return;
-    var r=A.reg[e.id];
-    out.push({fecha:e.fecha,f0:e.fecha,codigo:'',desc:(e.items||[]).map(function(i){var l=A.byId[i.lineId];return l?l.desc+' ×'+i.cant:''}).join(', '),accion:TIPO_LBL[e.tipo]+' (prueba)',persona:e.persona,obra:e.obra||'',remito:r?r.remito:remNorm(e.remito),src:'prueba',pend:e.remSN&&!r,id:e.id});
-  });
-  return out;
-}
-function vRemitos(A){
-  var all=movimientos(A),sin=all.filter(function(m){return!m.remito}),q=U(FILT.rem);
-  var pct=all.length?Math.round(100*(all.length-sin.length)/all.length):0;
-  var h=head('Remitos · trazabilidad','Cruza el historial de herramientas, las tenencias y los registros de prueba. Lo que no tiene remito queda a la vista para regularizarlo.')
-   +'<div class="cx-kpis"><div class="cx-kpi"><small>Movimientos leídos</small><b>'+all.length+'</b></div><div class="cx-kpi"><small>Con remito</small><b>'+pct+'%</b></div><div class="cx-kpi bad"><small>Sin remito (S/N)</small><b>'+sin.length+'</b></div><div class="cx-kpi bad"><small>Líneas a cargo sin remito</small><b>'+A.open.filter(function(l){return!l.remito}).length+'</b></div></div>'
-   +'<div class="ten-controls"><input id="cxRemQ" placeholder="Buscar por N° de remito, persona, obra, código o ítem…" value="'+esc(FILT.rem)+'"><label class="cx-dim"><input type="checkbox" id="cxRemSin"'+(FILT.remSoloSin?' checked':'')+' style="width:auto"> solo sin remito</label></div>';
-  var pend=all.filter(function(m){return m.pend});
-  if(pend.length)h+='<div class="cx-box"><b>Registros de prueba pendientes de regularizar</b>'+pend.map(function(m){return '<div>'+esc(m.accion)+' · '+esc(m.persona)+' · <button class="btn small" data-cx="regu" data-e="'+esc(m.id)+'">Cargar remito</button></div>'}).join('')+'</div>';
-  var rows=all.filter(function(m){if(FILT.remSoloSin&&m.remito)return false;if(!q)return true;return U([m.remito,m.persona,m.obra,m.codigo,m.desc,m.accion].join(' ')).indexOf(q)>=0});
-  rows.sort(function(a,b){return(b.fecha||'')<(a.fecha||'')?-1:(b.fecha||'')>(a.fecha||'')?1:0});
-  h+='<p class="ten-note">'+rows.length+' movimiento(s)'+(rows.length>120?' · se muestran los 120 más recientes':'')+'</p>';
-  if(!rows.length)return h+'<p class="tools-empty">Sin resultados.</p>';
-  h+='<div class="table-scroll"><table class="tools-table cx-t" style="min-width:820px"><thead><tr><th>Fecha</th><th>Movimiento</th><th>Persona</th><th>Obra</th><th>Ítem / código</th><th>Remito</th></tr></thead><tbody>';
-  rows.slice(0,120).forEach(function(m){h+='<tr><td>'+esc(m.fecha?fmtF(m.fecha):m.f0||'—')+'</td><td>'+esc(m.accion)+(m.src==='prueba'?' <span class="cx-b amb">prueba</span>':'')+'</td><td>'+esc(m.persona||'—')+'</td><td>'+esc(m.obra||'—')+'</td><td>'+esc(m.codigo||m.desc||'—')+'</td><td>'+remTag(m.remito)+'</td></tr>'});
-  return h+'</tbody></table></div>';
+function detalleEv(e){
+  if(e.tipo==='RELEVAMIENTO'){var ok=0,ne=0,dv=0;e.items.forEach(function(i){if(i.res==='NO_ENC')ne++;else if(i.res==='DEV')dv++;else ok++});return e.items.length?esc(ok+' presentes · '+ne+' no encontradas · '+dv+' devueltas'):'Relevamiento registrado'}
+  if(e.tipo==='SEGUIMIENTO')return esc(e.estadoSeg)+(e.fechaComp?' · para el '+fmtF(e.fechaComp):'');
+  if(e.tipo==='OBRA_FIN'||e.tipo==='OBRA_REABRE')return esc(e.obra);
+  return (e.items||[]).map(function(it){return esc(it.codigoNuevo?it.codigo+' → '+it.codigoNuevo:(it.codigo||it.desc))+' ×'+it.cant}).join('<br>');
 }
 
-/* ---------- tira de alertas y render ---------- */
-var VIEWS={'cx-obras':vObras,'cx-fin':vFin,'cx-relev':vRelev,'cx-remitos':vRemitos};
-function vistaActual(){try{return state.herramientasUi.vista}catch(e){return ''}}
-function irA(v){if(typeof cambiarVistaHerramientas==='function')cambiarVistaHerramientas(v)}
-function render(){
-  try{
-    var A=analizar(),ct=contadores(A),v=vistaActual();
-    var strip=$('cxStrip');
-    if(strip){
-      var al=alertasLista(A);
-      strip.innerHTML='<div class="cx-strip-h"><b>Circuito de herramientas</b> <span class="cx-b amb">PRUEBA · lo nuevo se guarda solo en este navegador</span></div><div class="cx-pills">'
-        +'<button class="cx-chip '+(ct.obrasfin?'bad':'')+'" data-go="cx-fin">Obras terminadas con material: '+ct.obrasfin+'</button>'
-        +'<button class="cx-chip '+(ct.relev?'bad':'')+'" data-go="cx-relev">Relevamientos vencidos o sin hacer: '+ct.relev+'</button>'
-        +'<button class="cx-chip '+(ct.relevPor?'amb':'')+'" data-go="cx-relev">Por vencer: '+ct.relevPor+'</button>'
-        +'<button class="cx-chip '+(ct.ne?'bad':'')+'" data-go="cx-relev">No encontradas: '+ct.ne+'</button>'
-        +'<button class="cx-chip" data-go="cx-remitos">Líneas a cargo sin remito: '+ct.sinRemito+'</button></div>'
-        +(al.length?'<details class="cx-det"><summary>Ver '+al.length+' alerta(s)</summary>'+al.slice(0,15).map(function(a){return '<div class="cx-al"><span class="cx-b '+a.cls+'">'+(a.cls==='bad'?'URGENTE':'AVISO')+'</span> <button class="cx-link" data-go="'+a.go+'">'+esc(a.txt)+'</button></div>'}).join('')+(al.length>15?'<small class="cx-dim">… y '+(al.length-15)+' más</small>':'')+'</details>':'');
-    }
-    var bf={'cx-fin':ct.obrasfin,'cx-relev':ct.relev+ct.ne};
-    Object.keys(bf).forEach(function(k){var b=document.querySelector('[data-tools-view="'+k+'"] .cx-n');if(b){b.textContent=bf[k]||'';b.style.display=bf[k]?'':'none'}});
-    Object.keys(VIEWS).forEach(function(k){
-      var p=$('cxP-'+k);if(!p)return;
-      if(k===v){var ae=document.activeElement,aid=ae&&ae.id&&p.contains(ae)?ae.id:'',pos=aid?ae.selectionStart:0;p.innerHTML=VIEWS[k](A);if(aid&&$(aid)){$(aid).focus();try{$(aid).setSelectionRange(pos,pos)}catch(e){}}}
-    });
-  }catch(e){console.error('cx render',e)}
+function relInicial(){
+  var f=prompt('Fecha del relevamiento anterior (AAAA-MM-DD):','2026-10-06');if(!f)return;f=f.trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(f)){alert('Formato de fecha inválido');return}
+  var rs=relevEstado(analizar()).filter(function(r){return r.estado==='NUNCA'});
+  if(!rs.length){toast('Todas las personas ya tienen un relevamiento');return}
+  if(!confirm('Se registra un relevamiento del '+fmtF(f)+' para '+rs.length+' persona(s) que nunca fueron relevadas. ¿Seguir?'))return;
+  var t=Date.now();
+  rs.forEach(function(r,i){S.ev.push({id:nuevoId(),ts:t+i,fecha:f,tipo:'RELEVAMIENTO',persona:r.persona,personaDest:'',obra:'',remito:'',remSN:false,motivo:'',obs:'Relevamiento inicial '+fmtF(f)+' (Excel)',items:[],user:'prueba'})});
+  save();render();toast(rs.length+' personas con relevamiento del '+fmtF(f)+' · próximo en '+S.cfg.relevDias+' días');
 }
-
-/* ---------- ventanas ---------- */
-var X=null,R=null,G=null;
-function modal(html){var m=$('cxModal');m.innerHTML='<div class="cx-back"><div class="cx-win">'+html+'</div></div>';m.style.display='block'}
-function cerrar(){X=null;R=null;G=null;var m=$('cxModal');m.innerHTML='';m.style.display='none'}
-function snRemitoHtml(o){
-  return '<div class="cx-box"><div class="cx-row"><label>N° de remito <b class="cx-req">*</b><input id="cxRem" value="'+esc(o.remito)+'" '+(o.sn?'disabled':'')+'></label><label class="cx-chk"><input type="checkbox" id="cxSn"'+(o.sn?' checked':'')+'> Sin remito (S/N)</label></div>'
-   +(o.sn?'<label>Motivo (obligatorio)<select id="cxMot">'+MOTIVOS.map(function(m){return '<option'+(o.motivo===m?' selected':'')+'>'+esc(m)+'</option>'}).join('')+'</select></label><div class="cx-warn">Queda marcado como pendiente de regularizar.</div>':'')+'</div>';
-}
-function leerComunes(o){
-  var g=function(id){var e=$(id);return e?e.value:null},v;
-  if((v=g('cxFecha'))!==null)o.fecha=v;if((v=g('cxRem'))!==null)o.remito=v.trim();if((v=g('cxMot'))!==null)o.motivo=v;if((v=g('cxObs'))!==null)o.obs=v;if((v=g('cxObra'))!==null)o.obra=v.trim();
-}
-
-/* --- devolución / consumo / cambio de obra (varias líneas) --- */
-var TITULO={DEVUELTO:'Devolución al depósito',CONSUMIDO:'Consumido en obra',CAMBIO_OBRA:'Cambio de obra'};
-function abrirMov(tipo,persona,filtroObra,lineIds,todo){
-  var A=analizar(),ls=A.open;
-  if(lineIds&&lineIds.length&&!persona){var l0=A.byId[lineIds[0]];if(l0)persona=l0.persona}
-  X={tipo:tipo,persona:persona,fo:filtroObra,fecha:hoy(),remito:'',sn:false,motivo:MOTIVOS[2],obra:'',obs:'',sel:{},err:''};
-  ls.filter(function(l){return l.persona===persona&&(!filtroObra||l.obra===filtroObra)}).forEach(function(l){
-    var ok=tipo==='CAMBIO_OBRA'||l.src!=='COD';
-    if(ok&&((lineIds&&lineIds.indexOf(l.id)>=0)||todo))X.sel[l.id]=l.sinCantidad?1:l.restante;
-  });
-  var first=Object.keys(X.sel)[0];
-  if(first){var l=A.byId[first];if(tipo==='CONSUMIDO'){X.obra=l.obraTxt;X.remito=l.remito}}
-  dibujarMov();
-}
-function dibujarMov(){
-  var A=analizar(),ls=A.open.filter(function(l){return l.persona===X.persona&&(!X.fo||l.obra===X.fo)});
-  var h='<h3>'+TITULO[X.tipo]+' <span class="cx-b amb">prueba</span></h3><p class="ten-note">Persona: <b>'+esc(X.persona)+'</b>. Se guarda solo en este navegador; no modifica la planilla.</p>'
-   +'<div class="cx-row"><label>Fecha<input type="date" id="cxFecha" value="'+esc(X.fecha)+'"></label>'
-   +(X.tipo==='CONSUMIDO'?'<label>Obra donde se consumió <b class="cx-req">*</b><input id="cxObra" value="'+esc(X.obra)+'"></label>':X.tipo==='CAMBIO_OBRA'?'<label>Nueva obra / destino <b class="cx-req">*</b><input id="cxObra" value="'+esc(X.obra)+'"></label>':'<span></span>')+'</div>'
-   +snRemitoHtml(X)+'<div class="cx-box">';
-  if(!ls.length)h+='<p class="tools-empty">No tiene líneas para mover.</p>';
-  ls.sort(function(a,b){return a.fecha<b.fecha?-1:1}).forEach(function(l){
-    var bloq=X.tipo!=='CAMBIO_OBRA'&&l.src==='COD',on=X.sel[l.id]!==undefined;
-    h+='<div class="cx-sel"><input type="checkbox" data-cx="selck" data-l="'+esc(l.id)+'"'+(on?' checked':'')+(bloq?' disabled':'')+'><div>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo&&l.src==='COD'?l.codigo:l.desc)+'</b><br><small class="cx-dim">'+(l.obraTxt?esc(l.obraTxt)+' · ':'')+'remito '+esc(l.remito||'S/N')+' · '+(l.fecha?fmtF(l.fecha):'sin fecha')+' · pendiente '+(l.sinCantidad?'sin contar':l.restante)+'</small>'+(bloq?'<br><small class="cx-dim">Con código: se registra desde su ficha del panel.</small>':'')+'</div>'
-     +(bloq?'<button class="btn small" data-cx="ficha" data-cod="'+esc(l.codigo)+'">Abrir ficha</button>':(l.src==='COD'||l.sinCantidad?'<small class="cx-dim">'+(l.sinCantidad?'sin contar':'1 u.')+'</small>':'<input type="number" min="1" max="'+l.restante+'" data-cx="selq" data-l="'+esc(l.id)+'" value="'+(on?X.sel[l.id]:l.restante)+'" '+(on?'':'disabled')+'>'))+'</div>';
-  });
-  h+='</div><label>Observaciones<textarea id="cxObs" rows="2">'+esc(X.obs)+'</textarea></label>';
-  if(X.err)h+='<div class="cx-err">'+esc(X.err)+'</div>';
-  h+='<div class="cx-foot"><button class="btn" data-cx="cerrar">Cancelar</button><button class="btn primary" data-cx="msave">Guardar (prueba)</button></div>';
-  modal(h);
-}
-function guardarMov(){
-  leerComunes(X);var A=analizar(),err='',items=[];
-  if(X.tipo==='CONSUMIDO'&&!X.obra)err='Indicá la obra donde se consumió.';
-  else if(X.tipo==='CAMBIO_OBRA'&&!X.obra)err='Indicá la nueva obra o destino.';
-  else if(!X.sn&&!X.remito)err='El N° de remito es obligatorio. Si no tiene, marcá S/N y elegí el motivo.';
-  if(!err){
-    Object.keys(X.sel).forEach(function(id){
-      var l=A.byId[id];if(!l||err)return;
-      var q=(l.src==='COD'||l.sinCantidad)?1:Math.floor(Number(X.sel[id]));
-      if(!(q>=1)||q>l.restante){err='Cantidad inválida en '+l.desc+' (máx. '+l.restante+').';return}
-      items.push({lineId:id,cant:q});
-    });
-    if(!err&&!items.length)err='Marcá al menos una línea.';
-  }
-  if(err){X.err=err;dibujarMov();return}
-  var e={id:nuevoId(),ts:Date.now(),fecha:X.fecha||hoy(),tipo:X.tipo,persona:X.persona,obra:X.obra,remito:X.sn?'S/N':X.remito,remSN:X.sn,motivo:X.sn?X.motivo:'',obs:X.obs,items:items};
-  O.ev.push(e);save();cerrar();render();toast(TITULO[e.tipo]+' guardada (prueba) · remito '+e.remito);
-}
-
-/* --- relevar --- */
-function abrirRelev(persona){
+/* ----- Relevar a una persona ----- */
+var R=null,G=null;
+function openRelev(persona){
   var A=analizar(),ls=A.open.filter(function(l){return l.persona===persona});
-  R={persona:persona,fecha:hoy(),res:{},remito:'',sn:false,motivo:'DEVOLUCIÓN DURANTE RELEVAMIENTO',obs:'',err:''};
-  R.motivo=MOTIVOS[2];ls.forEach(function(l){R.res[l.id]='OK'});dibujarRelev();
+  R={persona:persona,fecha:hoy(),res:{},remito:'',sn:false,motivo:'DEVOLUCIÓN DURANTE RELEVAMIENTO',obs:'',nuevos:[],err:''};
+  ls.forEach(function(l){R.res[l.id]='OK'});
+  drawRelev();
 }
-function dibujarRelev(){
-  var A=analizar(),ls=A.open.filter(function(l){return l.persona===R.persona}),dev=ls.some(function(l){return R.res[l.id]==='DEV'});
+function drawRelev(){
+  var A=analizar(),ls=A.open.filter(function(l){return l.persona===R.persona}),hayDev=false;
+  ls.forEach(function(l){if(R.res[l.id]==='DEV')hayDev=true});
   var sc=ls.filter(function(l){return l.itemTipo==='SC'}).length;
-  var h='<h3>Relevamiento · '+esc(R.persona)+' <span class="cx-b amb">prueba</span></h3><p class="ten-note">Marcá qué pasó con cada línea. Se registra con fecha y vuelve a contar '+O.cfg.relevDias+' días.</p>'
-   +'<div class="cx-row"><label>Fecha del relevamiento<input type="date" id="cxFecha" value="'+esc(R.fecha)+'"></label><label>Observaciones<input id="cxObs" value="'+esc(R.obs)+'"></label></div>';
-  if(sc)h+='<div class="cx-info">Tiene '+sc+' línea(s) sin código: buen momento para codificarlas (botón “Codificar / editar”).</div>';
-  h+='<div class="cx-box">';
-  if(!ls.length)h+='<p class="tools-empty">No tiene nada a cargo.</p>';
-  ls.sort(function(a,b){return a.fecha<b.fecha?-1:1}).forEach(function(l){
-    h+='<div class="cx-sel" style="grid-template-columns:1fr 190px"><div>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo&&l.src==='COD'?l.codigo:l.desc)+'</b> <small class="cx-dim">× '+(l.sinCantidad?'s/c':l.restante)+'</small><br><small class="cx-dim">'+(l.obraTxt?esc(l.obraTxt)+' · ':'')+'remito '+esc(l.remito||'S/N')+'</small></div>'
-     +'<select data-cx="rres" data-l="'+esc(l.id)+'"><option value="OK"'+(R.res[l.id]==='OK'?' selected':'')+'>✔ Lo tiene</option><option value="NO_ENC"'+(R.res[l.id]==='NO_ENC'?' selected':'')+'>✖ No lo encontró</option>'+(l.src==='COD'?'':'<option value="DEV"'+(R.res[l.id]==='DEV'?' selected':'')+'>↩ Lo devolvió ahora</option>')+'</select></div>';
-  });
+  var h='<div class="mback"><div class="modal"><h3>Relevamiento · '+esc(R.persona)+'</h3><small>Marcá qué pasó con cada línea. Queda registrado con fecha y vuelve a contar '+S.cfg.relevDias+' días.</small>';
+  h+='<div class="row"><label>Fecha del relevamiento<input type="date" id="r_fecha" value="'+esc(R.fecha)+'"></label><label>Observaciones<input id="r_obs" value="'+esc(R.obs)+'"></label></div>';
+  if(sc)h+='<div class="infobox">Tiene '+sc+' línea(s) sin código: es buen momento para codificarlas (botón en Por persona / Sin código).</div>';
+  if(!ls.length)h+='<div class="empty">No tiene nada a cargo.</div>';
+  else{
+    h+='<div class="box">';
+    ls.sort(function(a,b){return a.fecha<b.fecha?-1:1}).forEach(function(l){
+      h+='<div class="sel" style="grid-template-columns:1fr 170px"><div>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||l.desc)+'</b> <small>× '+l.restante+(l.itemTipo==='CONS'?' '+esc(l.unidad):'')+'</small><br><small>'+(l.obra?esc(l.obra)+' · ':'')+'rem. '+esc(l.remito)+' · '+fmtF(l.fecha)+'</small></div>'
+       +'<select data-act="rres" data-l="'+esc(l.id)+'"><option value="OK"'+(R.res[l.id]==='OK'?' selected':'')+'>✔ Lo tiene</option><option value="NO_ENC"'+(R.res[l.id]==='NO_ENC'?' selected':'')+'>✖ No lo encontró</option><option value="DEV"'+(R.res[l.id]==='DEV'?' selected':'')+'>↩ Lo devolvió ahora</option></select></div>';
+    });
+    h+='</div>';
+  }
+  if(hayDev){
+    h+='<div class="box"><b>Remito de la devolución</b><div class="row"><label>Nº de remito<input id="r_remito" value="'+esc(R.remito)+'" '+(R.sn?'disabled':'')+'></label><label>&nbsp;<span style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="r_sn"'+(R.sn?' checked':'')+'> Sin remito (S/N)</span></label></div>'
+     +(R.sn?'<div class="warnbox">Quedará como “devolución durante relevamiento · S/N” y pendiente de regularizar.</div>':'')+'</div>';
+  }
+  h+='<h4>Encontró algo que no figuraba a su nombre</h4><div class="box"><div class="row three"><label>Descripción<input id="r_ndesc" placeholder="Ej. PALA CORAZON"></label><label>Cantidad<input id="r_ncant" type="number" min="1" value="1"></label><label>&nbsp;<button class="btn sec" style="width:100%;margin-top:4px" data-act="rnuevo">Agregar</button></label></div>';
+  if(R.nuevos.length)h+='<table>'+R.nuevos.map(function(n,i){return '<tr><td>'+esc(n.desc)+' × '+n.cant+'</td><td><button class="btn sm bad" data-act="rdelnuevo" data-i="'+i+'">Quitar</button></td></tr>'}).join('')+'</table><small>Se registran A CARGO con remito S/N y motivo “detectado en relevamiento”; después se pueden codificar.</small>';
   h+='</div>';
-  if(dev)h+='<h4>Remito de la devolución</h4>'+snRemitoHtml(R);
-  if(R.err)h+='<div class="cx-err">'+esc(R.err)+'</div>';
-  h+='<div class="cx-foot"><button class="btn" data-cx="cerrar">Cancelar</button><button class="btn primary" data-cx="rsave">Guardar relevamiento (prueba)</button></div>';
-  modal(h);
+  if(R.err)h+='<div class="err">'+esc(R.err)+'</div>';
+  h+='<div class="foot"><button class="btn ghost" data-act="mcancel">Cancelar</button><button class="btn" data-act="relsave">Guardar relevamiento</button></div></div></div>';
+  $('modal').innerHTML=h;
+}
+function readRelev(){
+  var g=function(id){var e=$(id);return e?e.value:null},v;
+  if((v=g('r_fecha'))!==null)R.fecha=v;
+  if((v=g('r_obs'))!==null)R.obs=v;
+  if((v=g('r_remito'))!==null)R.remito=v.trim();
 }
 function guardarRelev(){
-  leerComunes(R);var A=analizar(),ls=A.open.filter(function(l){return l.persona===R.persona});
-  var dv=ls.filter(function(l){return R.res[l.id]==='DEV'});
-  if(dv.length&&!R.sn&&!R.remito){R.err='La devolución necesita N° de remito, o marcá S/N.';dibujarRelev();return}
-  var t=Date.now(),f=R.fecha||hoy();
-  if(dv.length)O.ev.push({id:nuevoId(),ts:t,fecha:f,tipo:'DEVUELTO',persona:R.persona,obra:'',remito:R.sn?'S/N':R.remito,remSN:R.sn,motivo:R.sn?R.motivo:'',obs:'Devolución durante relevamiento',items:dv.map(function(l){return{lineId:l.id,cant:l.sinCantidad?1:l.restante}})});
-  O.ev.push({id:nuevoId(),ts:t+1,fecha:f,tipo:'RELEVAMIENTO',persona:R.persona,obra:'',remito:'',remSN:false,motivo:'',obs:R.obs,items:ls.map(function(l){return{lineId:l.id,res:R.res[l.id]||'OK'}})});
-  var ne=ls.filter(function(l){return R.res[l.id]==='NO_ENC'}).length,p=R.persona;save();cerrar();render();toast('Relevamiento de '+p+' guardado (prueba)'+(ne?' · '+ne+' a verificar':''));
-}
-function relInicial(){
-  var f=prompt('Fecha del relevamiento que se toma como primero de todas las personas (AAAA-MM-DD):','2026-10-06');
-  if(!f)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(f.trim())){alert('Formato de fecha inválido');return}
-  var A=analizar(),n=0,t=Date.now();
-  relevEstado(A).forEach(function(r){if(r.estado==='NUNCA'||!A.relev[r.persona]){O.ev.push({id:nuevoId(),ts:t+n,fecha:f.trim(),tipo:'RELEVAMIENTO',persona:r.persona,obra:'',remito:'',remSN:false,motivo:'',obs:'Relevamiento inicial (prueba)',items:[]});n++}});
-  save();render();toast(n+' persona(s) con relevamiento inicial del '+fmtF(f.trim())+' (prueba)');
+  readRelev();
+  var A=analizar(),ls=A.open.filter(function(l){return l.persona===R.persona});
+  var dev=ls.filter(function(l){return R.res[l.id]==='DEV'});
+  if(dev.length&&!R.sn&&!R.remito){R.err='La devolución necesita Nº de remito, o marcá S/N.';drawRelev();return}
+  var t=Date.now(),evs=[];
+  if(dev.length)evs.push({id:nuevoId(),ts:t,fecha:R.fecha,tipo:'DEVUELTO',persona:R.persona,personaDest:'',obra:'',remito:R.sn?'S/N':R.remito,remSN:R.sn,motivo:R.sn?R.motivo:'',obs:'Devolución durante relevamiento',items:dev.map(function(l){return{itemTipo:l.itemTipo,key:l.key,codigo:l.codigo,desc:l.desc,unidad:l.unidad,cant:l.restante,lineId:l.id,obraOrigen:l.obra}}),user:'demo'});
+  if(R.nuevos.length)evs.push({id:nuevoId(),ts:t+1,fecha:R.fecha,tipo:'A_CARGO',persona:R.persona,personaDest:'',obra:'',remito:'S/N',remSN:true,motivo:'DETECTADO EN RELEVAMIENTO (NO FIGURABA)',obs:'Aparecido en relevamiento',items:R.nuevos.map(function(n){return{itemTipo:'SC',key:'SC:'+n.desc,codigo:'',desc:n.desc,unidad:'UN',cant:n.cant}}),user:'demo'});
+  evs.push({id:nuevoId(),ts:t+2,fecha:R.fecha,tipo:'RELEVAMIENTO',persona:R.persona,personaDest:'',obra:'',remito:'',remSN:false,motivo:'',obs:R.obs,items:ls.map(function(l){return{itemTipo:l.itemTipo,key:l.key,codigo:l.codigo,desc:l.desc,unidad:l.unidad,cant:l.restante,lineId:l.id,res:R.res[l.id]||'OK'}}),user:'demo'});
+  evs.forEach(function(e){S.ev.push(e)});save();
+  var ne=ls.filter(function(l){return R.res[l.id]==='NO_ENC'}).length;
+  var p=R.persona;R=null;$('modal').innerHTML='';render();toast('Relevamiento de '+p+' guardado · próximo en '+S.cfg.relevDias+' días'+(ne?' · '+ne+' a verificar':''));
 }
 
-/* --- seguimiento y obra --- */
-function abrirSeg(obra,persona){G={k:'seg',obra:obra,persona:persona,estado:'AVISADO',fechaComp:addDias(hoy(),3),obs:'',err:''};dibujarSeg()}
-function dibujarSeg(){
-  var A=analizar(),ls=A.open.filter(function(l){return l.persona===G.persona&&l.obra===U(G.obra)});
-  var h='<h3>Seguimiento de devolución <span class="cx-b amb">prueba</span></h3><p class="ten-note">'+esc(G.persona)+' · obra '+esc(G.obra)+' · '+ls.length+' línea(s) sin devolver</p>'
-   +'<div class="cx-box">'+ls.map(function(l){return '<div>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo&&l.src==='COD'?l.codigo:l.desc)+'</b> <small class="cx-dim">× '+(l.sinCantidad?'s/c':l.restante)+' · remito '+esc(l.remito||'S/N')+'</small></div>'}).join('')+'</div>'
-   +'<div class="cx-row"><label>Qué pasó<select id="cxEst">'+[['AVISADO','Se le avisó que debe devolver'],['COMPROMETIO DEVOLUCION','Se comprometió a devolver en una fecha'],['SIN RESPUESTA','No respondió / no se lo encuentra'],['PASA A OTRA OBRA','Las usa en otra obra (hacer cambio de obra)'],['RESUELTO','Resuelto']].map(function(o){return '<option value="'+o[0]+'"'+(G.estado===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'
-   +(G.estado==='COMPROMETIO DEVOLUCION'?'<label>Fecha prometida<input type="date" id="cxFcomp" value="'+esc(G.fechaComp)+'"></label>':'<span></span>')+'</div>'
-   +'<label>Nota<textarea id="cxObs" rows="2">'+esc(G.obs)+'</textarea></label>';
-  if(G.err)h+='<div class="cx-err">'+esc(G.err)+'</div>';
-  h+='<div class="cx-foot"><button class="btn" data-cx="cerrar">Cancelar</button><button class="btn primary" data-cx="ssave">Guardar seguimiento (prueba)</button></div>';
-  modal(h);
+/* ----- Seguimiento de devolución (obra terminada) ----- */
+function openSeg(obra,persona){G={obra:obra,persona:persona,estado:'AVISADO',fechaComp:addDias(hoy(),3),obs:'',err:''};drawSeg()}
+function drawSeg(){
+  var A=analizar(),ls=A.open.filter(function(l){return l.persona===G.persona&&l.obra===G.obra});
+  var h='<div class="mback"><div class="modal"><h3>Seguimiento de devolución</h3><small>'+esc(G.persona)+' · obra '+esc(G.obra)+' · '+ls.length+' línea(s) sin devolver</small>'
+   +'<div class="box">'+ls.map(function(l){return '<div>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||l.desc)+'</b> <small>× '+l.restante+' · rem. '+esc(l.remito)+'</small></div>'}).join('')+'</div>'
+   +'<div class="row"><label>Qué pasó<select id="g_estado">'+[['AVISADO','Se le avisó que debe devolver'],['COMPROMETIO DEVOLUCION','Se comprometió a devolver en una fecha'],['SIN RESPUESTA','No respondió / no se lo encuentra'],['PASA A OTRA OBRA','Las usa en otra obra (hacer cambio de obra)'],['RESUELTO','Resuelto']].map(function(o){return '<option value="'+o[0]+'"'+(G.estado===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'
+   +(G.estado==='COMPROMETIO DEVOLUCION'?'<label>Fecha prometida<input type="date" id="g_fecha" value="'+esc(G.fechaComp)+'"></label>':'<span></span>')+'</div>'
+   +'<div class="row one"><label>Nota<textarea id="g_obs" rows="2">'+esc(G.obs)+'</textarea></label></div>';
+  if(G.err)h+='<div class="err">'+esc(G.err)+'</div>';
+  h+='<div class="foot"><button class="btn ghost" data-act="mcancel">Cancelar</button><button class="btn" data-act="segsave">Guardar seguimiento</button></div></div></div>';
+  $('modal').innerHTML=h;
 }
 function guardarSeg(){
-  var o=$('cxObs');if(o)G.obs=o.value;var f=$('cxFcomp');if(f)G.fechaComp=f.value;
-  if(G.estado==='COMPROMETIO DEVOLUCION'&&!G.fechaComp){G.err='Indicá la fecha prometida.';dibujarSeg();return}
-  O.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'SEGUIMIENTO',persona:G.persona,obra:G.obra,remito:'',remSN:false,motivo:'',obs:G.obs,estadoSeg:G.estado,fechaComp:G.estado==='COMPROMETIO DEVOLUCION'?G.fechaComp:'',items:[]});
-  var p=G.persona;save();cerrar();render();toast('Seguimiento registrado para '+p+' (prueba)');
+  var o=$('g_obs');if(o)G.obs=o.value;var f=$('g_fecha');if(f)G.fechaComp=f.value;
+  if(G.estado==='COMPROMETIO DEVOLUCION'&&!G.fechaComp){G.err='Indicá la fecha prometida.';drawSeg();return}
+  S.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'SEGUIMIENTO',persona:G.persona,personaDest:'',obra:G.obra,remito:'',remSN:false,motivo:'',obs:G.obs,items:[],estadoSeg:G.estado,fechaComp:G.estado==='COMPROMETIO DEVOLUCION'?G.fechaComp:'',user:'demo'});
+  save();var p=G.persona;G=null;$('modal').innerHTML='';render();toast('Seguimiento registrado para '+p);
 }
-function abrirFin(obra){G={k:'fin',obra:obra,fecha:hoy(),obs:'',err:''};dibujarFin()}
-function dibujarFin(){
-  var A=analizar(),n=A.open.filter(function(l){return l.obra===U(G.obra)}).length;
-  modal('<h3>Marcar obra como terminada <span class="cx-b amb">prueba</span></h3><p class="ten-note">'+esc(G.obra)+' · hoy hay '+n+' línea(s) a cargo en esta obra; pasarán a “Obras terminadas”.</p>'
-   +'<div class="cx-row"><label>Fecha de fin<input type="date" id="cxFecha" value="'+esc(G.fecha)+'"></label><label>Nota<input id="cxObs" value="'+esc(G.obs)+'"></label></div>'
-   +'<div class="cx-foot"><button class="btn" data-cx="cerrar">Cancelar</button><button class="btn primary" data-cx="fsave">Marcar terminada (prueba)</button></div>');
+function marcarFin(obra){
+  var d=prompt('Fecha en que terminó la obra "'+obra+'" (AAAA-MM-DD):',hoy());if(!d)return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())){alert('Formato de fecha inválido');return}
+  S.ev.push({id:nuevoId(),ts:Date.now(),fecha:d.trim(),tipo:'OBRA_FIN',persona:'',personaDest:'',obra:obra,remito:'',remSN:false,motivo:'',obs:'Marcada como terminada',items:[],user:'demo'});
+  save();render();toast('Obra '+obra+' terminada · revisá la pestaña Obras terminadas');
 }
-function guardarFin(){
-  var f=$('cxFecha').value||hoy(),o=$('cxObs').value;
-  O.ev.push({id:nuevoId(),ts:Date.now(),fecha:f,tipo:'OBRA_FIN',persona:'',obra:G.obra,remito:'',remSN:false,motivo:'',obs:o||'Marcada como terminada',items:[]});
-  var ob=G.obra;save();cerrar();render();toast('Obra '+ob+' terminada (prueba) · mirá “Obras terminadas”');
+function reabrirObra(obra){
+  S.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'OBRA_REABRE',persona:'',personaDest:'',obra:obra,remito:'',remSN:false,motivo:'',obs:'Obra reabierta',items:[],user:'demo'});
+  save();render();toast('Obra '+obra+' reabierta');
 }
-function reabrir(obra){O.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'OBRA_REABRE',persona:'',obra:obra,remito:'',remSN:false,motivo:'',obs:'Obra reabierta',items:[]});save();render();toast('Obra '+obra+' reabierta (prueba)')}
-function regularizar(id){var r=prompt('N° de remito real para '+id+':');if(!r||!r.trim())return;O.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'REGULARIZA',persona:'',obra:'',remito:r.trim(),remSN:false,motivo:'',obs:'Regulariza '+id,items:[],refEv:id});save();render();toast('Remito cargado (prueba)')}
 
-/* ---------- eventos ---------- */
+function vCircuito(){
+  return '<div class="sec-head"><h2>Cómo funciona el circuito</h2></div>'
+  +'<div class="steps">'
+  +'<div class="step"><b>1 · Salida (entrega)</b><br>Se elige el tipo (A CARGO / PARA OBRA / PARA SERVICIO), persona, obra y <b>Nº de remito obligatorio</b>. Se cargan líneas: herramienta con código, herramienta sin código (por descripción) o consumible (descripción + cantidad).</div>'
+  +'<div class="step"><b>2 · Tenencia</b><br>La salida deja una <i>línea de tenencia</i> visible en Por persona y Por obra, con su remito, fecha y antigüedad. Nada se descuenta del stock de consumibles: es solo registro hasta que se cargue el stock.</div>'
+  +'<div class="step"><b>3 · Cierre de la línea</b><br><b>Devuelto</b> (vuelve al depósito, total o parcial), <b>Consumido en obra</b>, <b>Traslado</b> a otra persona, <b>A reparación</b> o <b>Baja</b>. Cada cierre también lleva su remito (por defecto, el de la salida).</div>'
+  +'<div class="step"><b>4 · Sin código → con código</b><br>En cualquier momento una herramienta sin código se puede <b>codificar</b>: se le asigna sigla y número, y conserva el remito y la fecha de la salida. Si nunca se codifica, igual queda toda su historia.</div>'
+  +'<div class="step"><b>5 · Remito S/N</b><br>Permitido solo con <b>motivo</b>. Queda marcado en rojo y en la lista de pendientes hasta que se cargue el Nº real (<i>Regulariza remito</i>), sin perder el movimiento original.</div>'
+  +'<div class="step"><b>6 · Correcciones</b><br>Nada se edita ni se borra. Un error se corrige con <b>Anular</b> (queda tachado en el historial) y se vuelve a cargar bien.</div>'
+  +'<div class="step"><b>7 · Relevamiento cada 90 días</b><br>Cada persona con material se releva cada 90 días (configurable). La pestaña <b>Relevamientos</b> dice a quién le toca, quién está vencido y quién nunca fue relevado. Al relevar se marca cada línea (la tiene / no la encontró / la devolvió ahora) y se registra lo que apareció sin figurar.</div>'
+  +'<div class="step"><b>8 · Obra terminada</b><br>Al marcar una obra como terminada, todo lo que sigue a cargo del personal en esa obra pasa a <b>Obras terminadas</b> con seguimiento por persona (avisado, comprometió devolución, sin respuesta) y alertas por compromisos vencidos. Desde ahí se devuelve todo o se pasa a otra obra.</div>'
+  +'</div>'
+  +'<h4>Tipos de movimiento</h4><div class="card tw"><table><tr><th>Tipo</th><th>Qué hace</th><th>Equivale en tu Excel</th></tr>'
+  +'<tr><td>Salida · A CARGO</td><td>Abre línea a nombre de la persona</td><td>MOVIMIENTO = A CARGO</td></tr>'
+  +'<tr><td>Salida · PARA OBRA</td><td>Abre línea con obra obligatoria</td><td>PARA OBRA</td></tr>'
+  +'<tr><td>Salida · PARA SERVICIO</td><td>Abre línea con destino/servicio</td><td>PARA SERVICIO</td></tr>'
+  +'<tr><td>Devolución</td><td>Cierra línea (total o parcial)</td><td>DEVUELTO / DEVOLUCION INCOMPLETA</td></tr>'
+  +'<tr><td>Consumido en obra</td><td>Cierra línea sin volver</td><td>CONSUMIDO</td></tr>'
+  +'<tr><td>Traslado</td><td>Cierra en una persona y abre en otra, mismo ítem</td><td>(hoy se hace con 2 filas sueltas)</td></tr>'
+  +'<tr><td>Relevamiento</td><td>Verifica lo que tiene cada persona; no mueve material</td><td>Columnas VERIFICACION EN SITIO / ESTADO</td></tr>'
+  +'<tr><td>Obra terminada / Seguimiento</td><td>Avisa qué falta devolver y registra los contactos</td><td>(hoy no existe)</td></tr>'
+  +'<tr><td>A reparación / Baja</td><td>Cierra línea con destino taller o baja</td><td>REPARACIÓN / BAJA</td></tr>'
+  +'</table></div>';
+}
+
+/* ============================== RENDER ============================== */
+var TABS=[['resumen','Resumen'],['personas','Por persona'],['obras','Por obra'],['obrasfin','Obras terminadas'],['relev','Relevamientos'],['consumibles','Consumibles'],['sincodigo','Sin código'],['remitos','Remitos'],['historial','Historial'],['integra','Relevamiento Excel'],['hojas','Hojas y panel'],['circuito','Circuito']];
+function render(){
+  var A=analizar();
+  var snp=S.ev.filter(function(e){return TIPOS[e.tipo].dir!=='sys'&&!A.anul[e.id]&&remSNpend(e,A)}).length,CT=contadores(A);
+  $('tabs').innerHTML=TABS.map(function(t){return '<button class="tab'+(TAB===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+((function(){var n=t[0]==='remitos'?snp:t[0]==='obrasfin'?CT.obrasfin:t[0]==='relev'?CT.relev+CT.ne:0;return n?'<span class="n">'+n+'</span>':''})())+'</button>'}).join('');
+  var f={resumen:vResumen,personas:vPersonas,obras:vObras,consumibles:vConsumibles,sincodigo:vSinCodigo,remitos:vRemitos,historial:vHistorial,circuito:vCircuito,obrasfin:vObrasFin,relev:vRelev,integra:vIntegra,hojas:vHojas}[TAB];
+  var ae=document.activeElement,aid=ae&&ae.id,pos=ae&&ae.selectionStart;
+  $('main').innerHTML=f(A);
+  if(aid&&$(aid)){$(aid).focus();try{$(aid).setSelectionRange(pos,pos)}catch(e){}}
+}
+
+/* ============================== MODAL: REGISTRAR MOVIMIENTO ============================== */
+function lineasDe(persona,obra){
+  var A=analizar();
+  return A.open.filter(function(l){return (!persona||l.persona===persona)&&(!obra||l.obra===obra)});
+}
+function openMov(pref){
+  pref=pref||{};
+  M={tipo:pref.tipo||'A_CARGO',persona:pref.persona||'',personaDest:'',obra:pref.obra||'',fecha:hoy(),remito:'',sn:false,motivo:MOTIVOS[0],obs:'',items:[],sel:{},addTab:'COD',err:'',warn:'',filtroObra:pref.filtroObra||''};
+  if(pref.same)M.personaDest=M.persona;
+  if(pref.all){analizar().open.forEach(function(l){if(l.persona===M.persona&&(!M.filtroObra||l.obra===M.filtroObra))M.sel[l.id]=l.restante})}
+  if(pref.lineId){
+    var A=analizar(),l=A.byId[pref.lineId];
+    if(l){M.persona=l.persona;M.sel[l.id]=l.restante;M.obra=(M.tipo==='CONSUMIDO'||M.tipo==='DEVUELTO'||M.tipo==='TRASLADO')?l.obra:M.obra;M.remito=l.remSN?'':l.remito}
+  }
+  drawModal();
+}
+function drawModal(){
+  var dir=TIPOS[M.tipo].dir,A=analizar();
+  var h='<div class="mback" id="mb"><div class="modal"><h3>Registrar movimiento</h3><small>Todo queda en el historial con su remito. Nada se edita ni se borra.</small>';
+  h+='<div class="row"><label>Tipo de movimiento<select id="m_tipo">'+['A_CARGO','PARA_OBRA','PARA_SERVICIO','DEVUELTO','CONSUMIDO','TRASLADO','REPARACION','BAJA'].map(function(t){return '<option value="'+t+'"'+(M.tipo===t?' selected':'')+'>'+esc(TIPOS[t].lbl)+'</option>'}).join('')+'</select></label>'
+    +'<label>Fecha<input type="date" id="m_fecha" value="'+esc(M.fecha)+'"></label></div>';
+  h+='<div class="row"><label>'+(dir==='out'?'Persona que se lo lleva':'Persona que lo tiene a cargo')+'<input id="m_persona" list="dlP" value="'+esc(M.persona)+'" placeholder="APELLIDO NOMBRE"></label>'
+    +(M.tipo==='TRASLADO'?'<label>Pasa a (persona)<input id="m_dest" list="dlP" value="'+esc(M.personaDest)+'"></label>':'<label>'+(M.tipo==='PARA_SERVICIO'?'Servicio / cliente (obligatorio)':M.tipo==='PARA_OBRA'?'Obra (obligatoria)':'Obra / destino'+(dir==='out'?' (opcional en A CARGO)':''))+'<input id="m_obra" list="dlO" value="'+esc(M.obra)+'"></label>')
+    +'</div>';
+  h+='<datalist id="dlP">'+personasConocidas().map(function(p){return '<option value="'+esc(p)+'">'}).join('')+'</datalist><datalist id="dlO">'+obrasConocidas().map(function(p){return '<option value="'+esc(p)+'">'}).join('')+'</datalist>';
+  if(M.tipo==='TRASLADO')h+='<div class="row one"><label>Nueva obra / destino (si cambia de obra)<input id="m_obra" list="dlO" value="'+esc(M.obra)+'"></label></div>';
+  // remito
+  h+='<div class="box"><div class="row"><label>Nº de remito <b style="color:var(--bad-fg)">*</b><input id="m_remito" value="'+esc(M.remito)+'" '+(M.sn?'disabled':'')+' placeholder="Ej. 1284"></label>'
+    +'<label>&nbsp;<span style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="m_sn"'+(M.sn?' checked':'')+'> Este movimiento no tiene remito (S/N)</span></label></div>';
+  if(M.sn)h+='<div class="row one"><label>Motivo (obligatorio si es S/N)<select id="m_motivo">'+MOTIVOS.map(function(x){return '<option'+(M.motivo===x?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label></div><div class="warnbox">Quedará marcado en rojo y en "Remitos → pendientes" hasta que se cargue el Nº real.</div>';
+  h+='</div>';
+  // cuerpo según dirección
+  if(dir==='out')h+=bodyOut(A);else h+=bodyIn(A);
+  h+='<div class="row one"><label>Observaciones<textarea id="m_obs" rows="2">'+esc(M.obs)+'</textarea></label></div>';
+  if(M.warn)h+='<div class="warnbox">'+esc(M.warn)+'</div>';
+  if(M.err)h+='<div class="err">'+esc(M.err)+'</div>';
+  h+='<div class="foot"><button class="btn ghost" data-act="mcancel">Cancelar</button><button class="btn" data-act="msave">Guardar movimiento</button></div></div></div>';
+  $('modal').innerHTML=h;
+}
+function personasConocidas(){var s={};PERSONAS.forEach(function(p){s[p]=1});S.ev.forEach(function(e){if(e.persona)s[e.persona]=1;if(e.personaDest)s[e.personaDest]=1});return Object.keys(s).sort()}
+function obrasConocidas(){var s={};OBRAS.forEach(function(p){s[p]=1});S.ev.forEach(function(e){if(e.obra)s[e.obra]=1});return Object.keys(s).sort()}
+
+function bodyOut(A){
+  var h='<h4>Qué se entrega</h4><div class="mtabs">'
+   +[['COD','Herramienta con código'],['SC','Herramienta sin código'],['CONS','Consumible']].map(function(t){return '<button class="chip'+(M.addTab===t[0]?' on':'')+'" data-act="addtab" data-v="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div><div class="box">';
+  if(M.addTab==='COD'){
+    var held={};A.open.forEach(function(l){if(l.itemTipo==='COD')held[l.codigo]=l});
+    var libres=S.units.filter(function(u){return !held[u.codigo]&&u.estado==='APTO'&&!M.items.some(function(i){return i.codigo===u.codigo})});
+    h+='<div class="row"><label>Código o descripción<input id="a_cod" list="dlU" placeholder="Ej. AMO-003"></label><label>&nbsp;<button class="btn sec" style="width:100%;margin-top:4px" data-act="addcod">Agregar</button></label></div>'
+     +'<datalist id="dlU">'+libres.map(function(u){return '<option value="'+esc(u.codigo)+'">'+esc(u.desc)+'</option>'}).join('')+'</datalist><small>Solo aparecen las unidades APTAS que están en depósito ('+libres.length+').</small>';
+  }else if(M.addTab==='SC'){
+    h+='<div class="row three"><label>Descripción<input id="a_desc" placeholder="Ej. PALA CORAZON"></label><label>Cantidad<input id="a_cant" type="number" min="1" value="1"></label>'
+     +'<label>Codificar ahora<select id="a_sig"><option value="">No, dejar sin código</option>'+Object.keys(allSiglas()).map(function(s){return '<option value="'+s+'">Sí · '+s+' ('+esc(allSiglas()[s])+')</option>'}).join('')+'</select></label></div>'
+     +'<button class="btn sec" data-act="addsc">Agregar</button> <small>Si codificás ahora con cantidad &gt; 1, se crea un código por unidad.</small>';
+  }else{
+    h+='<div class="row three"><label>Consumible<input id="a_cdesc" list="dlC" placeholder="Ej. DISCO DE CORTE 115 MM"></label><label>Cantidad<input id="a_ccant" type="number" min="1" value="1"></label><label>Unidad<select id="a_cun"><option>UN</option><option>KG</option><option>MTS</option><option>ROLLO</option><option>PAR</option><option>CAJA</option><option>LT</option></select></label></div>'
+     +'<datalist id="dlC">'+consCat().map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist><button class="btn sec" data-act="addcons">Agregar</button> <small>No descuenta stock: solo deja el registro de lo que se lleva.</small>';
+  }
+  h+='</div>';
+  if(!M.items.length)h+='<div class="empty">Todavía no agregaste ítems.</div>';
+  else{h+='<div class="tw"><table><tr><th>Ítem</th><th>Cant.</th><th></th></tr>';M.items.forEach(function(it,i){h+='<tr><td>'+grupoTxt(it.itemTipo)+' <b>'+esc(it.codigo||it.desc)+'</b>'+(it.nuevoAlta?' <span class="badge ok">código nuevo</span>':'')+'<br><small>'+esc(it.desc)+'</small></td><td>'+it.cant+' '+(it.itemTipo==='CONS'?esc(it.unidad):'')+'</td><td><button class="btn sm bad" data-act="delit" data-i="'+i+'">Quitar</button></td></tr>'});h+='</table></div>'}
+  return h;
+}
+function allSiglas(){return Object.assign({},SIGLAS,S.extraSiglas||{})}
+function consCat(){var s={};CONS_CAT.forEach(function(c){s[c]=1});S.ev.forEach(function(e){e.items.forEach(function(i){if(i.itemTipo==='CONS')s[i.desc]=1})});return Object.keys(s).sort()}
+
+function bodyIn(A){
+  var ls=lineasDe(M.persona,'').filter(function(l){return !M.filtroObra||l.obra===M.filtroObra});
+  var h='<h4>Qué '+(M.tipo==='DEVUELTO'?'devuelve':M.tipo==='CONSUMIDO'?'se consumió':M.tipo==='TRASLADO'?'se traspasa':M.tipo==='REPARACION'?'va a reparación':'se da de baja')+'</h4>';
+  if(!M.persona)return h+'<div class="infobox">Elegí primero la persona: se listan solo las líneas que tiene a cargo (con su remito de salida).</div>';
+  if(!ls.length)return h+'<div class="empty">'+esc(M.persona)+' no tiene nada a cargo.</div>';
+  h+='<div class="box">';
+  ls.sort(function(a,b){return a.fecha<b.fecha?-1:1}).forEach(function(l){
+    var on=M.sel[l.id]!==undefined;
+    h+='<div class="sel"><input type="checkbox" data-act="selck" data-l="'+esc(l.id)+'"'+(on?' checked':'')+'><div>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||l.desc)+'</b>'+(l.codigo?' <small>'+esc(l.desc)+'</small>':'')+'<br><small>'+(l.obra?esc(l.obra)+' · ':'')+'rem. '+esc(l.remito)+' · '+fmtF(l.fecha)+' · pendiente '+l.restante+(l.itemTipo==='CONS'?' '+esc(l.unidad):'')+'</small></div>'
+     +(l.itemTipo==='COD'?'<small>1 unidad</small>':'<input type="number" min="1" max="'+l.restante+'" data-act="selq" data-l="'+esc(l.id)+'" value="'+(on?M.sel[l.id]:l.restante)+'" '+(on?'':'disabled')+'>')+'</div>';
+  });
+  h+='</div><small>Podés devolver o consumir solo una parte de la cantidad (ej. 4 de 10 discos).</small>';
+  return h;
+}
+
+function readModal(){
+  var g=function(id){var e=$(id);return e?e.value:null};
+  var v;
+  if((v=g('m_tipo'))!==null)M.tipo=v;
+  if((v=g('m_fecha'))!==null)M.fecha=v;
+  if((v=g('m_persona'))!==null)M.persona=U(v);
+  if((v=g('m_dest'))!==null)M.personaDest=U(v);
+  if((v=g('m_obra'))!==null)M.obra=U(v);
+  if((v=g('m_remito'))!==null)M.remito=v.trim();
+  if((v=g('m_motivo'))!==null)M.motivo=v;
+  if((v=g('m_obs'))!==null)M.obs=v;
+}
+function guardarMov(){
+  readModal();
+  var dir=TIPOS[M.tipo].dir,err='';
+  if(!M.persona)err='Falta la persona.';
+  else if(M.tipo==='PARA_OBRA'&&!M.obra)err='Para obra: la obra es obligatoria.';
+  else if(M.tipo==='PARA_SERVICIO'&&!M.obra)err='Para servicio: indicá el servicio/cliente.';
+  else if(M.tipo==='TRASLADO'&&(!M.personaDest||(M.personaDest===M.persona&&!M.obra)))err='Indicá a qué persona pasa, o la nueva obra si sigue con la misma persona.';
+  else if(M.tipo==='CONSUMIDO'&&!M.obra)err='Consumido en obra: indicá la obra donde se consumió.';
+  else if(!M.sn&&!M.remito)err='El Nº de remito es obligatorio. Si no tiene, marcá S/N y elegí el motivo.';
+  var items=[];
+  if(!err){
+    if(dir==='out'){
+      if(!M.items.length)err='Agregá al menos un ítem.';
+      items=M.items.map(function(i){return Object.assign({},i)});
+    }else{
+      var A=analizar();
+      Object.keys(M.sel).forEach(function(id){
+        var l=A.byId[id];if(!l)return;
+        var q=l.itemTipo==='COD'?1:Math.floor(Number(M.sel[id]));
+        if(!(q>=1)||q>l.restante){err='Cantidad inválida en '+(l.codigo||l.desc)+' (máx. '+l.restante+').';return}
+        items.push({itemTipo:l.itemTipo,key:l.key,codigo:l.codigo,desc:l.desc,unidad:l.unidad,cant:q,lineId:l.id,obraOrigen:l.obra});
+      });
+      if(!err&&!items.length)err='Marcá al menos una línea.';
+    }
+  }
+  if(err){M.err=err;drawModal();return}
+  // aviso de remito repetido con otra persona
+  if(!M.sn&&dir==='out'){
+    var dup=S.ev.filter(function(e){return e.remito===M.remito&&e.persona!==M.persona&&TIPOS[e.tipo].dir==='out'});
+    if(dup.length&&!M._okdup){M.warn='El remito '+M.remito+' ya se usó para '+dup[0].persona+'. Si es correcto, volvé a guardar.';M._okdup=true;M.err='';drawModal();return}
+  }
+  // altas de códigos nuevos
+  items.forEach(function(it){if(it.nuevoAlta){if(!S.units.some(function(u){return u.codigo===it.codigo}))S.units.push({codigo:it.codigo,desc:it.desc,estado:'APTO',alta:hoy()})}});
+  var e={id:nuevoId(),ts:Date.now(),fecha:M.fecha||hoy(),tipo:M.tipo,persona:M.persona,personaDest:M.tipo==='TRASLADO'?M.personaDest:'',obra:M.obra,remito:M.sn?'S/N':M.remito,remSN:M.sn,motivo:M.sn?M.motivo:'',obs:M.obs,items:items,user:'demo'};
+  S.ev.push(e);save();M=null;$('modal').innerHTML='';render();toast('Movimiento '+e.id+' guardado · remito '+e.remito);
+}
+function nuevoId(){S.seq=(S.seq||S.ev.length)+1;return 'EV-'+('000'+S.seq).slice(-4)}
+
+/* ----- codificar ----- */
+function openCod(lineId){
+  var A=analizar(),l=A.byId[lineId];if(!l)return;
+  var sg=sugerirSigla(l.desc);
+  M={cod:true,lineId:lineId,sigla:sg,desc:l.desc,fecha:hoy(),err:'',tipo:'CODIFICA'};
+  drawCod();
+}
+function sugerirSigla(d){
+  d=U(d);var all=allSiglas(),best='';
+  Object.keys(all).forEach(function(s){var w=all[s].split(' ')[0];if(d.indexOf(w)>=0&&!best)best=s});
+  return best||'HER';
+}
+function drawCod(){
+  var A=analizar(),l=A.byId[M.lineId];
+  var h='<div class="mback"><div class="modal"><h3>Codificar herramienta</h3><small>Se le asigna un código sin perder la historia: conserva el remito y la fecha de salida.</small>'
+   +'<div class="box"><b>'+esc(l.desc)+'</b><br><small>'+esc(l.persona)+(l.obra?' · '+esc(l.obra):'')+' · remito '+esc(l.remito)+' · '+fmtF(l.fecha)+'</small></div>'
+   +'<div class="row"><label>Sigla<select id="c_sig">'+Object.keys(allSiglas()).map(function(s){return '<option value="'+s+'"'+(M.sigla===s?' selected':'')+'>'+s+' · '+esc(allSiglas()[s])+'</option>'}).join('')+'<option value="__nueva">+ Nueva sigla…</option></select></label>'
+   +'<label>Código que se asignará<input value="'+esc(nextCodigo(M.sigla))+'" disabled></label></div>'
+   +'<div class="row one"><label>Detalle / marca / modelo<input id="c_desc" value="'+esc(M.desc)+'"></label></div>';
+  if(l.restante>1)h+='<div class="infobox">Esta línea tiene '+l.restante+' unidades. Se codifica <b>una</b> por vez; el resto sigue sin código.</div>';
+  if(M.err)h+='<div class="err">'+esc(M.err)+'</div>';
+  h+='<div class="foot"><button class="btn ghost" data-act="mcancel">Cancelar</button><button class="btn" data-act="codsave">Codificar</button></div></div></div>';
+  $('modal').innerHTML=h;
+}
+function guardarCod(){
+  var A=analizar(),l=A.byId[M.lineId];
+  var d=$('c_desc')?U($('c_desc').value):M.desc;
+  var cod=nextCodigo(M.sigla);
+  S.units.push({codigo:cod,desc:d,estado:'APTO',alta:hoy()});
+  S.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'CODIFICA',persona:l.persona,personaDest:'',obra:l.obra,remito:l.remito,remSN:false,motivo:'',obs:'Codificación posterior',items:[{itemTipo:'SC',key:l.key,codigo:'',desc:l.desc,unidad:l.unidad,cant:1,codigoNuevo:cod,descNueva:d,lineId:l.id,obraOrigen:l.obra}],user:'demo'});
+  save();M=null;$('modal').innerHTML='';render();toast('Codificada como '+cod+' (remito '+l.remito+' conservado)');
+}
+
+/* ----- regularizar / anular ----- */
+function regularizar(evId){
+  var r=prompt('Nº de remito real para '+evId+':');if(!r||!r.trim())return;
+  S.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'REGULARIZA',persona:'',obra:'',remito:r.trim(),remSN:false,motivo:'',obs:'Regulariza '+evId,items:[],refEv:evId,user:'demo'});
+  save();render();toast('Remito '+r.trim()+' cargado en '+evId);
+}
+function anular(evId){
+  var m=prompt('Motivo de la anulación de '+evId+':');if(!m||!m.trim())return;
+  S.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'ANULA',persona:'',obra:'',remito:'',remSN:false,motivo:'',obs:m.trim(),items:[],refEv:evId,user:'demo'});
+  save();render();toast(evId+' anulado');
+}
+
+/* ----- csv ----- */
+function csv(){
+  var A=analizar(),rows=[['ID','FECHA','MOVIMIENTO','PERSONA','DESTINO','OBRA','REMITO','S/N','CODIGO','DESCRIPCION','GRUPO','CANTIDAD','UNIDAD','OBSERVACIONES']];
+  S.ev.slice().sort(function(a,b){return a.ts-b.ts}).forEach(function(e){
+    if(TIPOS[e.tipo].dir==='sys'&&e.tipo!=='CODIFICA')return;
+    e.items.forEach(function(it){rows.push([e.id,e.fecha,e.tipo,e.persona,e.personaDest,e.obra,remEfec(e,A),remSNpend(e,A)?'SI':'',it.codigoNuevo||it.codigo,it.desc,it.itemTipo,it.cant,it.unidad,e.obs])})
+  });
+  var t=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+t],{type:'text/csv'}));a.download='historial-herramientas.csv';a.click();
+}
+
+/* ============================== EVENTOS ============================== */
 document.addEventListener('click',function(ev){
-  var t=ev.target.closest('[data-cx],[data-go]');if(!t)return;
-  if(t.dataset.go){irA(t.dataset.go);return}
-  var a=t.dataset.cx;
+  var t=ev.target.closest('[data-act],[data-tab],[data-go]');if(!t)return;
+  if(t.dataset.tab){TAB=t.dataset.tab;render();return}
+  if(t.dataset.go){TAB=t.dataset.go;render();return}
+  var a=t.dataset.act;
   if(a==='tog'){OPEN[t.dataset.k]=!OPEN[t.dataset.k];render()}
-  else if(a==='ficha'){cerrar();if(typeof gestionarHerramienta==='function')gestionarHerramienta(t.dataset.cod);else toast('Abrí la ficha desde Todas las herramientas',true)}
-  else if(a==='ten'){if(typeof tenAbrir==='function'){cerrar();irA('cargo');tenAbrir(t.dataset.id)}}
-  else if(a==='mov'){abrirMov(t.dataset.t,t.dataset.p||'',t.dataset.fo||'',t.dataset.l?[t.dataset.l]:null,t.dataset.all==='1')}
-  else if(a==='cerrar')cerrar();
-  else if(a==='msave')guardarMov();
-  else if(a==='selck'){leerComunes(X);var A=analizar(),l=A.byId[t.dataset.l];if(t.checked)X.sel[l.id]=l.sinCantidad?1:l.restante;else delete X.sel[l.id];if(X.tipo==='CONSUMIDO'&&!X.remito&&l&&l.remito)X.remito=l.remito;if(X.tipo==='CONSUMIDO'&&!X.obra&&l)X.obra=l.obraTxt;dibujarMov()}
-  else if(a==='relev')abrirRelev(t.dataset.p);
-  else if(a==='rsave')guardarRelev();
+  else if(a==='nuevo')openMov({});
+  else if(a==='mov')openMov({tipo:t.dataset.t,persona:t.dataset.p,obra:(t.dataset.t==='PARA_OBRA'?t.dataset.o:''),filtroObra:t.dataset.fo||(t.dataset.t==='DEVUELTO'?t.dataset.o:''),lineId:t.dataset.l,all:t.dataset.all==='1',same:t.dataset.same==='1'});
+  else if(a==='cod')openCod(t.dataset.l);
+  else if(a==='mcancel'){M=null;R=null;G=null;$('modal').innerHTML=''}
   else if(a==='relf'){FILT.rel=t.dataset.v;render()}
-  else if(a==='relinicial')relInicial();
-  else if(a==='seg')abrirSeg(t.dataset.o,t.dataset.p);
-  else if(a==='ssave')guardarSeg();
-  else if(a==='fin')abrirFin(t.dataset.o);
-  else if(a==='fsave')guardarFin();
-  else if(a==='reabrir')reabrir(t.dataset.o);
+  else if(a==='relini')relInicial();
+  else if(a==='relev')openRelev(t.dataset.p);
+  else if(a==='rnuevo'){readRelev();var nd=U($('r_ndesc').value),nc=Math.floor(Number($('r_ncant').value));if(!nd||!(nc>=1)){R.err='Completá descripción y cantidad.'}else{R.nuevos.push({desc:nd,cant:nc});R.err=''}drawRelev()}
+  else if(a==='rdelnuevo'){readRelev();R.nuevos.splice(+t.dataset.i,1);drawRelev()}
+  else if(a==='relsave')guardarRelev();
+  else if(a==='seg')openSeg(t.dataset.o,t.dataset.p);
+  else if(a==='segsave')guardarSeg();
+  else if(a==='fin')marcarFin(t.dataset.o);
+  else if(a==='reabre')reabrirObra(t.dataset.o);
+  else if(a==='msave')guardarMov();
+  else if(a==='codsave')guardarCod();
+  else if(a==='addtab'){readModal();M.addTab=t.dataset.v;M.err='';drawModal()}
+  else if(a==='addcod')addCod();
+  else if(a==='addsc')addSC();
+  else if(a==='addcons')addCons();
+  else if(a==='delit'){readModal();M.items.splice(+t.dataset.i,1);drawModal()}
   else if(a==='regu')regularizar(t.dataset.e);
-  else if(a==='borrar'){if(confirm('¿Borrar todos los registros de prueba de este navegador?')){O={ev:[],seq:0,cfg:Object.assign({},D0)};save();render();toast('Registros de prueba borrados')}}
+  else if(a==='anul')anular(t.dataset.e);
+  else if(a==='csv')csv();
+  else if(a==='reset'){if(confirm('¿Borrar todo lo que registraste en esta prueba (solo este navegador)? Los datos de las hojas no se tocan.')){localStorage.removeItem(KEY);USER=null;load();render();toast('Listo: queda solo lo que viene de las hojas')}}
+  else if(a==='selck'){readModal();if(t.checked){var A=analizar();M.sel[t.dataset.l]=A.byId[t.dataset.l].restante}else delete M.sel[t.dataset.l];if(M.tipo==='CONSUMIDO'&&!M.remito){var f=Object.keys(M.sel)[0];if(f){var l=analizar().byId[f];if(l&&!l.remSN)M.remito=l.remito;if(l&&!M.obra)M.obra=l.obra}}drawModal()}
 });
 document.addEventListener('change',function(ev){
   var t=ev.target;
-  if(t.dataset&&t.dataset.cx==='rres'){leerComunes(R);R.res[t.dataset.l]=t.value;dibujarRelev()}
-  else if(t.dataset&&t.dataset.cx==='selq'){X.sel[t.dataset.l]=Number(t.value)}
-  else if(t.id==='cxSn'){var o=X||R;leerComunes(o);o.sn=t.checked;if(o.sn)o.remito='';X?dibujarMov():dibujarRelev()}
-  else if(t.id==='cxEst'){var ob=$('cxObs');if(ob)G.obs=ob.value;G.estado=t.value;dibujarSeg()}
-  else if(t.id==='cxRelDias'){var n=Math.floor(Number(t.value));if(n>=15&&n<=365){O.cfg.relevDias=n;save();render()}}
-  else if(t.id==='cxRemSin'){FILT.remSoloSin=t.checked;render()}
+  if(t.id==='m_tipo'){readModal();M.sel={};M.items=[];M.err='';M.warn='';M._okdup=false;drawModal()}
+  else if(t.id==='m_persona'){readModal();M.sel={};drawModal()}
+  else if(t.dataset&&t.dataset.act==='rres'){readRelev();R.res[t.dataset.l]=t.value;drawRelev()}
+  else if(t.id==='r_sn'){readRelev();R.sn=t.checked;if(R.sn)R.remito='';drawRelev()}
+  else if(t.id==='g_estado'){var go=$('g_obs');if(go)G.obs=go.value;G.estado=t.value;drawSeg()}
+  else if(t.id==='cfgRel'){var nn=Math.floor(Number(t.value));if(nn>=15&&nn<=365){S.cfg.relevDias=nn;save();render()}}
+  else if(t.id==='m_sn'){readModal();M.sn=t.checked;if(M.sn)M.remito='';drawModal()}
+  else if(t.id==='c_sig'){if(t.value==='__nueva'){var s=prompt('Sigla nueva (2 a 4 letras):');s=s&&U(s).replace(/[^A-Z]/g,'').slice(0,4);if(s){var n=prompt('¿A qué tipo de herramienta corresponde '+s+'?');S.extraSiglas=S.extraSiglas||{};S.extraSiglas[s]=U(n||s);save();M.sigla=s}}else M.sigla=t.value;M.desc=$('c_desc')?$('c_desc').value:M.desc;drawCod()}
+  else if(t.dataset&&t.dataset.act==='selq'){M.sel[t.dataset.l]=Number(t.value)}
+  else if(t.id==='fTipo'){FILT.tipo=t.value;render()}
 });
 document.addEventListener('input',function(ev){
   var t=ev.target;
-  if(t.id==='cxObraQ'){FILT.obra=t.value;render()}
-  else if(t.id==='cxRemQ'){FILT.rem=t.value;render()}
+  if(t.id==='fPers'){FILT.pers=t.value;render()}
+  else if(t.id==='fOb'){FILT.oobra=t.value;render()}
+  else if(t.id==='fHist'){FILT.q=t.value;render()}
+  else if(t.id==='fRem'){FILT.rq=t.value;render()}
 });
 
-/* ---------- montaje en el panel ---------- */
+function addCod(){
+  readModal();var v=U($('a_cod').value);if(!v)return;
+  var u=S.units.filter(function(x){return x.codigo===v})[0];
+  var A=analizar();
+  if(!u){M.err='El código '+v+' no existe. Si es una herramienta nueva, usá "Sin código" y elegí codificar ahora.';drawModal();return}
+  if(u.estado!=='APTO'){M.err=v+' está '+u.estado+': no se puede entregar.';drawModal();return}
+  var l=A.open.filter(function(x){return x.codigo===v})[0];
+  if(l){M.err=v+' figura A CARGO DE '+l.persona+' desde '+fmtF(l.fecha)+' (remito '+l.remito+'). Primero devolvela o hacé un traslado.';drawModal();return}
+  if(M.items.some(function(i){return i.codigo===v})){M.err='Ya está en la lista.';drawModal();return}
+  M.items.push({itemTipo:'COD',key:v,codigo:v,desc:u.desc,unidad:'UN',cant:1});M.err='';drawModal();
+}
+function addSC(){
+  readModal();var d=U($('a_desc').value),c=Math.floor(Number($('a_cant').value)),sg=$('a_sig').value;
+  if(!d||!(c>=1)){M.err='Completá descripción y cantidad.';drawModal();return}
+  if(sg){
+    var extra=M.items.filter(function(i){return i.nuevoAlta}).map(function(i){return i.codigo});
+    for(var k=0;k<c;k++){var cod=nextCodigo(sg,extra);extra.push(cod);M.items.push({itemTipo:'COD',key:cod,codigo:cod,desc:d,unidad:'UN',cant:1,nuevoAlta:true})}
+  }else{
+    var key='SC:'+d,ex=M.items.filter(function(i){return i.key===key})[0];
+    if(ex)ex.cant+=c;else M.items.push({itemTipo:'SC',key:key,codigo:'',desc:d,unidad:'UN',cant:c});
+  }
+  M.err='';drawModal();
+}
+function addCons(){
+  readModal();var d=U($('a_cdesc').value),c=Number($('a_ccant').value),u=$('a_cun').value;
+  if(!d||!(c>0)){M.err='Completá el consumible y la cantidad.';drawModal();return}
+  var key='CO:'+d,ex=M.items.filter(function(i){return i.key===key&&i.unidad===u})[0];
+  if(ex)ex.cant+=c;else M.items.push({itemTipo:'CONS',key:key,codigo:'',desc:d,unidad:u,cant:c});
+  M.err='';drawModal();
+}
+
+load();render();
+<\/script>
+</body>
+</html>
+</script>
+<script id="cx-js">
+/* ===== PUENTE: carga el diseño del circuito de herramientas (demo) dentro de la pestaña Herramientas =====
+   - Lee los datos reales que el panel ya cargó (solo lectura).
+   - Lo que se registra en el circuito se guarda SOLO en este navegador. No escribe en la planilla ni en el script. */
+(function(){
+'use strict';
+if(window.__cxDatos)return;
+function U(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim()}
+function pad(n){return ('0'+n).slice(-2)}
+function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function remNorm(r){r=String(r==null?'':r).trim();return /^(s\/?n|sin remito|null|-|—)?$/i.test(r)?'':r}
+function toIso(v){if(!v)return '';var d;try{d=(typeof parseFechaTool==='function')?parseFechaTool(v):new Date(v)}catch(e){d=new Date(v)}return(d&&!isNaN(d.getTime()))?iso(d):''}
+function nomP(n){try{return typeof nombrePersonaTool==='function'?nombrePersonaTool(n):U(n)}catch(e){return U(n)}}
+function descH(h){return String(h.descripcion||h.detalle||h.tipo||h.codigo||'').trim()}
+function persona(n){n=U(n);return n||'SIN PERSONA'}
+
+window.__cxDatos=function(){
+  var cargado=false,units=[],hold=[],consumos=[];
+  try{
+    if(typeof state!=='undefined'&&Array.isArray(state.herramientas)){
+      cargado=true;
+      units=state.herramientas.map(function(h){
+        // el panel guarda dónde está (EN_DEPOSITO / CON_PERSONAL / EN_MANTENIMIENTO / BAJA) y aparte el estado técnico (APTO, NO APTO…)
+        var ub=U(h.estado).replace(/_/g,' '),tec=U(h.estado_tecnico),est;
+        if(ub==='BAJA'||/BAJA/.test(tec))est='BAJA';
+        else if(ub==='EN MANTENIMIENTO')est='EN MANTENIMIENTO';
+        else if(tec&&!/^APTO/.test(tec))est=tec;
+        else est='APTO';
+        return{codigo:String(h.codigo||'').toUpperCase(),desc:U(descH(h)),estado:est};
+      }).filter(function(u){return u.codigo});
+    }
+  }catch(e){console.warn('cx: unidades',e)}
+  try{
+    if(cargado&&typeof salidasActualesTool==='function'){
+      salidasActualesTool().forEach(function(x){
+        var h=x.h;
+        hold.push({id:'U:'+h.codigo,itemTipo:'COD',persona:persona(x.persona),obra:U(x.obra),remito:remNorm(x.remito),codigo:String(h.codigo).toUpperCase(),desc:U(descH(h)),unidad:'UN',cant:1,fecha:x.desde?iso(x.desde):''});
+      });
+    }
+  }catch(e){console.warn('cx: salidasActualesTool',e)}
+  try{
+    if(typeof tenActivos==='function'){
+      tenActivos().forEach(function(p){
+        var cons=U(p.grupo)==='CONSUMIBLE',n=(p.cantidad==null||p.cantidad==='')?1:Number(p.cantidad);
+        if(!(n>0))n=1;
+        hold.push({id:'T:'+p.id,itemTipo:cons?'CONS':'SC',persona:persona(nomP(p.responsable)),obra:U(p.obra),remito:remNorm(p.remito),codigo:'',desc:U([p.descripcion,p.detalle].filter(Boolean).join(' · ')),unidad:p.unidad||'UN',cant:n,fecha:toIso(p.fecha)});
+      });
+    }
+  }catch(e){console.warn('cx: tenActivos',e)}
+  try{
+    var regs=[].concat(typeof tenRegistros!=='undefined'?tenRegistros:[],typeof tenLegados!=='undefined'?tenLegados:[]);
+    regs.forEach(function(p){if(p.estado==='CONSUMIDO')consumos.push({obra:U(p.obra),desc:U(p.descripcion||''),cant:(p.cantidad==null||p.cantidad==='')?null:Number(p.cantidad)})});
+  }catch(e){}
+  return{cargado:cargado,units:units,hold:hold,consumos:consumos};
+};
+
+/* ---- montar el diseño en la pestaña ---- */
+function frame(){return document.getElementById('cxFrame')}
+function refresh(){var f=frame();try{if(f&&f.contentWindow&&f.contentWindow.__cxRefresh)f.contentWindow.__cxRefresh()}catch(e){}}
+var tm=null;function pedir(){clearTimeout(tm);tm=setTimeout(refresh,200)}
 function montar(){
-  var panel=$('panel-herramientas'),nav=panel&&panel.querySelector('.tools-subtabs');
-  if(!nav)return false;
-  var defs=[['cx-obras','fa-solid fa-helmet-safety','Por obra'],['cx-fin','fa-solid fa-flag-checkered','Obras terminadas'],['cx-relev','fa-solid fa-clipboard-check','Relevamientos'],['cx-remitos','fa-solid fa-file-invoice','Remitos']];
-  defs.forEach(function(d){
-    var b=document.createElement('button');b.type='button';b.className='tools-subtab';b.dataset.toolsView=d[0];
-    b.innerHTML='<i class="'+d[1]+'"></i> '+d[2]+' <span class="cx-n" style="display:none"></span>';
-    b.addEventListener('click',function(){irA(d[0])});
-    nav.appendChild(b);
-    var s=document.createElement('section');s.className='table-wrap tools-section tools-view cx-panel';s.dataset.toolsPanel=d[0];s.id='cxP-'+d[0];s.style.display='none';
-    panel.appendChild(s);
-  });
-  var strip=document.createElement('div');strip.id='cxStrip';strip.className='cx-strip';nav.after(strip);
-  var foot=document.createElement('div');foot.className='cx-foot-note';foot.innerHTML='Registros de prueba: '+'<button class="cx-link" data-cx="borrar">borrar todo</button>';
-  panel.appendChild(foot);
-  var md=document.createElement('div');md.id='cxModal';md.style.display='none';document.body.appendChild(md);
-  return true;
+  var f=frame(),src=document.getElementById('cxSrc');
+  if(!f||!src||f.getAttribute('data-ok'))return;
+  f.setAttribute('data-ok','1');
+  f.srcdoc=src.textContent.replace(/<\\\/script>/g,'<'+'/script>');
 }
 function enganchar(){
-  if(typeof renderHerramientas==='function'){var rh=renderHerramientas;window.renderHerramientas=renderHerramientas=function(){var r=rh.apply(this,arguments);render();return r}}
-  if(typeof tenRecibir==='function'){var tr=tenRecibir;window.tenRecibir=tenRecibir=function(){var r=tr.apply(this,arguments);setTimeout(render,0);return r}}
+  ['renderHerramientas','tenRecibir'].forEach(function(n){
+    var f=window[n];
+    if(typeof f==='function'&&!f.__cx){var w=function(){var r=f.apply(this,arguments);pedir();return r};w.__cx=1;window[n]=w}
+  });
 }
-function init(){if(!montar())return;enganchar();render();window.cxRender=render}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+var last='';
+setInterval(function(){
+  enganchar();
+  var d=window.__cxDatos(),sig=d.cargado+'|'+d.units.length+'|'+d.hold.length+'|'+d.consumos.length;
+  if(sig!==last){last=sig;refresh()}
+},2500);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.tab-btn[data-tab="herramientas"]');if(b)pedir()});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
 })();
 
 </script>
