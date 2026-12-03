@@ -1805,6 +1805,23 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         #stockTable tbody td:nth-child(5), #stockTable tbody td:nth-child(7) { font-size: 13px; }
     }
 
+    /* ---------- CELULAR: menú lateral que se abre con la hamburguesa ---------- */
+    .m-bar, .m-backdrop { display: none; }
+    @media (max-width: 700px) {
+        .m-bar { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 30; padding: 10px 12px; background: var(--bg-elev); border-bottom: 1px solid var(--line); }
+        .m-menu-btn { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--glass-line); border-radius: 12px; background: color-mix(in srgb, var(--txt) 5%, transparent); color: var(--txt); font-size: 17px; cursor: pointer; }
+        .m-bar-title { font-weight: 700; font-size: 15px; color: var(--txt); }
+        body .side { position: fixed; top: 0; left: 0; bottom: 0; width: min(82vw, 300px); margin: 0; padding: 16px 12px 14px; border-radius: 0 20px 20px 0; z-index: 60; overflow-y: auto; transform: translateX(-105%); transition: transform .22s ease; background: var(--bg-elev); }
+        body.menu-open .side { transform: none; box-shadow: 0 0 40px rgba(0, 0, 0, .5); }
+        body .side-nav { flex-direction: column; overflow: visible; padding-top: 0; }
+        body .side-btn { width: 100%; padding: 12px 10px; font-size: 14px; }
+        body .side-title, body .side-footer { display: block; }
+        body .side-toggle { display: none; }
+        .m-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .55); opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+        body.menu-open .m-backdrop { opacity: 1; pointer-events: auto; }
+        body.menu-open { overflow: hidden; }
+    }
+
     /* ---------- CELULAR: encabezado, filtros y pestañas compactos ---------- */
     @media (max-width: 700px) {
         .topbar { gap: 10px; }
@@ -1818,9 +1835,6 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         .stat { padding: 12px; }
         .stat-num { font-size: 24px; }
         .stat-bg-ico { font-size: 44px; }
-        .tabs { display: flex; overflow-x: auto; flex-wrap: nowrap; gap: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-        .tabs::-webkit-scrollbar { display: none; }
-        .tabs .tab-btn { flex: none; white-space: nowrap; }
         .table-wrap > .toolbar { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 12px; }
         .table-wrap > .toolbar .search-box, .table-wrap > .toolbar #btnFotoRemito { grid-column: 1 / -1; }
         .table-wrap > .toolbar #filterProductoStock { min-width: 0 !important; width: 100%; flex: none !important; }
@@ -1927,6 +1941,13 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     <!-- ⬆️ FIN NUEVO -->
 
     <div class="app">
+
+        <!-- Celular: barra superior con hamburguesa que abre el menú lateral -->
+        <div class="m-bar" id="mBar">
+            <button type="button" id="mMenuBtn" class="m-menu-btn" aria-label="Abrir menú" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+            <span class="m-bar-title">RPM Construcciones</span>
+        </div>
+        <div class="m-backdrop" id="mBackdrop"></div>
 
         <aside id="sideBar" class="side" aria-label="Navegación del panel">
             <div class="side-brand">
@@ -7836,6 +7857,17 @@ function compararMateriales(a,b) {
             setSideCollapsed(startCollapsed);
             toggle.addEventListener('click', () => setSideCollapsed(!document.body.classList.contains('side-collapsed')));
             document.getElementById('sideLogout').addEventListener('click', () => document.getElementById('btnLogout').click());
+
+            // Celular: abrir/cerrar el menú lateral con la hamburguesa
+            const mBtn = document.getElementById('mMenuBtn');
+            const setMenu = open => {
+                document.body.classList.toggle('menu-open', open);
+                if (mBtn) mBtn.setAttribute('aria-expanded', String(open));
+            };
+            if (mBtn) mBtn.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
+            document.getElementById('mBackdrop')?.addEventListener('click', () => setMenu(false));
+            document.querySelectorAll('.side-btn').forEach(b => b.addEventListener('click', () => setMenu(false)));
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
         })();
 
         // Inicializar puntos con tema por defecto al cargar
