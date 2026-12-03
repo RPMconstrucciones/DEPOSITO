@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEMO de referencia · Stock estilo PuroERP</title>
+<style>
+:root{
+  --bg:#0b1220;--bg-elev:#111a2c;--bg-card:#141d33;--line:#223050;--line-soft:#1a2540;
+  --txt:#e7ecf7;--txt-dim:#8b98b8;--txt-faint:#5a6786;--accent:#3b82f6;--accent-soft:#1d3a66;
+  --amber:#f59e0b;--amber-soft:#3a2c10;--ok-fg:#4ade80;--ok-bg:#123321;--bad-fg:#f87171;--bad-bg:#3a1414;
+  --blue-fg:#60a5fa;--blue-bg:#122a4a;--hover:#16213b;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:70px}
+button,input,select,textarea{font:inherit;color:inherit}
+small{color:var(--txt-dim)}
+.banner{background:var(--amber-soft);color:var(--amber);padding:8px 14px;font-size:13px;text-align:center;border-bottom:1px solid #5a4410}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 6px;max-width:1100px;margin:0 auto}
+.top h1{margin:0;font-size:20px}
+.top p{margin:2px 0 0;color:var(--txt-dim);font-size:13px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;max-width:1100px;margin:0 auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;background:var(--bg-elev);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;color:var(--txt-dim);white-space:nowrap}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.tab .n{background:var(--bad-bg);color:var(--bad-fg);border-radius:999px;font-size:11px;padding:1px 7px;margin-left:6px}
+main{max-width:1100px;margin:0 auto;padding:6px 16px}
+.btn{background:var(--accent);border:1px solid var(--accent);color:#fff;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--txt-dim);font-weight:500}
+.btn.sec{background:var(--bg-elev);border-color:var(--line);color:var(--txt)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn.warn{background:var(--amber);border-color:var(--amber);color:#1a1200}
+.btn.bad{background:var(--bad-bg);border-color:#6b2222;color:var(--bad-fg)}
+.link{background:none;border:0;padding:0;text-align:left;font-weight:600;cursor:pointer;color:var(--txt)}
+.link:hover{color:var(--blue-fg);text-decoration:underline}
+.idea{background:var(--amber-soft);border:1px solid #5a4410;color:var(--amber);border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+.idea:hover{filter:brightness(1.2)}
+.sec-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.sec-head h2{margin:0;font-size:17px}
+.sec-head .sp{flex:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:8px 0 12px}
+.kpi{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left}
+.kpi:hover{border-color:var(--accent)}
+.kpi small{display:block}
+.kpi b{font-size:22px}
+.kpi.alert b{color:var(--bad-fg)}
+.kpi.amber b{color:var(--amber)}
+.kpi.blue b{color:var(--blue-fg)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.toolbar input[type=search]{flex:1 1 220px}
+input,select,textarea{background:var(--bg-elev);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+.toolbar select{width:auto;flex:0 0 auto}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.chip{background:var(--bg-elev);border:1px solid var(--line);color:var(--txt-dim);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:#fff}
+.chip.custom::after{content:" ★";color:var(--amber)}
+.fila{display:grid;grid-template-columns:1fr auto;gap:8px 10px;background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.fnom{min-width:0}
+.fnom small{display:block}
+.stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line-soft);padding-top:8px}
+.stats small{display:block;font-size:12px}
+.stats b{font-size:15px}
+.fila .acts{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
+@media(min-width:760px){
+  .fila{grid-template-columns:minmax(200px,1.4fr) 110px 3fr auto;align-items:center}
+  .stats{grid-column:auto;grid-template-columns:repeat(5,1fr);border:0;padding:0}
+  .fila .acts{grid-column:auto}
+}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap;justify-self:start}
+.badge.ok{background:var(--ok-bg);color:var(--ok-fg)}
+.badge.bajo{background:var(--amber-soft);color:var(--amber)}
+.badge.sin{background:var(--bad-bg);color:var(--bad-fg)}
+.badge.transito{background:var(--blue-bg);color:var(--blue-fg)}
+.badge.pend{background:#2a2f3f;color:var(--txt-dim)}
+.mov{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.mov .q{font-weight:700;font-size:18px;text-align:right}
+.q.pos{color:var(--ok-fg)}.q.neg{color:var(--bad-fg)}.q.res{color:var(--blue-fg)}
+.mov .meta{grid-column:1/-1;color:var(--txt-dim);font-size:13px}
+.tag{font-size:12px;background:var(--bg-elev);border:1px solid var(--line);border-radius:6px;padding:1px 7px;margin-right:6px;color:var(--txt-dim)}
+.empty{text-align:center;color:var(--txt-dim);padding:30px 10px;border:1px dashed var(--line);border-radius:12px}
+.tr{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;display:grid;gap:6px}
+.tr .h{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.arrow{color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line-soft);text-align:left}
+th{color:var(--txt-dim);font-weight:500;font-size:13px}
+td input{width:80px;padding:6px 8px}
+/* modal */
+.mback{position:fixed;inset:0;background:rgba(3,7,15,.72);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+@media(min-width:700px){.mback{align-items:center}}
+.modal{background:var(--bg-elev);border:1px solid var(--line);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+@media(min-width:700px){.modal{border-radius:16px}}
+.modal h3{margin:0 0 4px;font-size:18px}
+.modal .row{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin:10px 0}
+.modal .row.one{grid-template-columns:1fr}
+.modal label{display:block;font-size:13px;color:var(--txt-dim)}
+.modal label>*{margin-top:4px;color:var(--txt)}
+.modal .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.err{background:var(--bad-bg);color:var(--bad-fg);border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
+.mtabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--txt-dim);margin:2px 0}
+.found{padding:10px;border-bottom:1px solid var(--line-soft);cursor:pointer}
+.found:hover{background:var(--hover)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2d4d;border:1px solid var(--accent);color:#fff;border-radius:10px;padding:10px 16px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw}
+#toast.on{opacity:1}
+/* evaluar */
+.sumbox{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.idc{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.idc.hl{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber-soft)}
+.idc.si{border-left:4px solid var(--ok-fg)}.idc.quiza{border-left:4px solid var(--amber)}.idc.no{border-left:4px solid var(--bad-fg)}
+.idc h4{margin:0 0 4px;font-size:15px}
+.idc p{margin:2px 0 8px;color:var(--txt-dim);font-size:14px}
+.opts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.opt{background:var(--bg-elev);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--txt-dim)}
+.opt.on.si{background:var(--ok-bg);border-color:var(--ok-fg);color:var(--ok-fg)}
+.opt.on.quiza{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}
+.opt.on.no{background:var(--bad-bg);border-color:var(--bad-fg);color:var(--bad-fg)}
+.eff{font-size:12px;color:var(--txt-faint)}
+h3.grp{margin:18px 0 8px;font-size:15px;color:var(--txt-dim);text-transform:uppercase;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<div class="banner">DEMO DE REFERENCIA · todos los datos son ficticios · no está conectada a tu stock real ni a GitHub</div>
+<header class="top">
+  <div>
+    <h1>Stock · demo estilo PuroERP</h1>
+    <p>Probá cada pantalla y marcá en <b>“Qué implementar”</b> lo que te sirve</p>
+  </div>
+  <div style="display:flex;gap:6px">
+    <button class="btn ghost sm" id="btnSearch" title="Ctrl+K">🔍 Buscar</button>
+    <button class="btn ghost sm" id="btnReset">Restablecer demo</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main id="view"></main>
+<div id="modalRoot"></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var LS='rpm_puroerp_demo_v1', LSE='rpm_puroerp_demo_eval_v1', LSV='rpm_puroerp_demo_views_v1';
+var DEPS=['Depósito Central','Obra Norte','Camioneta 1'];
+var H=3600e3;
+function $(s,r){return (r||document).querySelector(s)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(n){return Number(n).toLocaleString('es-AR')}
+function fdate(t){return new Date(t).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function read(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+
+/* ---------- datos ficticios ---------- */
+function seed(){
+  var now=Date.now();
+  var P=[
+    {id:1,n:'Casco de seguridad blanco',c:'CAS-001',b:'7791234500011',u:'un',cat:'EPP'},
+    {id:2,n:'Guantes de cuero',c:'GUA-002',b:'7791234500028',u:'par',cat:'EPP'},
+    {id:3,n:'Chaleco reflectivo M',c:'CHA-M',b:'7791234500035',u:'un',cat:'EPP',g:'Chaleco reflectivo',attr:'Talle M'},
+    {id:4,n:'Chaleco reflectivo L',c:'CHA-L',b:'7791234500042',u:'un',cat:'EPP',g:'Chaleco reflectivo',attr:'Talle L'},
+    {id:5,n:'Chaleco reflectivo XL',c:'CHA-XL',b:'7791234500059',u:'un',cat:'EPP',g:'Chaleco reflectivo',attr:'Talle XL'},
+    {id:6,n:'Cable unipolar 2,5 mm',c:'CAB-025',b:'7791234500066',u:'rollo',cat:'Eléctrico',pres:[{n:'Rollo 100 m',eq:'1 rollo'},{n:'Metro suelto',eq:'0,01 rollo'}]},
+    {id:7,n:'Lámpara LED 12 W',c:'LAM-012',b:'7791234500073',u:'un',cat:'Eléctrico',pres:[{n:'Caja x 10',eq:'10 un'}]},
+    {id:8,n:'Tapa de luz blanca',c:'TAP-001',b:'7791234500080',u:'un',cat:'Eléctrico'},
+    {id:9,n:'Disco de corte 115 mm',c:'DIS-115',b:'7791234500097',u:'un',cat:'Consumibles',pres:[{n:'Caja x 25',eq:'25 un'}]},
+    {id:10,n:'Aceite 15W40 (bidón 20 L)',c:'ACE-1540',b:'7791234500103',u:'bidón',cat:'Combustibles'},
+    {id:11,n:'Filtro de aceite',c:'FIL-001',b:'7791234500110',u:'un',cat:'Repuestos'},
+    {id:12,n:'Taladro percutor 13 mm',c:'HER-TAL',b:'7791234500127',u:'un',cat:'Herramientas'},
+    {id:13,n:'Amoladora 115 mm',c:'HER-AMO',b:'7791234500134',u:'un',cat:'Herramientas'},
+    {id:14,n:'Gabinete estanco 20x30',c:'GAB-2030',b:'7791234500141',u:'un',cat:'Gabinetes'}
+  ];
+  /* [producto, depósito, stock, comprometido, en tránsito, mínimo] */
+  var R=[[1,0,24,2,0,10],[1,1,6,0,0,8],[2,0,40,0,0,20],[2,1,12,4,0,15],[3,0,10,0,0,6],
+    [4,0,4,0,0,6],[4,1,5,0,0,3],[5,0,0,0,0,4],[6,0,8,2,0,3],[6,1,2,0,6,2],[7,0,120,10,0,50],
+    [7,1,35,0,0,40],[8,0,60,0,0,30],[9,0,18,0,0,25],[9,1,30,0,0,10],[9,2,5,0,0,0],
+    [10,0,6,1,0,2],[10,2,1,0,0,1],[11,0,9,0,0,4],[11,2,3,0,0,2],[12,0,3,1,0,2],[12,1,2,0,0,1],
+    [13,0,4,0,0,2],[13,2,1,1,0,1],[14,0,15,0,0,6],[14,1,0,0,0,3]
+  ].map(function(a){return {pid:a[0],dep:a[1],stock:a[2],comp:a[3],trans:a[4],min:a[5]}});
+  /* [horas atrás, producto, depósito, tipo, cantidad, motivo, origen, usuario] */
+  var M0=[[1.5,9,2,'Entrega',-2,'Entrega a personal','Remito R-131 · Cuadrilla 2','Lucía G.'],
+    [3,6,0,'Transferencia salida',-6,'Transferencia T-001','T-001 → Obra Norte','Marcos P.'],
+    [5,7,1,'Entrega',-5,'Instalación local 4','Remito R-130 · Obra Norte','Marcos P.'],
+    [20,1,0,'Reserva',2,'Reservado para pedido','Pedido P-88','Lucía G.'],
+    [26,10,0,'Ingreso',4,'Compra a proveedor','Compra C-52 · Lubricentro Sur','Lucía G.'],
+    [30,2,1,'Ajuste',-3,'Conteo físico: faltantes','Inventario mensual','Marcos P.'],
+    [48,9,2,'Transferencia entrada',5,'Transferencia T-002','T-002 ← Depósito Central','Lucía G.'],
+    [49,9,0,'Transferencia salida',-5,'Transferencia T-002','T-002 → Camioneta 1','Lucía G.'],
+    [70,13,2,'Reserva',1,'Reservada para obra','Pedido P-84','Marcos P.'],
+    [96,12,0,'Ingreso',3,'Compra de herramientas','Compra C-49 · Ferretería Centro','Lucía G.']];
+  var M=M0.map(function(a,i){return {id:i+1,ts:now-a[0]*H,pid:a[1],dep:a[2],tipo:a[3],qty:a[4],motivo:a[5],origen:a[6],user:a[7]}});
+  var T=[
+    {id:'T-001',ts:now-3*H,o:0,d:1,pid:6,qty:6,estado:'En tránsito',nota:'Para tablero de obra'},
+    {id:'T-002',ts:now-49*H,o:0,d:2,pid:9,qty:5,estado:'Recibida',nota:'Reposición camioneta'},
+    {id:'T-003',ts:now-1*H,o:1,d:0,pid:1,qty:2,estado:'Pendiente',nota:'Devolución de cascos'}
+  ];
+  return {P:P,R:R,M:M,T:T,nextM:M.length+1,nextT:4};
+}
+var S=read(LS)||seed();
+var EV=read(LSE)||{};
+var VIEWS=read(LSV)||[];
+function save(){store(LS,S)}
+
+/* ---------- helpers de datos ---------- */
+function prod(id){return S.P.filter(function(p){return p.id===id})[0]}
+function row(pid,dep,create){
+  var r=S.R.filter(function(x){return x.pid===pid&&x.dep===dep})[0];
+  if(!r&&create){r={pid:pid,dep:dep,stock:0,comp:0,trans:0,min:0};S.R.push(r)}
+  return r;
+}
+function estado(r){var d=r.stock-r.comp; if(r.stock<=0)return 'sin'; if(r.min>0&&d<r.min)return 'bajo'; return 'ok'}
+var ELAB={ok:'Normal',bajo:'Bajo mínimo',sin:'Sin stock'};
+function addMov(pid,dep,tipo,qty,motivo,origen){
+  S.M.unshift({id:S.nextM++,ts:Date.now(),pid:pid,dep:dep,tipo:tipo,qty:qty,motivo:motivo,origen:origen,user:'Operador demo'});
+}
+function aplicarAjuste(o){
+  var pid=o.pid,dep=o.dep,tipo=o.tipo,cant=Number(o.cant),motivo=(o.motivo||'').trim();
+  if(!motivo)return 'El motivo es obligatorio.';
+  if(isNaN(cant)||cant<0)return 'Ingresá una cantidad válida.';
+  if(tipo!=='Ajuste'&&cant<=0)return 'La cantidad debe ser mayor a 0.';
+  var r=row(pid,dep,true),disp=r.stock-r.comp;
+  if(tipo==='Ingreso'){r.stock+=cant;addMov(pid,dep,tipo,cant,motivo,'Movimiento manual')}
+  else if(tipo==='Entrega'){if(cant>disp)return 'Solo hay '+disp+' disponibles (el resto está comprometido).';r.stock-=cant;addMov(pid,dep,tipo,-cant,motivo,'Movimiento manual')}
+  else if(tipo==='Ajuste'){var d=cant-r.stock;if(d===0)return 'El stock contado es igual al actual.';if(cant<r.comp)return 'No puede ser menor a lo comprometido ('+r.comp+').';r.stock=cant;addMov(pid,dep,tipo,d,motivo,'Conteo físico')}
+  else if(tipo==='Reserva'){if(cant>disp)return 'Solo hay '+disp+' disponibles para reservar.';r.comp+=cant;addMov(pid,dep,tipo,cant,motivo,'Reserva manual')}
+  else if(tipo==='Liberación'){if(cant>r.comp)return 'Solo hay '+r.comp+' reservadas.';r.comp-=cant;addMov(pid,dep,tipo,-cant,motivo,'Reserva manual')}
+  save();return null;
+}
+function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('on')},2600)}
+function csv(name,head,rows){
+  var lines=[head].concat(rows).map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(';')});
+  var b=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
+  toast('Descargado: '+name+' (se abre en Excel)');
+}
+function copy(text,msg){
+  function fb(){var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove()}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).catch(fb)}else fb();
+  toast(msg||'Copiado');
+}
+function ideaChip(n){return '<button class="idea" data-idea="'+n+'" title="Ver en “Qué implementar”">💡 Idea '+n+'</button>'}
+
+/* ---------- estado de pantalla ---------- */
+var tab='existencias';
+var F={q:'',dep:'',estado:'',reserva:false,transito:false};
+var activeView='Todos';
+var MF={q:'',tipo:''};
+var evalHl=null;
+
+var TABS=[['existencias','Existencias'],['movimientos','Movimientos'],['transferencias','Transferencias'],['reposicion','Reposición'],['evaluar','Qué implementar']];
+function renderTabs(){
+  var nAl=S.R.filter(function(r){return estado(r)!=='ok'&&r.min>0}).length;
+  $('#tabs').innerHTML=TABS.map(function(t){
+    var extra=t[0]==='reposicion'&&nAl?'<span class="n">'+nAl+'</span>':'';
+    return '<button class="tab'+(tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+extra+'</button>';
+  }).join('');
+}
+function render(){
+  renderTabs();
+  var v=$('#view');
+  if(tab==='existencias')v.innerHTML=vExist();
+  else if(tab==='movimientos')v.innerHTML=vMov();
+  else if(tab==='transferencias')v.innerHTML=vTrans();
+  else if(tab==='reposicion')v.innerHTML=vRepo();
+  else v.innerHTML=vEval();
+}
+function setTab(t){tab=t;render();window.scrollTo(0,0)}
+
+/* ---------- EXISTENCIAS ---------- */
+function filtered(){
+  var q=F.q.trim().toLowerCase();
+  return S.R.filter(function(r){
+    var p=prod(r.pid);
+    if(q&&(p.n+' '+p.c+' '+p.b+' '+DEPS[r.dep]).toLowerCase().indexOf(q)<0)return false;
+    if(F.dep!==''&&String(r.dep)!==F.dep)return false;
+    if(F.estado==='alerta'){if(estado(r)==='ok')return false}
+    else if(F.estado&&estado(r)!==F.estado)return false;
+    if(F.reserva&&!(r.comp>0))return false;
+    if(F.transito&&!(r.trans>0))return false;
+    return true;
+  }).sort(function(a,b){return prod(a.pid).n.localeCompare(prod(b.pid).n)||a.dep-b.dep});
+}
+var BUILTIN=[
+  {name:'Todos',f:{q:'',dep:'',estado:'',reserva:false,transito:false}},
+  {name:'Bajo mínimo',f:{q:'',dep:'',estado:'alerta',reserva:false,transito:false}},
+  {name:'Sin stock',f:{q:'',dep:'',estado:'sin',reserva:false,transito:false}},
+  {name:'Con reservas',f:{q:'',dep:'',estado:'',reserva:true,transito:false}},
+  {name:'En tránsito',f:{q:'',dep:'',estado:'',reserva:false,transito:true}}
+];
+function vExist(){
+  var all=S.R,tot=all.reduce(function(a,r){return a+r.stock},0);
+  var alerta=all.filter(function(r){return estado(r)!=='ok'}).length;
+  var comp=all.reduce(function(a,r){return a+r.comp},0),tran=all.reduce(function(a,r){return a+r.trans},0);
+  var rows=filtered();
+  var views=BUILTIN.concat(VIEWS.map(function(v){return {name:v.name,f:v.f,custom:true}}));
+  var h='<div class="sec-head"><h2>Existencias</h2>'+ideaChip(1)+ideaChip(2)+ideaChip(3)+'<span class="sp"></span>'
+   +'<button class="btn sec sm" data-act="exportExist">Exportar a Excel</button> '
+   +'<button class="btn sm" data-act="ajustar">+ Ajustar stock</button></div>';
+  h+='<div class="cards">'
+   +'<button class="kpi" data-kpi="todos"><small>Artículos distintos</small><b>'+S.P.length+'</b></button>'
+   +'<button class="kpi" data-kpi="todos"><small>Unidades en stock</small><b>'+num(tot)+'</b></button>'
+   +'<button class="kpi alert" data-kpi="alerta"><small>En alerta (bajo mínimo / sin stock)</small><b>'+alerta+'</b></button>'
+   +'<button class="kpi blue" data-kpi="reserva"><small>Unidades comprometidas</small><b>'+num(comp)+'</b></button>'
+   +'<button class="kpi amber" data-kpi="transito"><small>En tránsito</small><b>'+num(tran)+'</b></button></div>';
+  h+='<div class="toolbar"><input type="search" id="fq" placeholder="Buscar por producto, código, código de barras o depósito" value="'+esc(F.q)+'">'
+   +'<select id="fdep"><option value="">Todos los depósitos</option>'+DEPS.map(function(d,i){return '<option value="'+i+'"'+(F.dep===String(i)?' selected':'')+'>'+d+'</option>'}).join('')+'</select>'
+   +'<select id="fest"><option value="">Todos los estados</option>'
+   +[['alerta','En alerta'],['ok','Normal'],['bajo','Bajo mínimo'],['sin','Sin stock']].map(function(o){return '<option value="'+o[0]+'"'+(F.estado===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>';
+  h+='<div class="chips"><small style="align-self:center">Vistas:</small>'+views.map(function(v){
+    return '<button class="chip'+(v.custom?' custom':'')+(activeView===v.name?' on':'')+'" data-view="'+esc(v.name)+'">'+esc(v.name)+'</button>';
+  }).join('')+'<button class="chip" data-act="saveView">+ Guardar vista actual</button>'+(VIEWS.length?'<button class="chip" data-act="delViews">Borrar mis vistas</button>':'')+' '+ideaChip(4)+'</div>';
+  h+='<p class="hint">'+rows.length+' resultado'+(rows.length===1?'':'s')+' · tocá el nombre para abrir la ficha del producto</p>';
+  if(!rows.length)h+='<div class="empty">No hay existencias con esos filtros.</div>';
+  rows.forEach(function(r){
+    var p=prod(r.pid),e=estado(r),d=r.stock-r.comp;
+    h+='<article class="fila"><div class="fnom"><button class="link" data-act="ficha" data-pid="'+p.id+'">'+esc(p.n)+'</button><small>'+DEPS[r.dep]+' · '+esc(p.c)+'</small></div>'
+     +'<span class="badge '+e+'">'+ELAB[e]+'</span>'
+     +'<div class="stats"><div><small>Stock</small><b>'+num(r.stock)+' '+esc(p.u)+'</b></div><div><small>Comprom.</small><b>'+num(r.comp)+'</b></div><div><small>Disponible</small><b>'+num(d)+'</b></div><div><small>En tránsito</small><b>'+num(r.trans)+'</b></div><div><small>Mínimo</small><b>'+num(r.min)+'</b></div></div>'
+     +'<div class="acts"><button class="btn sec sm" data-act="ajustar" data-pid="'+p.id+'" data-dep="'+r.dep+'">Ajustar</button></div></article>';
+  });
+  return h;
+}
+
+/* ---------- MOVIMIENTOS ---------- */
+var TIPOS=['Ingreso','Entrega','Ajuste','Reserva','Liberación','Transferencia entrada','Transferencia salida'];
+function movFiltered(){
+  var q=MF.q.trim().toLowerCase();
+  return S.M.filter(function(m){
+    var p=prod(m.pid);
+    if(MF.tipo&&m.tipo!==MF.tipo)return false;
+    if(q&&(p.n+' '+m.motivo+' '+m.origen+' '+m.user+' '+DEPS[m.dep]).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+}
+function vMov(){
+  var list=movFiltered();
+  var h='<div class="sec-head"><h2>Movimientos</h2>'+ideaChip(6)+ideaChip(7)+'<span class="sp"></span><button class="btn sec sm" data-act="exportMov">Exportar a Excel</button></div>';
+  h+='<div class="toolbar"><input type="search" id="mq" placeholder="Buscar por producto, motivo, remito o usuario" value="'+esc(MF.q)+'">'
+   +'<select id="mtipo"><option value="">Todos los tipos</option>'+TIPOS.map(function(t){return '<option'+(MF.tipo===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select></div>';
+  h+='<p class="hint">Cada cambio de stock queda registrado con tipo, motivo, origen y quién lo hizo. Probá hacer un ajuste y volvé acá.</p>';
+  if(!list.length)h+='<div class="empty">No hay movimientos con ese filtro.</div>';
+  list.slice(0,80).forEach(function(m){
+    var p=prod(m.pid),res=(m.tipo==='Reserva'||m.tipo==='Liberación');
+    var cls=res?'res':(m.qty>0?'pos':'neg');
+    h+='<article class="mov"><div><b>'+esc(p.n)+'</b><br><span class="tag">'+m.tipo+'</span><small>'+DEPS[m.dep]+'</small></div>'
+     +'<div class="q '+cls+'">'+(m.qty>0?'+':'')+num(m.qty)+'</div>'
+     +'<div class="meta">'+fdate(m.ts)+' · '+esc(m.motivo)+' · '+esc(m.origen)+' · '+esc(m.user)+'</div></article>';
+  });
+  return h;
+}
+
+/* ---------- TRANSFERENCIAS ---------- */
+function vTrans(){
+  var T=S.T,tr=T.filter(function(t){return t.estado==='En tránsito'}).length,co=T.filter(function(t){return t.estado==='Recibida'}).length;
+  var h='<div class="sec-head"><h2>Transferencias entre depósitos</h2>'+ideaChip(8)+'<span class="sp"></span><button class="btn sm" data-act="nuevaTransf">+ Nueva transferencia</button></div>';
+  h+='<p class="hint">'+T.length+' transferencias · En tránsito: '+tr+' · Completadas: '+co+'</p>';
+  if(!T.length)h+='<div class="empty">Todavía no hay transferencias.</div>';
+  T.slice().sort(function(a,b){return b.ts-a.ts}).forEach(function(t){
+    var p=prod(t.pid),bc=t.estado==='En tránsito'?'transito':(t.estado==='Recibida'?'ok':'pend');
+    var acts='';
+    if(t.estado==='Pendiente')acts='<button class="btn sm" data-act="enviar" data-id="'+t.id+'">Enviar</button> <button class="btn bad sm" data-act="cancelarT" data-id="'+t.id+'">Cancelar</button>';
+    if(t.estado==='En tránsito')acts='<button class="btn warn sm" data-act="recibir" data-id="'+t.id+'">Marcar recibida</button>';
+    h+='<article class="tr"><div class="h"><b>'+t.id+'</b><span class="badge '+bc+'">'+t.estado+'</span></div>'
+     +'<div class="flow"><span>'+DEPS[t.o]+'</span><span class="arrow">➜</span><span>'+DEPS[t.d]+'</span></div>'
+     +'<div><b>'+num(t.qty)+' '+esc(p.u)+'</b> de '+esc(p.n)+'</div>'
+     +'<small>'+fdate(t.ts)+' · '+esc(t.nota||'Sin nota')+'</small>'
+     +(acts?'<div style="display:flex;gap:6px;justify-content:flex-end">'+acts+'</div>':'')+'</article>';
+  });
+  return h;
+}
+function nextTId(){var id='T-'+String(S.nextT).padStart(3,'0');S.nextT++;return id}
+function enviar(id){
+  var t=S.T.filter(function(x){return x.id===id})[0],o=row(t.pid,t.o,true);
+  if(t.qty>o.stock-o.comp)return toast('No alcanza el stock disponible en '+DEPS[t.o]+' ('+(o.stock-o.comp)+').');
+  var d=row(t.pid,t.d,true);
+  o.stock-=t.qty;d.trans+=t.qty;t.estado='En tránsito';
+  addMov(t.pid,t.o,'Transferencia salida',-t.qty,'Transferencia '+t.id,t.id+' → '+DEPS[t.d]);
+  save();render();toast(t.id+' enviada: el stock salió del origen y quedó en tránsito.');
+}
+function recibir(id){
+  var t=S.T.filter(function(x){return x.id===id})[0],d=row(t.pid,t.d,true);
+  d.trans=Math.max(0,d.trans-t.qty);d.stock+=t.qty;t.estado='Recibida';
+  addMov(t.pid,t.d,'Transferencia entrada',t.qty,'Transferencia '+t.id,t.id+' ← '+DEPS[t.o]);
+  save();render();toast(t.id+' recibida: el stock ya figura en '+DEPS[t.d]+'.');
+}
+
+/* ---------- REPOSICIÓN ---------- */
+function repoItems(){
+  return S.R.filter(function(r){return r.min>0&&estado(r)!=='ok'}).map(function(r){
+    var p=prod(r.pid),disp=r.stock-r.comp,sug=Math.max(1,r.min*2-disp-r.trans);
+    return {r:r,p:p,sug:sug};
+  }).sort(function(a,b){return a.p.n.localeCompare(b.p.n)});
+}
+function vRepo(){
+  var it=repoItems();
+  var h='<div class="sec-head"><h2>Reposición sugerida</h2>'+ideaChip(10)+'<span class="sp"></span><button class="btn sm" data-act="copiarPedido">Copiar lista de pedido</button></div>';
+  h+='<p class="hint">Todo lo que está bajo el mínimo. La cantidad sugerida deja cada depósito con el doble del mínimo (descuenta lo que ya viene en tránsito). Podés editarla y destildar lo que no querés pedir.</p>';
+  if(!it.length)return h+'<div class="empty">Nada por reponer: todo está sobre el mínimo 🎉</div>';
+  h+='<table><thead><tr><th></th><th>Producto</th><th>Depósito</th><th>Disp.</th><th>Mín.</th><th>Pedir</th></tr></thead><tbody>';
+  it.forEach(function(x,i){
+    h+='<tr><td><input type="checkbox" class="rchk" data-i="'+i+'" checked style="width:auto"></td><td>'+esc(x.p.n)+'</td><td>'+DEPS[x.r.dep]+'</td><td>'+(x.r.stock-x.r.comp)+'</td><td>'+x.r.min+'</td>'
+     +'<td><input type="number" min="1" class="rqty" data-i="'+i+'" value="'+x.sug+'"> <small>'+esc(x.p.u)+'</small></td></tr>';
+  });
+  return h+'</tbody></table>';
+}
+
+/* ---------- QUÉ IMPLEMENTAR ---------- */
+var IDEAS=[
+ {id:1,t:'Disponible = Stock − Comprometido (reservas)',d:'Separa lo que hay físicamente de lo que ya está reservado para un pedido u obra, así no prometés dos veces lo mismo.',e:'Medio',tab:'existencias',g:'si'},
+ {id:2,t:'Stock mínimo por depósito + estado “Bajo mínimo / Sin stock”',d:'Cada producto tiene un mínimo por depósito y el panel marca en color lo que hay que reponer.',e:'Bajo',tab:'existencias',g:'si'},
+ {id:3,t:'Tarjetas de resumen arriba (alertas de un vistazo)',d:'Cantidades clave arriba de todo; al tocar una tarjeta se filtra la lista.',e:'Bajo',tab:'existencias',g:'si'},
+ {id:4,t:'Vistas guardadas',d:'Guardás una combinación de filtros con nombre (“Herramientas de Obra Norte”) y la abrís con un toque.',e:'Medio',tab:'existencias',g:'si'},
+ {id:5,t:'Exportar a Excel desde cada pantalla',d:'Un botón que descarga lo que estás viendo (ya con los filtros aplicados) como archivo para Excel.',e:'Bajo',tab:'existencias',g:'si'},
+ {id:6,t:'Ajustar stock con motivo obligatorio y conteo físico',d:'Ingreso, entrega, ajuste por conteo, reserva y liberación. Nunca se cambia stock sin dejar escrito por qué.',e:'Bajo',tab:'existencias',g:'si'},
+ {id:7,t:'Historial de movimientos (tipo, motivo, origen, quién)',d:'Auditable: se ve cada cambio con su remito, usuario y fecha.',e:'Medio',tab:'movimientos',g:'si'},
+ {id:8,t:'Transferencias entre depósitos con estados',d:'Pendiente → En tránsito → Recibida. Mientras viaja, el stock no está en ningún lado pero figura “en tránsito”.',e:'Alto',tab:'transferencias',g:'si'},
+ {id:9,t:'Ficha de producto con pestañas',d:'Resumen, inventario por depósito (con mínimo editable) y configuración, todo en un solo lugar.',e:'Medio',tab:'existencias',g:'si'},
+ {id:10,t:'Reposición sugerida / lista de pedido',d:'Arma sola la lista de lo que falta comprar a partir de los mínimos y la copia para pegarla en un mensaje.',e:'Medio',tab:'reposicion',g:'si'},
+ {id:11,t:'Variantes (talle / color) agrupadas',d:'Un mismo producto con varias versiones (chaleco M, L, XL) con stock propio cada una. Mirá la ficha del chaleco.',e:'Medio',tab:'existencias',g:'si'},
+ {id:12,t:'Presentaciones (caja x10, rollo, metro suelto)',d:'Podés mover stock en cajas pero el sistema descuenta en la unidad base. Mirá la ficha del cable o de la lámpara.',e:'Medio',tab:'existencias',g:'si'},
+ {id:13,t:'Código de barras',d:'Cada producto tiene su código y el buscador lo reconoce. Para escanear con la cámara del celular haría falta una librería aparte.',e:'Alto',tab:'existencias',g:'si'},
+ {id:14,t:'Buscador global (Ctrl+K)',d:'Una búsqueda rápida desde cualquier pantalla que salta directo a la ficha del producto. Probalo con el botón 🔍 Buscar de arriba.',e:'Bajo',tab:null,g:'si'},
+ {id:15,t:'Importar desde Excel',d:'Cargar stock o productos desde una planilla. Sin demo: tu Apps Script ya hace algo parecido.',e:'Medio',tab:null,g:'si'},
+ {id:16,t:'Asistente con IA (“¿qué está bajo mínimo?”)',d:'Preguntarle al sistema en lenguaje normal. Sin demo.',e:'Alto',tab:null,g:'si'},
+ {id:17,t:'Precios, IVA, listas de precios y márgenes',d:'PuroERP está pensado para vender. Para un depósito de obra probablemente no hace falta.',e:'Alto',tab:null,g:'no',def:'no'},
+ {id:18,t:'Cobranzas, punto de venta y comisiones',d:'Módulos de venta y cobro. Probablemente no aplica.',e:'Alto',tab:null,g:'no',def:'no'},
+ {id:19,t:'Logística de repartos y flota',d:'Armar pedidos, repartos y vehículos. Solo si repartís material con camionetas propias.',e:'Alto',tab:null,g:'no',def:'no'},
+ {id:20,t:'Catálogo online y atención por WhatsApp',d:'Para clientes externos. Probablemente no aplica.',e:'Alto',tab:null,g:'no',def:'no'}
+];
+function evalOf(i){return EV[i.id]||i.def||''}
+function vEval(){
+  var cnt={si:0,quiza:0,no:0,'':0};
+  IDEAS.forEach(function(i){cnt[evalOf(i)]++});
+  var h='<div class="sumbox"><b>Tu evaluación:</b> <span class="badge ok">Implementar: '+cnt.si+'</span> <span class="badge bajo">Quizás: '+cnt.quiza+'</span> <span class="badge sin">No: '+cnt.no+'</span> <small>Sin marcar: '+cnt['']+'</small><span style="flex:1"></span>'
+   +'<button class="btn sm" data-act="copiarEval">Copiar resumen</button></div>';
+  h+='<p class="hint">Marcá cada idea. Se guarda sola en este navegador. Cuando termines, tocá “Copiar resumen” y pegámelo en el chat para que arme el plan de implementación.</p>';
+  [['Funciones del stock de PuroERP que podrían servirte','si'],['Cosas de PuroERP que probablemente no te sirven','no']].forEach(function(g){
+    h+='<h3 class="grp">'+g[0]+'</h3>';
+    IDEAS.filter(function(i){return i.g===g[1]}).forEach(function(i){
+      var ev=evalOf(i);
+      h+='<article class="idc '+ev+(evalHl===i.id?' hl':'')+'" id="idea-'+i.id+'"><h4>Idea '+i.id+' · '+esc(i.t)+'</h4><p>'+esc(i.d)+'</p>'
+       +'<div class="opts">'
+       +['si','quiza','no'].map(function(k){var L={si:'✔ Implementar',quiza:'? Quizás',no:'✖ No'}[k];return '<button class="opt '+k+(ev===k?' on':'')+'" data-ev="'+i.id+'" data-v="'+k+'">'+L+'</button>'}).join('')
+       +(i.tab?'<button class="btn ghost sm" data-gotab="'+i.tab+'">Ver demo</button>':'')
+       +'<span class="eff">Esfuerzo estimado: '+i.e+'</span></div></article>';
+    });
+  });
+  return h;
+}
+function goIdea(id){evalHl=id;setTab('evaluar');setTimeout(function(){var el=document.getElementById('idea-'+id);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){evalHl=null;var e2=document.getElementById('idea-'+id);if(e2)e2.classList.remove('hl')},2500)},60)}
+function resumenEval(){
+  var g={si:[],quiza:[],no:[]};
+  IDEAS.forEach(function(i){var e=evalOf(i);if(g[e])g[e].push('Idea '+i.id+' · '+i.t)});
+  function bl(a){return a.length?a.map(function(x){return '  - '+x}).join('\n'):'  (ninguna)'}
+  return 'Evaluación de la demo PuroERP\n\nIMPLEMENTAR:\n'+bl(g.si)+'\n\nQUIZÁS:\n'+bl(g.quiza)+'\n\nNO:\n'+bl(g.no);
+}
+
+/* ---------- MODALES ---------- */
+function openModal(html){
+  $('#modalRoot').innerHTML='<div class="mback" data-close="1"><div class="modal" role="dialog" aria-modal="true">'+html+'</div></div>';
+}
+function closeModal(){$('#modalRoot').innerHTML=''}
+function prodOptions(sel){return S.P.map(function(p){return '<option value="'+p.id+'"'+(sel===p.id?' selected':'')+'>'+esc(p.n)+'</option>'}).join('')}
+function depOptions(sel){return DEPS.map(function(d,i){return '<option value="'+i+'"'+(sel===i?' selected':'')+'>'+d+'</option>'}).join('')}
+
+function modalAjustar(pid,dep){
+  var p0=pid||S.P[0].id,d0=(dep==null)?0:dep;
+  openModal('<h3>Ajustar stock</h3><p class="hint">Todo cambio exige un motivo y queda en “Movimientos”.</p>'
+   +'<form id="fAj"><div class="row"><label>Producto<select id="aP">'+prodOptions(p0)+'</select></label><label>Depósito<select id="aD">'+depOptions(d0)+'</select></label></div>'
+   +'<div class="row"><label>Tipo<select id="aT"><option value="Ingreso">Ingreso (suma stock)</option><option value="Entrega">Entrega / egreso (resta stock)</option><option value="Ajuste">Ajuste por conteo físico</option><option value="Reserva">Reservar (comprometer)</option><option value="Liberación">Liberar reserva</option></select></label>'
+   +'<label><span id="aCL">Cantidad</span><input type="number" id="aC" min="0" step="1" required></label></div>'
+   +'<p class="hint" id="aInfo"></p>'
+   +'<div class="row one"><label>Motivo (obligatorio)<input id="aM" placeholder="Ej: Compra a proveedor, rotura, conteo del mes…" required></label></div>'
+   +'<div id="aErr"></div><div class="foot"><button type="button" class="btn ghost" data-close="1">Cancelar</button><button class="btn">Guardar</button></div></form>');
+  function info(){
+    var r=row(Number($('#aP').value),Number($('#aD').value)),t=$('#aT').value;
+    $('#aCL').textContent=t==='Ajuste'?'Stock contado real':'Cantidad';
+    $('#aInfo').textContent=r?('Ahora: stock '+r.stock+' · comprometido '+r.comp+' · disponible '+(r.stock-r.comp)):'Este producto todavía no tiene stock en ese depósito.';
+  }
+  ['aP','aD','aT'].forEach(function(id){$('#'+id).addEventListener('change',info)});info();
+  $('#fAj').addEventListener('submit',function(e){
+    e.preventDefault();
+    var err=aplicarAjuste({pid:Number($('#aP').value),dep:Number($('#aD').value),tipo:$('#aT').value,cant:$('#aC').value,motivo:$('#aM').value});
+    if(err){$('#aErr').innerHTML='<div class="err">'+esc(err)+'</div>';return}
+    closeModal();render();toast('Movimiento guardado');
+  });
+}
+function modalTransf(){
+  openModal('<h3>Nueva transferencia</h3><p class="hint">Queda “Pendiente”. Al enviarla, el stock sale del origen y queda en tránsito hasta que la reciban.</p>'
+   +'<form id="fTr"><div class="row"><label>Desde<select id="tO">'+depOptions(0)+'</select></label><label>Hacia<select id="tD">'+depOptions(1)+'</select></label></div>'
+   +'<div class="row"><label>Producto<select id="tP">'+prodOptions(S.P[0].id)+'</select></label><label>Cantidad<input type="number" id="tC" min="1" step="1" required></label></div>'
+   +'<p class="hint" id="tInfo"></p><div class="row one"><label>Nota<input id="tN" placeholder="Ej: Para tablero de obra"></label></div>'
+   +'<div id="tErr"></div><div class="foot"><button type="button" class="btn ghost" data-close="1">Cancelar</button><button class="btn">Crear transferencia</button></div></form>');
+  function info(){var r=row(Number($('#tP').value),Number($('#tO').value));$('#tInfo').textContent='Disponible en origen: '+(r?r.stock-r.comp:0)}
+  ['tP','tO'].forEach(function(id){$('#'+id).addEventListener('change',info)});info();
+  $('#fTr').addEventListener('submit',function(e){
+    e.preventDefault();
+    var o=Number($('#tO').value),d=Number($('#tD').value),pid=Number($('#tP').value),q=Number($('#tC').value);
+    if(o===d)return $('#tErr').innerHTML='<div class="err">El origen y el destino no pueden ser el mismo.</div>';
+    if(!(q>0))return $('#tErr').innerHTML='<div class="err">Ingresá una cantidad mayor a 0.</div>';
+    var r=row(pid,o);if(!r||q>r.stock-r.comp)return $('#tErr').innerHTML='<div class="err">No alcanza el stock disponible en el origen.</div>';
+    S.T.push({id:nextTId(),ts:Date.now(),o:o,d:d,pid:pid,qty:q,estado:'Pendiente',nota:$('#tN').value.trim()});
+    save();closeModal();render();toast('Transferencia creada (pendiente de envío)');
+  });
+}
+var fichaTab='resumen';
+function modalFicha(pid,t){
+  fichaTab=t||fichaTab;var p=prod(pid);if(!p)return;
+  var rs=S.R.filter(function(r){return r.pid===pid}),st=0,cm=0,tr=0;
+  rs.forEach(function(r){st+=r.stock;cm+=r.comp;tr+=r.trans});
+  var body='';
+  if(fichaTab==='resumen'){
+    var mv=S.M.filter(function(m){return m.pid===pid}).slice(0,5);
+    body='<div class="cards"><div class="kpi"><small>Stock total</small><b>'+num(st)+'</b></div><div class="kpi blue"><small>Comprometido</small><b>'+num(cm)+'</b></div><div class="kpi"><small>Disponible</small><b>'+num(st-cm)+'</b></div><div class="kpi amber"><small>En tránsito</small><b>'+num(tr)+'</b></div></div>'
+     +'<h4 style="margin:6px 0">Últimos movimientos</h4>'+(mv.length?mv.map(function(m){var res=m.tipo==='Reserva'||m.tipo==='Liberación';return '<div class="mov"><div><span class="tag">'+m.tipo+'</span><small>'+DEPS[m.dep]+'</small></div><div class="q '+(res?'res':m.qty>0?'pos':'neg')+'">'+(m.qty>0?'+':'')+m.qty+'</div><div class="meta">'+fdate(m.ts)+' · '+esc(m.motivo)+'</div></div>'}).join(''):'<div class="empty">Sin movimientos.</div>');
+  }else if(fichaTab==='inventario'){
+    body='<h4 style="margin:6px 0">Existencias por depósito</h4>';
+    body+=rs.length?'<table><thead><tr><th>Depósito</th><th>Stock</th><th>Comp.</th><th>Disp.</th><th>Mínimo</th><th></th></tr></thead><tbody>'+rs.map(function(r){
+      return '<tr><td>'+DEPS[r.dep]+'</td><td>'+r.stock+'</td><td>'+r.comp+'</td><td>'+(r.stock-r.comp)+'</td><td><input type="number" min="0" class="fmin" data-dep="'+r.dep+'" value="'+r.min+'"></td><td><button class="btn sec sm" data-act="ajustar" data-pid="'+pid+'" data-dep="'+r.dep+'">Ajustar</button></td></tr>';
+    }).join('')+'</tbody></table><p class="hint">Política de reposición: cambiá el mínimo y se guarda al salir del campo. Si el disponible baja de ese número, el depósito pasa a “Bajo mínimo”.</p>':'<div class="empty">Sin stock en ningún depósito.</div>';
+  }else{
+    var sib=p.g?S.P.filter(function(x){return x.g===p.g}):[];
+    body='<table><tbody><tr><th>Unidad</th><td>'+esc(p.u)+'</td></tr><tr><th>Categoría</th><td>'+esc(p.cat)+'</td></tr><tr><th>Código interno</th><td>'+esc(p.c)+'</td></tr><tr><th>Código de barras</th><td>'+esc(p.b)+'</td></tr><tr><th>Controla stock</th><td>Sí</td></tr></tbody></table>'
+     +'<h4 style="margin:12px 0 4px">Presentaciones '+ideaChip(12)+'</h4>'+(p.pres?'<table><thead><tr><th>Nombre</th><th>Equivale a</th></tr></thead><tbody>'+p.pres.map(function(x){return '<tr><td>'+esc(x.n)+'</td><td>'+esc(x.eq)+'</td></tr>'}).join('')+'</tbody></table><p class="hint">Si cargás 2 “'+esc(p.pres[0].n)+'”, el stock se descuenta en '+esc(p.u)+'.</p>':'<p class="hint">Sin presentaciones configuradas.</p>')
+     +'<h4 style="margin:12px 0 4px">Variantes '+ideaChip(11)+'</h4>'+(sib.length?'<table><thead><tr><th>Código</th><th>Atributo</th><th>Stock total</th></tr></thead><tbody>'+sib.map(function(x){var t=S.R.filter(function(r){return r.pid===x.id}).reduce(function(a,r){return a+r.stock},0);return '<tr><td>'+esc(x.c)+'</td><td>'+esc(x.attr)+'</td><td>'+t+'</td></tr>'}).join('')+'</tbody></table>':'<p class="hint">Sin variantes (probá con “Chaleco reflectivo”).</p>');
+  }
+  openModal('<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h3>'+esc(p.n)+'</h3><small>'+esc(p.c)+' · por '+esc(p.u)+' '+ideaChip(9)+'</small></div><button class="btn ghost sm" data-close="1">Cerrar</button></div>'
+   +'<div class="mtabs">'+[['resumen','Resumen'],['inventario','Inventario'],['config','Configuración']].map(function(x){return '<button class="chip'+(fichaTab===x[0]?' on':'')+'" data-ft="'+x[0]+'" data-pid="'+pid+'">'+x[1]+'</button>'}).join('')+'</div>'+body);
+}
+function modalBuscar(){
+  openModal('<input id="gq" type="search" placeholder="Buscar producto, código o código de barras…" autofocus><div id="gres" style="margin-top:8px"></div><div class="foot"><button class="btn ghost" data-close="1">Cerrar</button></div>');
+  function go(){
+    var q=$('#gq').value.trim().toLowerCase(),res=q?S.P.filter(function(p){return (p.n+' '+p.c+' '+p.b).toLowerCase().indexOf(q)>=0}).slice(0,8):[];
+    $('#gres').innerHTML=q?(res.length?res.map(function(p){var t=S.R.filter(function(r){return r.pid===p.id}).reduce(function(a,r){return a+r.stock},0);return '<div class="found" data-ficha="'+p.id+'"><b>'+esc(p.n)+'</b><br><small>'+esc(p.c)+' · '+esc(p.b)+' · stock total '+t+'</small></div>'}).join(''):'<div class="empty">Sin resultados.</div>'):'<p class="hint">Escribí para buscar.</p>';
+  }
+  $('#gq').addEventListener('input',go);go();setTimeout(function(){var i=$('#gq');if(i)i.focus()},30);
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target;
+  var closeEl=t.closest('[data-close]');
+  if(closeEl&&(closeEl.classList.contains('btn')||t===closeEl)){closeModal();return}
+  var el;
+  if((el=t.closest('[data-tab]')))return setTab(el.dataset.tab);
+  if((el=t.closest('[data-gotab]'))){var g=el.dataset.gotab;return setTab(g)}
+  if((el=t.closest('[data-idea]')))return goIdea(Number(el.dataset.idea));
+  if((el=t.closest('[data-ev]'))){var id=Number(el.dataset.ev),v=el.dataset.v;EV[id]=(EV[id]===v)?'':v;store(LSE,EV);render();return}
+  if((el=t.closest('[data-kpi]'))){
+    var k=el.dataset.kpi;F={q:'',dep:'',estado:k==='alerta'?'alerta':'',reserva:k==='reserva',transito:k==='transito'};
+    activeView=k==='alerta'?'Bajo mínimo':k==='reserva'?'Con reservas':k==='transito'?'En tránsito':'Todos';render();return}
+  if((el=t.closest('[data-view]'))){
+    var nm=el.dataset.view,all=BUILTIN.concat(VIEWS),v2=all.filter(function(x){return x.name===nm})[0];
+    if(v2){F=JSON.parse(JSON.stringify(v2.f));activeView=nm;render()}return}
+  if((el=t.closest('[data-ft]')))return modalFicha(Number(el.dataset.pid),el.dataset.ft);
+  if((el=t.closest('[data-ficha]')))return modalFicha(Number(el.dataset.ficha),'resumen');
+  if((el=t.closest('[data-ev]')))return;
+  if((el=t.closest('[data-act]'))){
+    var a=el.dataset.act;
+    if(a==='ajustar')return modalAjustar(el.dataset.pid?Number(el.dataset.pid):null,el.dataset.dep!=null&&el.dataset.dep!==''?Number(el.dataset.dep):null);
+    if(a==='ficha')return modalFicha(Number(el.dataset.pid),'resumen');
+    if(a==='nuevaTransf')return modalTransf();
+    if(a==='enviar')return enviar(el.dataset.id);
+    if(a==='recibir')return recibir(el.dataset.id);
+    if(a==='cancelarT'){S.T=S.T.filter(function(x){return x.id!==el.dataset.id});save();render();return toast('Transferencia cancelada')}
+    if(a==='exportExist'){var rows=filtered().map(function(r){var p=prod(r.pid);return [p.n,p.c,DEPS[r.dep],r.stock,r.comp,r.stock-r.comp,r.trans,r.min,ELAB[estado(r)]]});return csv('existencias-demo.csv',['Producto','Código','Depósito','Stock','Comprometido','Disponible','En tránsito','Mínimo','Estado'],rows)}
+    if(a==='exportMov'){var mr=movFiltered().map(function(m){return [fdate(m.ts),prod(m.pid).n,DEPS[m.dep],m.tipo,m.qty,m.motivo,m.origen,m.user]});return csv('movimientos-demo.csv',['Fecha','Producto','Depósito','Tipo','Cantidad','Motivo','Origen','Usuario'],mr)}
+    if(a==='saveView'){var n=prompt('Nombre para esta vista (se guardan los filtros actuales):');if(n&&n.trim()){n=n.trim();VIEWS=VIEWS.filter(function(v){return v.name!==n});VIEWS.push({name:n,f:JSON.parse(JSON.stringify(F))});store(LSV,VIEWS);activeView=n;render();toast('Vista “'+n+'” guardada')}return}
+    if(a==='delViews'){VIEWS=[];store(LSV,VIEWS);activeView='Todos';render();return toast('Vistas propias borradas')}
+    if(a==='copiarPedido'){
+      var it=repoItems(),lines=[];
+      document.querySelectorAll('.rchk').forEach(function(c){if(c.checked){var i=Number(c.dataset.i),q=document.querySelector('.rqty[data-i="'+i+'"]').value;lines.push('- '+it[i].p.n+' ('+DEPS[it[i].r.dep]+'): '+q+' '+it[i].p.u)}});
+      if(!lines.length)return toast('No hay ítems tildados');
+      return copy('Pedido de reposición:\n'+lines.join('\n'),'Lista copiada: pegala en un mensaje')}
+    if(a==='copiarEval')return copy(resumenEval(),'Resumen copiado: pegámelo en el chat');
+  }
+});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.id==='fq'){F.q=t.value;activeView='';var p=t.selectionStart;render();var n=$('#fq');if(n){n.focus();n.setSelectionRange(p,p)}}
+  if(t.id==='mq'){MF.q=t.value;var p2=t.selectionStart;render();var n2=$('#mq');if(n2){n2.focus();n2.setSelectionRange(p2,p2)}}
+});
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.id==='fdep'){F.dep=t.value;activeView='';render()}
+  if(t.id==='fest'){F.estado=t.value;activeView='';render()}
+  if(t.id==='mtipo'){MF.tipo=t.value;render()}
+  if(t.classList&&t.classList.contains('fmin')){
+    var pidm=null;var ft=document.querySelector('[data-ft][data-pid]');if(ft)pidm=Number(ft.dataset.pid);
+    var r=row(pidm,Number(t.dataset.dep));if(r){r.min=Math.max(0,Number(t.value)||0);save();renderTabs();toast('Mínimo actualizado')}
+  }
+});
+document.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();modalBuscar()}
+  if(e.key==='Escape')closeModal();
+});
+$('#btnSearch').addEventListener('click',modalBuscar);
+$('#btnReset').addEventListener('click',function(){
+  if(!confirm('¿Restablecer los datos de la demo? Se pierden los movimientos que hiciste (tu evaluación se mantiene).'))return;
+  S=seed();save();F={q:'',dep:'',estado:'',reserva:false,transito:false};activeView='Todos';render();toast('Demo restablecida');
+});
+render();
+})();
+</script>
+</body>
+</html>
