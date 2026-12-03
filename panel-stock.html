@@ -1739,7 +1739,12 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         #stockTable { display: block; width: 100%; min-width: 0; table-layout: auto; }
         #stockTable colgroup { display: none; }
         #stockTable tbody { display: flex; flex-direction: column; gap: 10px; padding: 10px; }
-        #stockBody > tr[data-row-id] { contain-intrinsic-size: auto 190px; }
+        /* Altura estimada = altura real de la tarjeta (216px): evita saltos de scroll */
+        #stockBody > tr[data-row-id] { contain-intrinsic-size: auto 216px; contain: layout paint style; }
+        /* Fluidez: sin brillos, sombras ni animaciones dentro de la lista */
+        #stockTable tbody tr, #stockTable tbody tr * { box-shadow: none !important; transition: none !important; }
+        body::before { transform: translateZ(0); will-change: transform; }
+        html { scroll-behavior: auto; -webkit-tap-highlight-color: transparent; }
 
         #stockTable tbody tr {
             display: grid;
@@ -7493,8 +7498,12 @@ function compararMateriales(a,b) {
         document.getElementById('demoBanner').style.display = isDemo ? 'flex' : 'none';
         cargarTodo(false);
         let consultaAutomaticaEnCurso = false;
+        // No refrescar los datos mientras el usuario está scrolleando: reintenta apenas se frena.
+        let ultimoScrollMs = 0;
+        window.addEventListener('scroll', () => { ultimoScrollMs = Date.now(); }, { passive: true, capture: true });
         function actualizarSiActivo() {
             if (document.hidden || state.modalOpen || state.guardandoFicha || consultaAutomaticaEnCurso) return;
+            if (Date.now() - ultimoScrollMs < 2500) { setTimeout(actualizarSiActivo, 2600); return; }
             consultaAutomaticaEnCurso = true;
             cargarTodo(true).finally(() => { consultaAutomaticaEnCurso = false; });
         }
