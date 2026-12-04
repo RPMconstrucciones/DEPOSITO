@@ -34,36 +34,39 @@ En el editor de Apps Script de la planilla: **+** → **Secuencia de comandos** 
 **B1. En `doGet`**, justo debajo de la línea `herr-datos`:
 ```js
   if (params.action === 'herr-datos') return herr_doGet(params);
-  if (params.action === 'herr-base' || params.action === 'herr-relev') return base_doGet(params);      // ← agregar esta línea
+  if (/^herr-(base|relev|circuito)$/.test(params.action || '')) return base_doGet(params);      // ← agregar esta línea
 ```
 
 **B2. En `doPostConLock_`**, en las dos líneas de `herr-foto-guardar` (son las que piden usuario con permiso de escritura):
 ```js
-    if (data.accion === 'herr-foto-guardar' || data.accion === 'herr-confirmar-fecha' || /^(base|relev)-subir$/.test(data.accion || '') || /^rpm-(registro|tenencias|excel)-/.test(data.accion || '')) {
+    if (data.accion === 'herr-foto-guardar' || data.accion === 'herr-confirmar-fecha' || /^(base-subir|relev-subir|circ-guardar)$/.test(data.accion || '') || /^rpm-(registro|tenencias|excel)-/.test(data.accion || '')) {
       const authFoto = autenticar_(data.token);
       if (!authFoto.ok || authFoto.rol === 'lectura') return jsonResp({ok:false,error:'Ingresá con un usuario con permiso de escritura para guardar fotos o registros.'});
-      if (/^rpm-(tenencias|excel)-/.test(data.accion || '') || /^(base|relev)-subir$/.test(data.accion || '')) data.tenencia_autor=authFoto.email;
+      if (/^rpm-(tenencias|excel)-/.test(data.accion || '') || /^(base-subir|relev-subir|circ-guardar)$/.test(data.accion || '')) data.tenencia_autor=authFoto.email;
     }
 ```
-(solo se agregó `|| /^(base|relev)-subir$/.test(data.accion || '')` en esas dos condiciones: cubre la carga de la base de datos **y** la del relevamiento.)
+(solo se agregó `|| /^(base-subir|relev-subir|circ-guardar)$/.test(data.accion || '')` en esas dos condiciones: cubre la carga de la base de datos, la del relevamiento **y** el guardado de movimientos del circuito.)
 
 **B3. En la cadena de `else if` de `doPostConLock_`**, justo después de la rama `herr-importar-responsables` y **antes** de `rpm-registro-revisar`:
 ```js
     } else if (data.accion === 'herr-importar-responsables') {
       respuesta = rpm_excelPeriodoEjecutar(data, ss, herr_importarResponsables);
-    } else if (data.accion === 'base-subir' || data.accion === 'relev-subir') {   // ← agregar estas dos líneas
+    } else if (data.accion === 'base-subir' || data.accion === 'relev-subir' || data.accion === 'circ-guardar') {   // ← agregar estas dos líneas
       respuesta = base_despachar_(data, ss);
     } else if (data.accion === 'rpm-registro-revisar' || data.accion === 'rpm-registro-guardar') {
 ```
-> Importante: si `base-subir` / `relev-subir` no quedan **antes** del `else` final, el script los trataría como un movimiento de stock (`procesarDeposito`). Por eso el panel, antes de enviar nada, pregunta con `?action=herr-base` (y `?action=herr-relev` para el relevamiento) si el script ya tiene la carga instalada, y si no la tiene **no manda el archivo**.
+> Si ya habías hecho estos 3 cambios con una versión anterior de estas instrucciones, solo tenés que **reemplazar esas tres líneas** por las de acá (agregan `herr-circuito` y `circ-guardar`).
+
+> Importante: si `base-subir` / `relev-subir` / `circ-guardar` no quedan **antes** del `else` final, el script los trataría como un movimiento de stock (`procesarDeposito`). Por eso el panel, antes de enviar nada, pregunta con `?action=herr-base` (`?action=herr-relev` para el relevamiento y `?action=herr-circuito` para los movimientos) si el script ya tiene la carga instalada, y si no la tiene **no manda el archivo**.
 
 ### Paso C · Publicar la nueva versión
 Implementar → **Administrar implementaciones** → lápiz ✏️ → Versión: **Nueva versión** → Implementar. La URL no cambia. Si Google pide permisos, aceptalos.
 
 ### Paso D · Comprobar
-Abrí en el navegador estas dos direcciones. Las dos tienen que mostrar un JSON con `"ok":true,"soporta":true`:
+Abrí en el navegador estas tres direcciones. Las tres tienen que mostrar un JSON con `"ok":true,"soporta":true`:
 - `TU_URL_DEL_SCRIPT?action=herr-base`
 - `TU_URL_DEL_SCRIPT?action=herr-relev`
+- `TU_URL_DEL_SCRIPT?action=herr-circuito`
 
 ## 3. Usarlo cada día
 Panel de prueba → **Herramientas → Base de datos (Excel)** → elegir el archivo → **Revisar archivo** → mirar el resumen (filas, nuevas, que ya no están, avisos) → **Subir y reemplazar la base**.
@@ -97,6 +100,24 @@ Detalles que cuida la carga:
 
 > Ojo: si alguna fórmula de otra hoja apunta a `Listado de Equipos y herramient`, al renombrar la hoja vieja Google Sheets puede hacer que esa fórmula siga a la hoja "(anterior)". El script no tiene ninguna, pero las fórmulas que haya escritas directamente en la planilla no las puedo ver: revisalo en la copia antes de la primera carga real. Lo mismo vale para `BASE DE DATOS`.
 
+## 3 ter. Movimientos del circuito (libro en la planilla)
+
+Lo que se registra en el circuito de herramientas (entregas, **traslados de una persona a otra**, devoluciones, consumos, relevamientos, obras terminadas, seguimientos, anulaciones) ya **no depende del navegador**: queda guardado en la planilla.
+
+- **Hoja `Movimientos Circuito Herramientas`** (se crea sola la primera vez que se guarda un movimiento). Es un **libro**: solo **agrega** filas, nunca modifica ni borra. Cada fila trae fecha, tipo, persona, persona destino, obra, remito, motivo, observaciones, usuario y los ítems, para poder leerla en la planilla. La última columna (`JSON`) es la que usa el panel para reconstruir todo: **no se edita**. Una corrección es un movimiento nuevo (`ANULA`), como ya hacía el circuito.
+- **Hoja `Circuito Herramientas Datos`**: los ajustes del circuito (cada cuántos días se releva, unidades que se codificaron nuevas, siglas). Guarda la última versión.
+- Es una hoja **nueva**: no toca `Movimientos Herramientas Nuevos` ni ninguna hoja que ya use el circuito que funciona. Las dos hojas nuevas tienen aviso de "no editar" (protección solo con advertencia).
+- Cómo funciona en el panel:
+  - Al registrar un movimiento se manda a la planilla en unos segundos. Arriba, junto a "Datos: …", se ve **"Movimientos guardados en la planilla ✓ (cantidad)"**.
+  - El navegador guarda solo una **copia**. Si se borra (o se entra desde otra computadora), al abrir el panel los movimientos se **recuperan desde la planilla**.
+  - Si la planilla no responde, el movimiento queda en el navegador marcado **"sin guardar"**, con un botón **Reintentar**, y el panel vuelve a intentar solo cada 30 segundos.
+  - Si el script todavía no tiene la instalación, el panel avisa **"solo en este navegador · falta instalar el guardado"** y no envía nada.
+  - Cada movimiento lleva un número propio que no se repite entre navegadores. Los movimientos viejos (`EV-0001`…) que ya tuvieras en un navegador se renumeran una sola vez (con un sufijo) y se suben solos a la planilla.
+  - Los movimientos que cargan otras personas se ven al recargar o a los 90 segundos.
+- Hace falta un usuario con **permiso de escritura** (igual que para subir la base de datos).
+- El botón **Limpiar copia del navegador** borra solo la copia local: lo guardado en la planilla no se borra y vuelve a aparecer. Si había movimientos "sin guardar", avisa antes de limpiar.
+- Todo el texto se guarda en **mayúsculas**, como el resto del sistema (lo hace el script al recibir el pedido).
+
 ## 4. Sacar las hojas viejas (con copia de seguridad)
 
 En el editor de Apps Script, ejecutá en este orden:
@@ -105,7 +126,7 @@ En el editor de Apps Script, ejecutá en este orden:
 
 Hojas que saca: `Unidades Herramientas Prueba`, `Respaldo resp 20261202 115709-0`, `Movimientos Herramientas` (el nombre viejo), `Revisión Import Herramientas`.
 
-Nunca toca (están protegidas en el código): `Stock`, `Movimientos`, `Firmas Salidas`, `Unidades Herramientas`, `Movimientos Herramientas Nuevos`, `Tenencias sin conteo`, `Stock Herramientas`, `REF Herramientas`, `Catalogo Siglas Herramientas`, `Catalogo Personal Herramientas`, `Registro Equipo y Herramientas`, `Listado de Equipos y herramient` y las dos hojas `BASE DE DATOS`.
+Nunca toca (están protegidas en el código): `Stock`, `Movimientos`, `Firmas Salidas`, `Unidades Herramientas`, `Movimientos Herramientas Nuevos`, `Tenencias sin conteo`, `Stock Herramientas`, `REF Herramientas`, `Catalogo Siglas Herramientas`, `Catalogo Personal Herramientas`, `Registro Equipo y Herramientas`, `Listado de Equipos y herramient`, las dos hojas `BASE DE DATOS` y las dos hojas nuevas del circuito (`Movimientos Circuito Herramientas` y `Circuito Herramientas Datos`).
 
 > Antes de borrar, tené en cuenta que en `Movimientos Herramientas` (la vieja) había 44 filas con códigos que no están en `…Nuevos`. La copia que hace la función las conserva.
 
@@ -119,6 +140,7 @@ Nunca toca (están protegidas en el código): `Stock`, `Movimientos`, `Firmas Sa
 Probé:
 - La lógica del script con un simulacro de Google Sheets y tu Excel real: validación, reemplazo con hoja temporal, hoja anterior oculta, comparación (nuevas / que ya no están), protección contra archivos recortados, fechas inexistentes, encabezados incorrectos, archivo vacío.
 - El panel: lectura de tu `.xlsx` (2.152 filas en 0,3 s), revisión, subida, recarga, cambio de origen, todas las pantallas sin fechas en formato `aaaa-mm-dd`.
+- Movimientos del circuito: la lógica del script con un simulacro de Google Sheets (se crea la hoja, solo agrega filas, ignora los repetidos por número, rechaza los inválidos, lotes de hasta 200, 1.400 movimientos seguidos, ajustes). En el panel: registrar un traslado, **borrar la memoria del navegador y recargar** (el movimiento vuelve desde la planilla y la herramienta sigue con la persona nueva), falla de conexión con reintento, script sin instalar (no envía nada) y renumeración de movimientos viejos. Siempre con un simulacro, no contra tu planilla real.
 - Relevamiento: la lógica del script con un simulacro de Google Sheets (hoja vieja → reemplazo → hoja "(anterior)" oculta, fechas reales, `001` como texto, lectura compatible con `reglab` desde la fila 5 / columnas B–Q) y el panel con tu `Listado de equipos y herramientas (6-10-26).xlsx` (1.234 ítems con código, 9 personas a cargo): el relevamiento del 06/10/2026 les deja el próximo para el 04/01/2027 y la comparación contra el circuito muestra las diferencias. Con un script viejo el panel no envía nada.
 
 **No probé** contra tu planilla real de Google ni con el login real: no tengo acceso. Por eso los pasos de instalación terminan con una comprobación (`?action=herr-base`) y la primera carga conviene hacerla con la copia de la planilla.

@@ -44,7 +44,8 @@ const BASE_HOJAS_PROTEGIDAS = [
   'REF Herramientas', 'Catalogo Siglas Herramientas', 'Catalogo Personal Herramientas',
   'Registro Equipo y Herramientas', 'Listado de Equipos y herramient',
   BASE_HOJA, BASE_HOJA_ANTERIOR,
-  'Listado de Equipos y herramient (anterior)'
+  'Listado de Equipos y herramient (anterior)',
+  'Movimientos Circuito Herramientas', 'Circuito Herramientas Datos'
 ];
 
 /* ---------------------------- utilidades ---------------------------- */
@@ -112,6 +113,7 @@ function base_meta_() {
    ===================================================================== */
 function base_doGet(params) {
   if (params && params.action === 'herr-relev') return relev_doGet(params);
+  if (params && params.action === 'herr-circuito') return circ_doGet(params);
   try {
     const ss = base_abrirSS_();
     const b = base_leerHoja_(ss);
@@ -125,6 +127,7 @@ function base_doGet(params) {
 /* Un solo punto de entrada para las dos cargas (base de datos y relevamiento). */
 function base_despachar_(data, ss) {
   if (data && data.accion === 'relev-subir') return relev_subir(data, ss);
+  if (data && data.accion === 'circ-guardar') return circ_guardar(data, ss);
   return base_subir(data, ss);
 }
 
@@ -498,4 +501,172 @@ function relev_escribir_(ss, filas) {
   }
   tmp.setName(REL_HOJA);
   SpreadsheetApp.flush();
+}
+
+/* =====================================================================
+   CIRCUITO · MOVIMIENTOS  ·  hoja "Movimientos Circuito Herramientas"
+   ---------------------------------------------------------------------
+   Para que lo que se registra en el circuito de herramientas (entregas, traslados de una
+   persona a otra, devoluciones, consumos, relevamientos, obras terminadas, seguimientos…)
+   NO dependa del navegador: cada movimiento queda guardado en la planilla.
+   - Es una hoja NUEVA. No toca "Movimientos Herramientas Nuevos" ni ninguna hoja existente.
+   - Solo AGREGA filas (libro de movimientos). Nunca modifica ni borra filas.
+     Una corrección es un movimiento nuevo (ANULA), como ya hace el circuito.
+   - Cada fila tiene columnas para leer (fecha, tipo, persona, obra, remito, ítems…) y la
+     columna JSON, que es la que usa el panel para reconstruir todo. No editar el JSON.
+   - Los ajustes del circuito (días del relevamiento, unidades nuevas, siglas) quedan en
+     "Circuito Herramientas Datos".
+   GET  action=herr-circuito   → devuelve movimientos y ajustes
+   POST accion='circ-guardar'  → agrega movimientos nuevos (los repetidos, por ID, se ignoran)
+   ===================================================================== */
+const CIRC_HOJA = 'Movimientos Circuito Herramientas';
+const CIRC_HOJA_DATOS = 'Circuito Herramientas Datos';
+const CIRC_CAB = ['ID', 'REGISTRADO', 'FECHA', 'TIPO', 'PERSONA', 'PERSONA DESTINO', 'OBRA', 'REMITO', 'MOTIVO',
+  'OBSERVACIONES', 'USUARIO', 'ÍTEMS', 'REF. MOVIMIENTO', 'JSON (no editar)'];
+const CIRC_CAB_DATOS = ['CLAVE', 'VALOR (JSON)', 'ACTUALIZADO', 'USUARIO'];
+const CIRC_CLAVES_DATOS = ['cfg', 'newUnits', 'extraSiglas'];
+const CIRC_MAX_LOTE = 200;
+const CIRC_MAX_JSON = 45000;          // una celda de Sheets admite 50.000 caracteres
+
+function circ_hoja_(ss, crear) {
+  let h = ss.getSheetByName(CIRC_HOJA);
+  if (h || !crear) return h;
+  h = ss.insertSheet(CIRC_HOJA);
+  try {
+    h.getRange(1, 1, 1, CIRC_CAB.length).setValues([CIRC_CAB]).setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
+    h.setFrozenRows(1);
+    h.getRange(2, 1, h.getMaxRows() - 1, 1).setNumberFormat('@');
+    h.getRange(2, 2, h.getMaxRows() - 1, 1).setNumberFormat('dd/MM/yyyy HH:mm');
+    h.getRange(2, 3, h.getMaxRows() - 1, 1).setNumberFormat(BASE_FMT_FECHA).setHorizontalAlignment('left');
+    [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].forEach(function (c) { h.getRange(2, c, h.getMaxRows() - 1, 1).setNumberFormat('@'); });
+    [260, 150, 100, 130, 180, 180, 160, 120, 220, 260, 190, 380, 220, 120].forEach(function (w, i) { h.setColumnWidth(i + 1, w); });
+    h.setTabColor('#2563eb');
+  } catch (e) { /* el formato es cosmético */ }
+  try { h.protect().setWarningOnly(true).setDescription('Libro de movimientos del circuito: solo lo escribe el panel.'); } catch (e) { }
+  return h;
+}
+function circ_hojaDatos_(ss, crear) {
+  let h = ss.getSheetByName(CIRC_HOJA_DATOS);
+  if (h || !crear) return h;
+  h = ss.insertSheet(CIRC_HOJA_DATOS);
+  try {
+    h.getRange(1, 1, 1, CIRC_CAB_DATOS.length).setValues([CIRC_CAB_DATOS]).setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
+    h.setFrozenRows(1);
+    h.getRange(2, 1, h.getMaxRows() - 1, 2).setNumberFormat('@');
+    h.setTabColor('#2563eb');
+  } catch (e) { }
+  try { h.protect().setWarningOnly(true).setDescription('Ajustes del circuito: solo los escribe el panel.'); } catch (e) { }
+  return h;
+}
+function circ_datos_(ss) {
+  const h = circ_hojaDatos_(ss, false), out = {};
+  if (!h || h.getLastRow() < 2) return out;
+  h.getRange(2, 1, h.getLastRow() - 1, 2).getValues().forEach(function (r) {
+    const k = String(r[0] || '').trim();
+    if (CIRC_CLAVES_DATOS.indexOf(k) < 0) return;
+    try { out[k] = JSON.parse(String(r[1] || 'null')); } catch (e) { }
+  });
+  return out;
+}
+
+function circ_doGet(params) {
+  try {
+    const ss = base_abrirSS_(), h = circ_hoja_(ss, false), eventos = [];
+    if (h && h.getLastRow() >= 2) {
+      const vals = h.getRange(2, 1, h.getLastRow() - 1, CIRC_CAB.length).getValues();
+      const vistos = {};
+      vals.forEach(function (r) {
+        const id = String(r[0] || '').trim();
+        if (!id || vistos[id]) return;
+        try {
+          const e = JSON.parse(String(r[CIRC_CAB.length - 1] || ''));
+          if (e && typeof e === 'object' && !Array.isArray(e)) { e.id = id; vistos[id] = 1; eventos.push(e); }
+        } catch (err) { /* fila con el JSON dañado: se ignora, el resto sigue */ }
+      });
+    }
+    // "soporta" le avisa al panel que este script ya tiene instalado el guardado de movimientos
+    return base_resp_({ ok: true, soporta: true, total: eventos.length, eventos: eventos, datos: circ_datos_(ss) });
+  } catch (e) {
+    return base_resp_({ ok: false, error: e.message });
+  }
+}
+
+function circ_resumenItems_(items) {
+  return (Array.isArray(items) ? items : []).map(function (i) {
+    return (String(i.codigo || i.desc || i.key || '?')) + (i.cant && i.cant !== 1 ? ' x' + i.cant : '') + (i.res && i.res !== 'OK' ? ' [' + i.res + ']' : '');
+  }).join('; ').slice(0, 2000);
+}
+function circ_txt_(v, max) { return String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, max || 500); }
+
+/* Valida un movimiento. Devuelve '' si está bien, o el motivo del rechazo. */
+function circ_validar_(e) {
+  if (!e || typeof e !== 'object' || Array.isArray(e)) return 'no es un movimiento';
+  const id = String(e.id || '').trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9_\-#.:]{2,79}$/.test(id)) return 'ID inválido';
+  if (!/^[A-Z_]{2,30}$/.test(String(e.tipo || '').toUpperCase())) return 'tipo inválido';
+  if (e.fecha && !(base_esISO_(e.fecha) && base_fechaValida_(e.fecha))) return 'fecha inválida';
+  if (e.items !== undefined && !Array.isArray(e.items)) return 'ítems inválidos';
+  if ((e.items || []).length > 300) return 'demasiados ítems';
+  return '';
+}
+
+function circ_guardar(data, ss) {
+  try {
+    ss = ss || base_abrirSS_();
+    const tz = ss.getSpreadsheetTimeZone();
+    const lista = Array.isArray(data.eventos) ? data.eventos : [];
+    const datos = (data.datos && typeof data.datos === 'object') ? data.datos : null;
+    if (!lista.length && !datos) throw new Error('No hay nada para guardar.');
+    if (lista.length > CIRC_MAX_LOTE) throw new Error('Demasiados movimientos en un envío (máximo ' + CIRC_MAX_LOTE + ').');
+
+    const usuario = String(data.tenencia_autor || '');
+    const rechazados = [], duplicados = [], filas = [], ahora = new Date();
+    let hoja = null, existentes = {};
+    if (lista.length) {
+      hoja = circ_hoja_(ss, true);
+      if (hoja.getLastRow() >= 2) hoja.getRange(2, 1, hoja.getLastRow() - 1, 1).getValues().forEach(function (r) { existentes[String(r[0]).trim()] = 1; });
+    }
+    lista.forEach(function (e) {
+      const motivo = circ_validar_(e);
+      if (motivo) { rechazados.push({ id: String((e && e.id) || ''), motivo: motivo }); return; }
+      const id = String(e.id).trim();
+      if (existentes[id]) { duplicados.push(id); return; }
+      const json = JSON.stringify(e);
+      if (json.length > CIRC_MAX_JSON) { rechazados.push({ id: id, motivo: 'movimiento demasiado grande' }); return; }
+      existentes[id] = 1;
+      filas.push([
+        id, ahora, e.fecha ? base_aFecha_(e.fecha, tz) : '', circ_txt_(e.tipo, 40).toUpperCase(),
+        circ_txt_(e.persona, 120), circ_txt_(e.personaDest, 120), circ_txt_(e.obra, 120),
+        circ_txt_(e.remSN ? 'S/N' : e.remito, 60), circ_txt_(e.motivo, 200), circ_txt_(e.obs, 500),
+        circ_txt_(e.user || usuario, 120), circ_resumenItems_(e.items), circ_txt_(e.refEv, 80), json
+      ]);
+    });
+    if (filas.length) {
+      const nc = CIRC_CAB.length, ini = hoja.getLastRow() + 1;
+      if (hoja.getMaxRows() < ini + filas.length) hoja.insertRowsAfter(hoja.getMaxRows(), ini + filas.length - hoja.getMaxRows() + 200);
+      hoja.getRange(ini, 1, filas.length, nc).setValues(filas);   // solo se agrega al final
+      SpreadsheetApp.flush();
+    }
+
+    // ajustes (días de relevamiento, unidades nuevas, siglas): se guarda la última versión
+    let datosGuardados = [];
+    if (datos) {
+      const hd = circ_hojaDatos_(ss, true);
+      const filasD = hd.getLastRow() >= 2 ? hd.getRange(2, 1, hd.getLastRow() - 1, 1).getValues() : [];
+      Object.keys(datos).forEach(function (k) {
+        if (CIRC_CLAVES_DATOS.indexOf(k) < 0) return;
+        const json = JSON.stringify(datos[k]);
+        if (json.length > CIRC_MAX_JSON) return;
+        let fila = -1;
+        filasD.forEach(function (r, i) { if (String(r[0]).trim() === k) fila = i + 2; });
+        if (fila < 0) fila = hd.getLastRow() + 1;
+        hd.getRange(fila, 1, 1, 4).setValues([[k, json, ahora, usuario]]);
+        datosGuardados.push(k);
+      });
+      SpreadsheetApp.flush();
+    }
+    return base_resp_({ ok: true, agregados: filas.length, duplicados: duplicados, rechazados: rechazados, datos: datosGuardados });
+  } catch (e) {
+    return base_resp_({ ok: false, error: e.message });
+  }
 }

@@ -9002,14 +9002,14 @@ h4{margin:10px 0 4px}
 </style>
 </head>
 <body>
-<div class="banner">PRUEBA · lo que tiene cada persona se calcula desde la BASE DE DATOS subida o desde las hojas (solo lectura) · lo que registres en el circuito se guarda solo en este navegador · lo único que escribe en la planilla son las cargas “Subir y reemplazar” de las solapas Base de datos (hoja BASE DE DATOS) y Subir relevamiento (hoja Listado de Equipos y herramient)</div>
+<div class="banner">PRUEBA · lo que tiene cada persona se calcula desde la BASE DE DATOS subida o desde las hojas (solo lectura) · lo que registres en el circuito (entregas, traslados, devoluciones, consumos…) se guarda en la planilla, hoja “Movimientos Circuito Herramientas”, y el navegador solo guarda una copia · además escriben en la planilla las cargas “Subir y reemplazar” de Base de datos (hoja BASE DE DATOS) y Subir relevamiento (hoja Listado de Equipos y herramient)</div>
 <div class="top">
   <div><h1>Circuito de herramientas · consumibles · remitos</h1>
   <p>Todo movimiento lleva remito, persona y obra. Se puede ver por persona, por obra o por remito. Con código o sin código.</p><p id="origenTxt" style="margin-top:6px"></p></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
     <button class="btn" data-act="nuevo">+ Registrar movimiento</button>
     <button class="btn ghost sm" data-act="csv">Exportar historial (CSV)</button>
-    <button class="btn ghost sm" data-act="reset">Borrar lo cargado en la prueba</button>
+    <button class="btn ghost sm" data-act="reset" title="Borra solo la copia de este navegador. Lo guardado en la planilla no se borra.">Limpiar copia del navegador</button>
   </div>
 </div>
 <div class="tabs" id="tabs"></div>
@@ -9086,12 +9086,12 @@ function baseEventos(D){
 function load(){
   var D=bridge()||{cargado:false,units:[],hold:[],consumos:[]};
   var B=bridgeBase(),hayBase=!!(B&&B.filas&&B.filas.length);
-  var u=USER||(USER=loadUser()),seen={};
+  var u=USER||(USER=loadUser()),seen={};migrarIds(u);adoptarDatos(u);
   var origen=(u.origen==='hojas'||u.origen==='base')?u.origen:(hayBase?'base':'hojas');
   if(origen==='base'&&!hayBase)origen='hojas';
   var units=D.units.map(function(x){seen[x.codigo]=1;return{codigo:x.codigo,desc:x.desc,estado:x.estado}});
   u.newUnits.forEach(function(x){if(!seen[x.codigo])units.push(x)});
-  S={units:units,ev:(origen==='base'?ledgerEventos(B):baseEventos(D)).concat(relevEventos(bridgeRel())).concat(u.ev),seq:u.seq,cfg:u.cfg,extraSiglas:u.extraSiglas,consReal:origen==='base'?[]:D.consumos,cargado:origen==='base'?true:D.cargado,origen:origen,hayBase:hayBase};
+  S={units:units,ev:(origen==='base'?ledgerEventos(B):baseEventos(D)).concat(relevEventos(bridgeRel())).concat(evPropios(u)),seq:u.seq,cfg:u.cfg,extraSiglas:u.extraSiglas,consReal:origen==='base'?[]:D.consumos,cargado:origen==='base'?true:D.cargado,origen:origen,hayBase:hayBase};
   // siglas reales (a partir de los códigos que ya existen)
   units.forEach(function(x){var s=siglaDe(x.codigo);if(s&&!SIGLAS[s]&&!S.extraSiglas[s])S.extraSiglas[s]=s});
 }
@@ -9099,9 +9099,10 @@ function save(){
   USER.ev=S.ev.filter(function(e){return !e.base});USER.seq=S.seq;USER.cfg=S.cfg;
   USER.extraSiglas={};Object.keys(S.extraSiglas||{}).forEach(function(k){if(S.extraSiglas[k]!==k)USER.extraSiglas[k]=S.extraSiglas[k]});
   USER.newUnits=S.units.filter(function(x){return x.alta});
+  syncLater();
   try{localStorage.setItem(KEY,JSON.stringify(USER))}catch(e){}
 }
-window.__cxRefresh=function(){load();render()};
+window.__cxRefresh=function(){load();render();syncLater()};
 
 /* ============================== BASE DE DATOS (Excel subido) ============================== */
 FILT.bq='';FILT.bm='';
@@ -9138,7 +9139,7 @@ function ledgerEventos(B){
     if(!cod&&!desc)return;
     var persona=nombreP(r[6]),obra=U(r[7]),fecha=esISO(r[0])?r[0]:'';
     var cant=Number(String(r[5]).replace(',','.'));if(!(cant>0))cant=1;
-    var tip=cod?'COD':(CONS_RX.test(desc)?'CONS':'SC');
+    var tip=cod?'COD':((CONS_RX.test(desc)&&!CN_NO_CONSUMIBLE.test(cnLimpio(desc)))?'CONS':'SC');
     var it={itemTipo:tip,key:cod||(tip==='CONS'?'CO:':'SC:')+desc,codigo:cod,desc:desc||cod,unidad:'UN',cant:tip==='COD'?1:cant};
     var rem=String(r[9]==null?'':r[9]).trim(),sn=!rem||/^S\/?N$/i.test(rem);
     var obsF=esISO(r[12])?r[12]:'',obsT=obsF?'':String(r[12]==null?'':r[12]).trim();
@@ -9267,6 +9268,7 @@ function setOrigenTxt(){
   var e=$('origenTxt');if(!e)return;
   var B=bridgeBase(),m=B&&B.meta;
   e.innerHTML=S.origen==='base'?'<span class="badge cod">Datos: BASE DE DATOS (Excel)'+(m&&m.subido?(m.local?' · cargada solo en este navegador el ':' · subida el ')+fmtFH(m.subido):'')+'</span>':'<span class="badge dim">Datos: hojas del panel</span>';
+  e.innerHTML+=syncBadge();
 }
 
 
@@ -9512,6 +9514,199 @@ function rlLocal(){
   rlLimpiar();RL.file=null;load();render();
   toast('Relevamiento cargado solo en este navegador (no se subió a la planilla)');
 }
+
+/* ============================== CONSUMIBLES: nombres normalizados (familia · tipo · medida) ============================== */
+/* Idea de stock: el consumible se identifica por FAMILIA + TIPO + MEDIDA, no por el texto que escribió cada persona.
+   "MECHA WIDIA Nº8", "MECHA WIDIA N°8" y "MECHA WIDIA 8 MM" son el mismo artículo. Los textos originales se conservan. */
+var CN_FAM=[
+  [/\bKIT\b/,'Kit','Kits'],
+  [/\bPINZA/,'Pinza','Pinzas'],
+  [/\bDISCO/,'Disco','Discos'],
+  [/\b(MECHA|BROCA)/,'Mecha','Mechas'],
+  [/\bELECTRODO/,'Electrodo','Electrodos'],
+  [/\bLIJA/,'Lija','Lijas'],
+  [/\bGUANTE/,'Guante','Guantes'],
+  [/\bCINTA/,'Cinta','Cintas'],
+  [/\bPRECINTO/,'Precinto','Precintos'],
+  [/\bTARUGO/,'Tarugo','Tarugos'],
+  [/\bCLAVO/,'Clavo','Clavos'],
+  [/\bTORNILLO/,'Tornillo','Tornillos'],
+  [/\bBULON/,'Bulón','Bulones'],
+  [/\bARANDELA/,'Arandela','Arandelas'],
+  [/\bFILTRO/,'Filtro','Filtros']
+];
+/* lo que NO es un consumible aunque nombre una pieza: pinzas, kits, estuches, cargadores… son herramientas */
+var CN_NO_CONSUMIBLE=/\b(PINZA|KIT|MALETIN|ESTUCHE|CARGADOR|BATERIA|SOPORTE|JUEGO)\b/;
+function cnLimpio(d){
+  return String(d==null?'':d).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase()
+    .replace(/[º°]/g,'').replace(/[·•|]/g,' ').replace(/\s+/g,' ').trim();
+}
+function cnTitulo(s){s=String(s||'').toLowerCase();return s.charAt(0).toUpperCase()+s.slice(1)}
+function cnNum(v){return String(v).replace(',','.').replace(/\.0+$/,'')}
+function consNorm(desc){
+  var s=cnLimpio(desc),fam=null,i;
+  for(i=0;i<CN_FAM.length;i++){if(CN_FAM[i][0].test(s)){fam=CN_FAM[i];break}}
+  if(!fam){var w=s.split(' ')[0]||'Otros';return{fam:'Otros consumibles',famOrden:99,tipo:'',med:'',medNum:0,nombre:cnTitulo(s)||'Sin descripción',clave:'OTROS|'+s}}
+  var orden=i,m,tipo='',med='',medNum=0;
+  if(fam[1]==='Mecha'){
+    if(/ESCALONADA/.test(s))tipo='escalonada HSS';
+    else if(/\bCOPA\b/.test(s))tipo='copa';
+    else if(/SDS|ENCASTRE|PERCUTOR/.test(s))tipo='SDS Plus (widia)';
+    else if(/ALTO IMPACTO/.test(s))tipo='alto impacto';
+    else if(/WIDIA/.test(s))tipo='widia (concreto)';
+    else if(/MADERA|MEDERA/.test(s))tipo='para madera';
+    else if(/ACERO|\bAC\b|\bAR\b|METAL/.test(s))tipo='acero rápido (metal)';
+    else tipo='sin especificar';
+  }else if(fam[1]==='Disco'){
+    if(/SENSITIVA/.test(s))tipo='para sensitiva';
+    else if(/DIAMANT/.test(s))tipo='diamantado';
+    else if(/CORTE/.test(s))tipo='de corte';
+    else if(/DESBASTE/.test(s))tipo='de desbaste';
+    else if(/LIJA|FLAP/.test(s))tipo='de lija';
+  }
+  // medida: rango en mm, mm, "Nº 8", "AR 12", fracción en pulgadas o número suelto al final
+  if((m=s.match(/(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?)\s*MM/))){med='Ø '+cnNum(m[1])+'-'+cnNum(m[2])+' mm';medNum=parseFloat(String(m[1]).replace(',','.'))}
+  else if((m=s.match(/(\d+(?:[.,]\d+)?)\s*MM\b/))){med='Ø '+cnNum(m[1])+' mm';medNum=parseFloat(String(m[1]).replace(',','.'))}
+  else if((m=s.match(/\bN\s*(\d+)\b/))){med=fam[1]==='Mecha'?'Ø '+m[1]+' mm':'Nº '+m[1];medNum=+m[1]}
+  else if((m=s.match(/\bAR\s*(\d+)\b/))){med='Ø '+m[1]+' mm';medNum=+m[1]}
+  else if((m=s.match(/(\d+)\s*\/\s*(\d+)\s*"?/))){med='Ø '+m[1]+'/'+m[2]+'"';medNum=(+m[1])/(+m[2])*25.4}
+  else if((m=s.match(/\b(\d{1,2})\s*$/))){med=fam[1]==='Mecha'?'Ø '+m[1]+' mm':'Nº '+m[1];medNum=+m[1]}
+  var nombre,clave;
+  if(fam[1]==='Kit'||fam[1]==='Pinza'||(fam[1]==='Mecha'&&false)){
+    nombre=cnTitulo(s);clave=fam[1]+'|'+s;tipo='';med='';medNum=0;
+  }else{
+    nombre=fam[1]+(tipo==='sin especificar'?' (sin tipo)':(tipo?' '+tipo:''))+(med?' '+med:'');
+    clave=fam[1]+'|'+tipo+'|'+med;
+  }
+  return{fam:fam[2],famOrden:orden,tipo:tipo,med:med,medNum:medNum,nombre:nombre,clave:clave}
+}
+function consNombre(desc){return consNorm(desc).nombre}
+
+/* ----- pantalla Consumibles ----- */
+FILT.cv='';FILT.cf='';FILT.cq='';
+function vConsumiblesNorm(A){
+  var ls=A.open.filter(function(l){return l.itemTipo==='CONS'});
+  var h='<div class="sec-head"><h2>Consumibles · en poder del personal</h2></div>'
+   +'<div class="infobox">Los consumibles se agrupan por <b>familia, tipo y medida</b> (por ejemplo <i>Mecha widia (concreto) Ø 8 mm</i>), aunque cada persona los haya escrito distinto. <b>No restan del Stock</b>: solo registran qué se llevó cada persona y qué pasó después (consumido en obra o devuelto, aunque sea parcial). Cuando el consumible se cargue al stock, estos registros se pueden vincular al artículo y descontar.</div>';
+  if(!ls.length)return h+'<div class="empty">No hay consumibles en poder.</div>';
+  var arts={},fams={},pers={},totalUn=0;
+  ls.forEach(function(l){
+    var n=consNorm(l.desc),a=arts[n.clave]=arts[n.clave]||{n:n,tot:0,per:{},orig:{},unidad:l.unidad,lineas:[]};
+    a.tot+=l.restante;a.per[l.persona]=(a.per[l.persona]||0)+l.restante;a.orig[l.desc]=1;a.lineas.push(l);
+    var f=fams[n.fam]=fams[n.fam]||{orden:n.famOrden,tot:0,arts:0};f.tot+=l.restante;
+    pers[l.persona]=1;totalUn+=l.restante;
+  });
+  Object.keys(arts).forEach(function(k){fams[arts[k].n.fam].arts++});
+  var q=U(FILT.cq),famNom=Object.keys(fams).sort(function(a,b){return fams[a].orden-fams[b].orden});
+  h+='<div class="pills" style="margin-bottom:6px"><span class="badge co">'+Object.keys(arts).length+' artículos</span><span class="badge dim">'+totalUn+' unidades</span><span class="badge dim">'+Object.keys(pers).length+' personas</span></div>'
+   +'<div class="chips"><button class="chip'+(!FILT.cf?' on':'')+'" data-act="cfam" data-v="">Todas las familias</button>'
+   +famNom.map(function(f){return '<button class="chip'+(FILT.cf===f?' on':'')+'" data-act="cfam" data-v="'+esc(f)+'">'+esc(f)+' ('+fams[f].tot+')</button>'}).join('')+'</div>'
+   +'<div class="chips"><button class="chip'+(FILT.cv!=='persona'?' on':'')+'" data-act="cvista" data-v="art">Por artículo</button><button class="chip'+(FILT.cv==='persona'?' on':'')+'" data-act="cvista" data-v="persona">Por persona</button></div>'
+   +'<div class="toolbar"><input type="search" id="fCons" placeholder="Buscar artículo o persona…" value="'+esc(FILT.cq)+'"></div>';
+  var keys=Object.keys(arts).filter(function(k){
+    var a=arts[k];if(FILT.cf&&a.n.fam!==FILT.cf)return false;
+    return !q||U(a.n.nombre+' '+Object.keys(a.per).join(' ')+' '+Object.keys(a.orig).join(' ')).indexOf(q)>=0;
+  }).sort(function(x,y){var a=arts[x].n,b=arts[y].n;return (a.famOrden-b.famOrden)||(a.tipo<b.tipo?-1:a.tipo>b.tipo?1:0)||(a.medNum-b.medNum)||(a.nombre<b.nombre?-1:1)});
+  if(!keys.length)return h+'<div class="empty">Sin resultados.</div>';
+  if(FILT.cv==='persona'){
+    var pp={};
+    keys.forEach(function(k){var a=arts[k];Object.keys(a.per).forEach(function(p){(pp[p]=pp[p]||[]).push({n:a.n,c:a.per[p],u:a.unidad})})});
+    Object.keys(pp).sort().forEach(function(p){
+      var tot=0;pp[p].forEach(function(x){tot+=x.c});
+      h+='<div class="card"><div class="h"><b>'+esc(p)+'</b><span class="badge co">'+pp[p].length+' artículos · '+tot+' un.</span></div><div class="tw"><table><tr><th>Artículo</th><th>Cant.</th></tr>'
+       +pp[p].map(function(x){return '<tr><td>'+esc(x.n.nombre)+'</td><td><b>'+x.c+'</b> '+esc(x.u)+'</td></tr>'}).join('')+'</table></div></div>';
+    });
+    return h;
+  }
+  var famAct='';
+  keys.forEach(function(k){
+    var a=arts[k];
+    if(a.n.fam!==famAct){
+      if(famAct)h+='</table></div></div>';
+      famAct=a.n.fam;
+      h+='<div class="card"><div class="h"><b>'+esc(famAct)+'</b><span class="badge co">'+fams[famAct].tot+' un.</span></div><div class="tw"><table><tr><th>Artículo</th><th>Total</th><th>En poder de</th></tr>';
+    }
+    var ps=Object.keys(a.per).sort(function(x,y){return a.per[y]-a.per[x]||(x<y?-1:1)});
+    h+='<tr><td><b>'+esc(a.n.nombre)+'</b>'+(Object.keys(a.orig).length>1||U(Object.keys(a.orig)[0])!==U(a.n.nombre)?'<details><summary><small>nombres originales ('+Object.keys(a.orig).length+')</small></summary><small>'+Object.keys(a.orig).map(esc).join('<br>')+'</small></details>':'')+'</td>'
+     +'<td><b>'+a.tot+'</b> '+esc(a.unidad)+'</td>'
+     +'<td><small>'+ps.slice(0,6).map(function(p){return esc(p)+' <b>'+a.per[p]+'</b>'}).join(' · ')+(ps.length>6?' · +'+(ps.length-6)+' más':'')+'</small></td></tr>';
+  });
+  h+='</table></div></div>';
+  return h;
+}
+
+/* ============================== MOVIMIENTOS DEL CIRCUITO · guardado en la planilla ============================== */
+/* Cada movimiento que se registra se manda a la hoja "Movimientos Circuito Herramientas" de la planilla.
+   El navegador queda como copia: si se borra, al volver a entrar los movimientos se recuperan desde la planilla. */
+var SY={busy:false,err:'',t:null};
+function bridgeCirc(){try{return parent.__cxCircDatos?parent.__cxCircDatos():null}catch(e){return null}}
+function circSoporta(){try{return parent.__cxCircSoporta?parent.__cxCircSoporta():null}catch(e){return null}}
+/* Los números de movimiento viejos (EV-0001) se repetían entre navegadores: se les agrega un sufijo propio una sola vez. */
+function migrarIds(u){
+  if(u.idMig)return;
+  if(u.ev&&u.ev.length){
+    var suf=Math.random().toString(36).slice(2,6).toUpperCase();
+    u.ev=JSON.parse(JSON.stringify(u.ev).replace(/EV-(\d{4})(?![\w-])/g,function(m,d){return 'EV-'+d+'-'+suf}));
+  }
+  u.idMig=1;try{localStorage.setItem(KEY,JSON.stringify(u))}catch(e){}
+}
+function datosActualJSON(u){return JSON.stringify({cfg:u.cfg,newUnits:u.newUnits,extraSiglas:u.extraSiglas})}
+/* ajustes (días de relevamiento, unidades nuevas, siglas): si no hay cambios propios sin guardar, se toman los de la planilla */
+function adoptarDatos(u){
+  var C=bridgeCirc(),d=C&&C.datos;
+  if(!d||!(d.cfg||d.newUnits||d.extraSiglas))return;
+  var actual=datosActualJSON(u),localVacio=!(u.newUnits&&u.newUnits.length)&&!Object.keys(u.extraSiglas||{}).length;
+  if(u.datosSync?u.datosSync===actual:localVacio){
+    if(d.cfg)u.cfg=Object.assign({},CFG0,d.cfg);
+    if(d.newUnits)u.newUnits=d.newUnits;
+    if(d.extraSiglas)u.extraSiglas=d.extraSiglas;
+    u.datosSync=datosActualJSON(u);
+  }
+}
+/* movimientos de la planilla + los de este navegador que todavía no llegaron a la planilla */
+function evPropios(u){
+  var C=bridgeCirc(),ids={},out=[];
+  if(C&&C.eventos)C.eventos.forEach(function(e){ids[e.id]=1;out.push(e)});
+  (u.ev||[]).forEach(function(e){if(!ids[e.id])out.push(e)});
+  return out;
+}
+function pendientes(){
+  var C=bridgeCirc(),ids={};
+  if(C&&C.eventos)C.eventos.forEach(function(e){ids[e.id]=1});
+  return ((USER&&USER.ev)||[]).filter(function(e){return !ids[e.id]&&!(USER.rech&&USER.rech[e.id])});
+}
+function syncLater(){clearTimeout(SY.t);SY.t=setTimeout(sync,500)}
+async function sync(){
+  if(SY.busy||!USER)return;
+  if(circSoporta()===false){setOrigenTxt();return}          // el script todavía no tiene instalado el guardado
+  var pend=pendientes(),dj=datosActualJSON(USER),datosPend=(USER.datosSync!==dj);
+  if(!pend.length&&!datosPend){setOrigenTxt();return}
+  SY.busy=true;SY.err='';setOrigenTxt();
+  try{
+    var vueltas=0;
+    while((pend.length||datosPend)&&vueltas++<30){
+      var lote=pend.slice(0,100);
+      var r=await parent.__cxCircGuardar(lote,datosPend?JSON.parse(dj):null);
+      if(!r||!r.ok)throw Error((r&&r.error)||'No se pudo guardar en la planilla.');
+      (r.rechazados||[]).forEach(function(x){USER.rech=USER.rech||{};USER.rech[x.id]=x.motivo});
+      if(datosPend){USER.datosSync=dj;datosPend=false}
+      var antes=pend.length;pend=pendientes();
+      if(pend.length>=antes&&antes)break;                     // seguridad: no insistir si no avanza
+    }
+    try{localStorage.setItem(KEY,JSON.stringify(USER))}catch(e){}
+  }catch(e){SY.err=/confirmar|ocupado/i.test(e.message)?'la planilla no respondió (se reintenta sola en 30 segundos)':e.message}
+  SY.busy=false;setOrigenTxt();
+  if(SY.err){clearTimeout(SY.t);SY.t=setTimeout(sync,30000)}  // reintenta solo cada 30 segundos
+}
+function syncBadge(){
+  var C=bridgeCirc(),sop=circSoporta(),n=USER?pendientes().length:0;
+  if(sop===false)return ' <span class="badge sc">Movimientos: solo en este navegador · falta instalar el guardado en la planilla</span>'+(n?' <span class="badge bad">'+n+' sin guardar</span>':'');
+  if(SY.busy)return ' <span class="badge dim">Guardando movimientos en la planilla…</span>';
+  if(SY.err)return ' <span class="badge bad">'+n+' movimiento(s) sin guardar en la planilla · '+esc(SY.err)+'</span> <button class="btn sm sec" data-act="syncre">Reintentar</button>';
+  if(n)return ' <span class="badge sc">'+n+' movimiento(s) por guardar…</span>';
+  if(sop===true)return ' <span class="badge ok">Movimientos guardados en la planilla ✓ ('+((C&&C.eventos&&C.eventos.length)||0)+')</span>';
+  return ' <span class="badge dim">Comprobando el guardado en la planilla…</span>';
+}
 /* ============================== MOTOR: calcula tenencias ============================== */
 function analizar(){
   var lines=[],byId={},warns=[],anul={},reg={},obras={},relev={},segs={},ne={};
@@ -9588,7 +9783,7 @@ function tablaLineas(ls,mostrar){
   mostrar=mostrar||{};
   var h='<div class="tw"><table><tr><th>Ítem</th><th>Cant.</th>'+(mostrar.persona?'<th>Persona</th>':'')+(mostrar.obra!==false?'<th>Obra / destino</th>':'')+'<th>Remito</th><th>Desde</th><th></th></tr>';
   ls.forEach(function(l){
-    h+='<tr><td>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||l.desc)+'</b>'+(l.codigo?'<br><small>'+esc(l.desc)+'</small>':'')+(l.origen?'<br><small>↳ '+esc(l.origen)+'</small>':'')+'</td>'
+    h+='<tr><td>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||(l.itemTipo==='CONS'?consNombre(l.desc):l.desc))+'</b>'+(l.codigo?'<br><small>'+esc(l.desc)+'</small>':(l.itemTipo==='CONS'&&consNombre(l.desc)!==l.desc?'<br><small>'+esc(l.desc)+'</small>':''))+(l.origen?'<br><small>↳ '+esc(l.origen)+'</small>':'')+'</td>'
      +'<td><b>'+l.restante+'</b> '+(l.itemTipo==='CONS'?esc(l.unidad):'')+(l.restante!==l.cant?'<br><small>de '+l.cant+'</small>':'')+'</td>'
      +(mostrar.persona?'<td>'+esc(l.persona)+'</td>':'')
      +(mostrar.obra!==false?'<td>'+(l.obra?esc(l.obra):'<small>— a cargo general —</small>')+'<br><small>'+esc(TIPOS[l.tipoMov].lbl)+'</small></td>':'')
@@ -9638,7 +9833,7 @@ function vResumen(A){
   });
   h+='</table></div></div>';
   if(A.warns.length)h+='<div class="err">Inconsistencias detectadas: '+esc(A.warns.slice(0,5).join(' | '))+(A.warns.length>5?' … y '+(A.warns.length-5)+' más':'')+'</div>';
-  h+=(S.cargado?'':'<div class="warnbox">Todavía no llegaron los datos de herramientas desde las hojas. Iniciá sesión en el panel y esperá unos segundos.</div>')+'<div class="infobox">Lo que cada persona tiene a cargo viene de las hojas (solo lectura). Todo lo que registres acá —entregas, devoluciones, consumos, relevamientos, obras terminadas, seguimientos— se guarda <b>solo en este navegador</b> y no modifica la planilla. Probá: <b>Por obra</b> → "Marcar terminada"; <b>Relevamientos</b> → "Relevar ahora"; <b>Por persona</b> → abrir una persona → "Devolver" o "Consumido".</div>';
+  h+=(S.cargado?'':'<div class="warnbox">Todavía no llegaron los datos de herramientas desde las hojas. Iniciá sesión en el panel y esperá unos segundos.</div>')+'<div class="infobox">Lo que cada persona tiene a cargo viene de las hojas (solo lectura). Todo lo que registres acá —entregas, devoluciones, consumos, relevamientos, obras terminadas, seguimientos— queda guardado en la planilla (hoja <b>Movimientos Circuito Herramientas</b>); el navegador solo guarda una copia. Probá: <b>Por obra</b> → "Marcar terminada"; <b>Relevamientos</b> → "Relevar ahora"; <b>Por persona</b> → abrir una persona → "Devolver" o "Consumido".</div>';
   return h;
 }
 
@@ -10092,7 +10287,7 @@ function render(){
   var A=analizar();
   var snp=S.ev.filter(function(e){return TIPOS[e.tipo].dir!=='sys'&&!A.anul[e.id]&&remSNpend(e,A)}).length,CT=contadores(A);
   $('tabs').innerHTML=TABS.map(function(t){return '<button class="tab'+(TAB===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+((function(){var n=t[0]==='remitos'?snp:t[0]==='obrasfin'?CT.obrasfin:t[0]==='relev'?CT.relev+CT.ne:0;return n?'<span class="n">'+n+'</span>':''})())+'</button>'}).join('');
-  var f={resumen:vResumen,basedatos:vBase,relevexcel:vRelevExcel,personas:vPersonas,obras:vObras,consumibles:vConsumibles,sincodigo:vSinCodigo,remitos:vRemitos,historial:vHistorial,circuito:vCircuito,obrasfin:vObrasFin,relev:vRelev,integra:vIntegra,hojas:vHojas}[TAB];
+  var f={resumen:vResumen,basedatos:vBase,relevexcel:vRelevExcel,personas:vPersonas,obras:vObras,consumibles:vConsumiblesNorm,sincodigo:vSinCodigo,remitos:vRemitos,historial:vHistorial,circuito:vCircuito,obrasfin:vObrasFin,relev:vRelev,integra:vIntegra,hojas:vHojas}[TAB];
   setOrigenTxt();
   var ae=document.activeElement,aid=ae&&ae.id,pos=ae&&ae.selectionStart;
   $('main').innerHTML=f(A);
@@ -10228,7 +10423,7 @@ function guardarMov(){
   var e={id:nuevoId(),ts:Date.now(),fecha:M.fecha||hoy(),tipo:M.tipo,persona:M.persona,personaDest:M.tipo==='TRASLADO'?M.personaDest:'',obra:M.obra,remito:M.sn?'S/N':M.remito,remSN:M.sn,motivo:M.sn?M.motivo:'',obs:M.obs,items:items,user:'demo'};
   S.ev.push(e);save();M=null;$('modal').innerHTML='';render();toast('Movimiento '+e.id+' guardado · remito '+e.remito);
 }
-function nuevoId(){S.seq=(S.seq||S.ev.length)+1;return 'EV-'+('000'+S.seq).slice(-4)}
+function nuevoId(){S.seq=(S.seq||S.ev.length)+1;var d=new Date(),p=function(n){return ('0'+n).slice(-2)};return 'EV-'+String(d.getFullYear()).slice(-2)+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
 
 /* ----- codificar ----- */
 function openCod(lineId){
@@ -10312,6 +10507,9 @@ document.addEventListener('click',function(ev){
   else if(a==='rlbcat'){FILT.rb=t.dataset.v;render()}
   else if(a==='rlvista'){FILT.rv=t.dataset.v;render()}
   else if(a==='rlcsv')rlCsv();
+  else if(a==='syncre'){SY.err='';sync()}
+  else if(a==='cfam'){FILT.cf=t.dataset.v;render()}
+  else if(a==='cvista'){FILT.cv=t.dataset.v;render()}
   else if(a==='relev')openRelev(t.dataset.p);
   else if(a==='rnuevo'){readRelev();var nd=U($('r_ndesc').value),nc=Math.floor(Number($('r_ncant').value));if(!nd||!(nc>=1)){R.err='Completá descripción y cantidad.'}else{R.nuevos.push({desc:nd,cant:nc});R.err=''}drawRelev()}
   else if(a==='rdelnuevo'){readRelev();R.nuevos.splice(+t.dataset.i,1);drawRelev()}
@@ -10330,7 +10528,7 @@ document.addEventListener('click',function(ev){
   else if(a==='regu')regularizar(t.dataset.e);
   else if(a==='anul')anular(t.dataset.e);
   else if(a==='csv')csv();
-  else if(a==='reset'){if(confirm('¿Borrar todo lo que registraste en esta prueba (solo este navegador)? Los datos de las hojas no se tocan.')){localStorage.removeItem(KEY);USER=null;load();render();toast('Listo: queda solo lo que viene de las hojas')}}
+  else if(a==='reset'){var np=pendientes().length;if(confirm('¿Limpiar la copia de movimientos que guarda ESTE navegador?\n\nLo que ya está guardado en la planilla NO se borra: vuelve a aparecer al recargar.'+(np?'\n\nOJO: hay '+np+' movimiento(s) todavía SIN guardar en la planilla que se perderían.':''))){localStorage.removeItem(KEY);USER=null;load();render();toast('Copia del navegador limpiada')}}
   else if(a==='selck'){readModal();if(t.checked){var A=analizar();M.sel[t.dataset.l]=A.byId[t.dataset.l].restante}else delete M.sel[t.dataset.l];if(M.tipo==='CONSUMIDO'&&!M.remito){var f=Object.keys(M.sel)[0];if(f){var l=analizar().byId[f];if(l&&!l.remSN)M.remito=l.remito;if(l&&!M.obra)M.obra=l.obra}}drawModal()}
 });
 document.addEventListener('change',function(ev){
@@ -10360,6 +10558,7 @@ document.addEventListener('input',function(ev){
   else if(t.id==='fRem'){FILT.rq=t.value;render()}
   else if(t.id==='fBd'){FILT.bq=t.value;render()}
   else if(t.id==='fRl'){FILT.lq=t.value;render()}
+  else if(t.id==='fCons'){FILT.cq=t.value;render()}
 });
 
 function addCod(){
@@ -10441,7 +10640,7 @@ window.__cxDatos=function(){
   try{
     if(typeof tenActivos==='function'){
       tenActivos().forEach(function(p){
-        var cons=U(p.grupo)==='CONSUMIBLE',n=(p.cantidad==null||p.cantidad==='')?1:Number(p.cantidad);
+        var cons=U(p.grupo)==='CONSUMIBLE'&&!/\b(PINZA|KIT|MALETIN|ESTUCHE|CARGADOR|BATERIA|SOPORTE|JUEGO)\b/.test(U([p.descripcion,p.detalle].filter(Boolean).join(' '))),n=(p.cantidad==null||p.cantidad==='')?1:Number(p.cantidad);
         if(!(n>0))n=1;
         hold.push({id:'T:'+p.id,itemTipo:cons?'CONS':'SC',persona:persona(nomP(p.responsable)),obra:U(p.obra),remito:remNorm(p.remito),codigo:'',desc:U([p.descripcion,p.detalle].filter(Boolean).join(' · ')),unidad:p.unidad||'UN',cant:n,fecha:toIso(p.fecha)});
       });
@@ -10619,6 +10818,38 @@ window.__cxRelLocal=function(rev,nombre,fechaRelev){
   pedir();
 };
 
+/* ---- MOVIMIENTOS DEL CIRCUITO: libro en la planilla (hoja "Movimientos Circuito Herramientas") ---- */
+var CIRC=null,CIRC_SOPORTA=null,CIRC_INTENTADA=false,CIRC_ULT=0;
+window.__cxCircDatos=function(){return CIRC};
+window.__cxCircSoporta=function(){return CIRC_SOPORTA};
+window.__cxCircRecargar=async function(){
+  try{
+    if(typeof CONFIG==='undefined'||typeof getIdToken!=='function')return null;
+    var token=encodeURIComponent(await getIdToken());
+    var res=await fetch(CONFIG.WEB_APP_URL+'?action=herr-circuito&token='+token+'&_='+Date.now(),{cache:'no-store'});
+    var d=null;try{d=JSON.parse(await res.text())}catch(e){}
+    CIRC_SOPORTA=!!(d&&d.ok&&d.soporta);       // un script viejo contesta otra cosa (no JSON): no tiene el guardado
+    if(CIRC_SOPORTA)CIRC={eventos:d.eventos||[],datos:d.datos||{},total:d.total||0};
+    CIRC_ULT=Date.now();
+  }catch(e){ /* sin conexión: no se cambia lo que ya se sabía */ }
+  pedir();return CIRC;
+};
+// guarda movimientos nuevos (y los ajustes) en la planilla; antes comprueba que el script tenga instalado el guardado
+window.__cxCircGuardar=async function(eventos,datos){
+  if(CIRC_SOPORTA!==true){await window.__cxCircRecargar()}
+  if(CIRC_SOPORTA!==true)throw Error('El script de la planilla todavía no tiene instalado el guardado de movimientos (ver INSTRUCCIONES-base-de-datos.md).');
+  var payload={accion:'circ-guardar'};if(eventos&&eventos.length)payload.eventos=eventos;if(datos)payload.datos=datos;
+  var r=await apiPostSeguro(payload);
+  if(r&&r.ok){
+    var rech={};(r.rechazados||[]).forEach(function(x){rech[x.id]=1});
+    CIRC=CIRC||{eventos:[],datos:{},total:0};
+    var ids={};CIRC.eventos.forEach(function(e){ids[e.id]=1});
+    (eventos||[]).forEach(function(e){if(!rech[e.id]&&!ids[e.id]){ids[e.id]=1;CIRC.eventos.push(e)}});
+    if(datos)CIRC.datos=Object.assign({},CIRC.datos,datos);
+  }
+  return r;
+};
+
 /* ---- montar el diseño en la pestaña ---- */
 function frame(){return document.getElementById('cxFrame')}
 function refresh(){var f=frame();try{if(f&&f.contentWindow&&f.contentWindow.__cxRefresh)f.contentWindow.__cxRefresh()}catch(e){}}
@@ -10640,7 +10871,8 @@ setInterval(function(){
   enganchar();
   try{if(!BASE_INTENTADA&&typeof auth!=='undefined'&&auth&&auth.currentUser){BASE_INTENTADA=true;window.__cxBaseRecargar()}}catch(e){}
   try{if(!REL_INTENTADA&&typeof auth!=='undefined'&&auth&&auth.currentUser){REL_INTENTADA=true;window.__cxRelRecargar()}}catch(e){}
-  var d=window.__cxDatos(),sig=d.cargado+'|'+d.units.length+'|'+d.hold.length+'|'+d.consumos.length+'|'+(BASE?BASE.filas.length+':'+((BASE.meta&&BASE.meta.subido)||''):'')+'|'+(REL?REL.filas.length+':'+((REL.meta&&REL.meta.subido)||''):'');
+  try{if(typeof auth!=='undefined'&&auth&&auth.currentUser&&(!CIRC_INTENTADA||(document.visibilityState==='visible'&&Date.now()-CIRC_ULT>90000))){CIRC_INTENTADA=true;CIRC_ULT=Date.now();window.__cxCircRecargar()}}catch(e){}
+  var d=window.__cxDatos(),sig=d.cargado+'|'+d.units.length+'|'+d.hold.length+'|'+d.consumos.length+'|'+(BASE?BASE.filas.length+':'+((BASE.meta&&BASE.meta.subido)||''):'')+'|'+(REL?REL.filas.length+':'+((REL.meta&&REL.meta.subido)||''):'')+'|'+(CIRC?CIRC.eventos.length:'');
   if(sig!==last){last=sig;refresh()}
 },2500);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.tab-btn[data-tab="herramientas"]');if(b)pedir()});
