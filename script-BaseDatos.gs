@@ -1,0 +1,501 @@
+/* =====================================================================
+   BaseDatos.gs  ·  Carga de la "BASE DE DATOS" (Excel) a la planilla
+   ---------------------------------------------------------------------
+   QUÉ HACE
+   - Recibe desde el panel el Excel "HERRAMIENTAS Y EQUIPOS PAME" (hoja BASE DE DATOS).
+   - Deja UNA sola hoja "BASE DE DATOS" en la planilla, siempre con la última versión.
+     Cada carga REEMPLAZA a la anterior (no se mezclan ni se acumulan).
+     La versión previa queda en una hoja oculta "BASE DE DATOS (anterior)" por si hay que volver atrás.
+   - Todas las fechas se guardan como fecha real y se muestran DÍA/MES/AÑO (dd/mm/aaaa).
+   - Devuelve la base al panel (action=herr-base) para que calcule quién tiene qué.
+   - base_borrarHojasViejas(): saca las hojas viejas (con copia de seguridad antes).
+
+   QUÉ NO HACE
+   - No toca Stock, Movimientos, Firmas Salidas ni ninguna hoja de herramientas existente.
+   - No borra nada por sí solo: la limpieza de hojas viejas es una función aparte que ejecutás vos.
+
+   CÓMO INSTALAR: ver INSTRUCCIONES-base-de-datos.md (son 3 líneas a agregar en doGet / doPost).
+   ===================================================================== */
+
+const BASE_HOJA = 'BASE DE DATOS';
+const BASE_HOJA_ANTERIOR = 'BASE DE DATOS (anterior)';
+const BASE_FMT_FECHA = 'dd/MM/yyyy';
+const BASE_GUARDAR_ANTERIOR = true;            // deja la versión previa oculta
+const BASE_MIN_PORCENTAJE = 0.7;               // si el archivo nuevo trae menos del 70% de las filas actuales, pide confirmación
+const BASE_COLS = [
+  'FECHA', 'CODIGO', 'HERRAMIENTA / EQUIPO', 'DETALLE', 'CONDICION', 'CANTIDAD', 'RESPONSABLE', 'OBRA',
+  'MOVIMIENTO', 'N° REMITO', 'PRECIO UNITARIO', 'TOTAL $', 'OBSERVACIONES', 'FECHA 2',
+  'VERIFICACION EN SITIO', 'ESTADO', 'OBSERVACIONES 2', 'TIPO', 'VERIFICADO', 'FILA EXCEL'
+];
+const BASE_COLS_FECHA = [0, 12, 13];           // FECHA, OBSERVACIONES (si es una fecha) y FECHA 2
+const BASE_COL_MOV = 8, BASE_COL_FECHA = 0, BASE_COL_FILA = 19;
+
+// Hojas que ya no sirven (información vieja o copias). base_borrarHojasViejas() las saca.
+const BASE_HOJAS_VIEJAS = [
+  'Unidades Herramientas Prueba',
+  'Respaldo resp 20261202 115709-0',
+  'Movimientos Herramientas',               // nombre viejo; la vigente es "Movimientos Herramientas Nuevos"
+  'Revisión Import Herramientas'
+];
+// Nunca se borran, aunque alguien las agregue a la lista de arriba.
+const BASE_HOJAS_PROTEGIDAS = [
+  'Stock', 'Movimientos', 'Firmas Salidas',
+  'Unidades Herramientas', 'Movimientos Herramientas Nuevos', 'Tenencias sin conteo', 'Stock Herramientas',
+  'REF Herramientas', 'Catalogo Siglas Herramientas', 'Catalogo Personal Herramientas',
+  'Registro Equipo y Herramientas', 'Listado de Equipos y herramient',
+  BASE_HOJA, BASE_HOJA_ANTERIOR,
+  'Listado de Equipos y herramient (anterior)'
+];
+
+/* ---------------------------- utilidades ---------------------------- */
+function base_norm_(s) {
+  return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[º°]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+}
+function base_abrirSS_() { return SpreadsheetApp.openById('1PWCKGAQgZfBEWPwqWppsbylLdJLxJe3I6XWrEAhBwQk'); }
+function base_resp_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+function base_esISO_(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
+function base_fechaValida_(iso) {
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return false;
+  const y = +m[1], mo = +m[2], d = +m[3], f = new Date(Date.UTC(y, mo - 1, d));
+  return f.getUTCFullYear() === y && f.getUTCMonth() === mo - 1 && f.getUTCDate() === d;
+}
+function base_aFecha_(iso, tz) { return Utilities.parseDate(iso, tz, 'yyyy-MM-dd'); }
+function base_deFecha_(v, tz) { return Utilities.formatDate(v, tz, 'yyyy-MM-dd'); }
+
+/* Normaliza una fila que llega del panel. Las fechas llegan como 'aaaa-mm-dd'. */
+function base_fila_(f, tz, avisos) {
+  const out = [];
+  for (let c = 0; c < BASE_COLS.length; c++) {
+    let v = f[c];
+    if (v === undefined || v === null) v = '';
+    if (typeof v === 'string') v = v.trim();
+    if (BASE_COLS_FECHA.indexOf(c) >= 0 && base_esISO_(v)) {
+      if (base_fechaValida_(v)) v = base_aFecha_(v, tz);
+      else avisos.push('Fila ' + f[BASE_COL_FILA] + ': fecha inexistente "' + v + '" (se dejó como texto).');
+    }
+    out.push(v);
+  }
+  return out;
+}
+function base_claveFila_(fila, tz) {   // identidad de una fila para comparar versiones (sin el número de fila del Excel)
+  return fila.slice(0, BASE_COL_FILA).map(function (v) {
+    return v instanceof Date ? base_deFecha_(v, tz) : String(v).trim();
+  }).join('|');
+}
+function base_huella_(filas) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(filas));
+  return bytes.map(function (b) { return ('0' + (b < 0 ? b + 256 : b).toString(16)).slice(-2); }).join('');
+}
+
+/* ---------------------------- lectura de la hoja actual ---------------------------- */
+function base_leerHoja_(ss) {
+  const hoja = ss.getSheetByName(BASE_HOJA);
+  if (!hoja || hoja.getLastRow() < 2) return { cab: BASE_COLS, filas: [] };
+  const tz = ss.getSpreadsheetTimeZone();
+  const vals = hoja.getRange(2, 1, hoja.getLastRow() - 1, BASE_COLS.length).getValues();
+  const filas = vals.map(function (r) {
+    return r.map(function (v) {
+      if (v instanceof Date) return isNaN(v.getTime()) ? '' : base_deFecha_(v, tz);
+      return v;
+    });
+  }).filter(function (r) { return r.some(function (v) { return String(v).trim() !== ''; }); });
+  return { cab: BASE_COLS, filas: filas };
+}
+function base_meta_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('BASE_META') || 'null'); } catch (e) { return null; }
+}
+
+/* =====================================================================
+   GET  action=herr-base   → devuelve la base para el panel
+   ===================================================================== */
+function base_doGet(params) {
+  if (params && params.action === 'herr-relev') return relev_doGet(params);
+  try {
+    const ss = base_abrirSS_();
+    const b = base_leerHoja_(ss);
+    // "soporta" le avisa al panel que este script ya tiene instalada la carga (un script viejo nunca lo manda)
+    return base_resp_({ ok: true, soporta: true, meta: base_meta_(), cab: b.cab, filas: b.filas });
+  } catch (e) {
+    return base_resp_({ ok: false, error: e.message });
+  }
+}
+
+/* Un solo punto de entrada para las dos cargas (base de datos y relevamiento). */
+function base_despachar_(data, ss) {
+  if (data && data.accion === 'relev-subir') return relev_subir(data, ss);
+  return base_subir(data, ss);
+}
+
+/* =====================================================================
+   POST accion='base-subir'
+     fase 'REVISAR' → valida y compara con lo que hay (NO escribe)
+     fase 'APLICAR' → reemplaza la hoja BASE DE DATOS
+   ===================================================================== */
+function base_subir(data, ss) {
+  try {
+    ss = ss || base_abrirSS_();
+    const tz = ss.getSpreadsheetTimeZone();
+    if (!Array.isArray(data.filas) || !data.filas.length) throw new Error('El archivo no trae filas.');
+    if (data.filas.length > 20000) throw new Error('El archivo supera las 20.000 filas.');
+    const cab = (data.cab || []).map(base_norm_), esperado = BASE_COLS.map(base_norm_);
+    if (cab.length !== esperado.length || esperado.some(function (n, i) { return n !== cab[i]; })) {
+      throw new Error('Las columnas del archivo no coinciden con las esperadas. Subí el Excel desde la pantalla Herramientas → Base de datos.');
+    }
+
+    const avisos = [];
+    const nuevas = [];
+    data.filas.forEach(function (f) {
+      const fila = base_fila_(f, tz, avisos);
+      const vacia = fila.slice(0, BASE_COL_FILA).every(function (v) { return String(v).trim() === ''; });
+      if (!vacia) nuevas.push(fila);
+    });
+    if (!nuevas.length) throw new Error('No hay filas con datos.');
+
+    // resumen
+    let sinMov = 0, sinFecha = 0, desde = '', hasta = '';
+    const porMov = {};
+    const hoy = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+    nuevas.forEach(function (f) {
+      const mov = base_norm_(f[BASE_COL_MOV]);
+      if (!mov) sinMov++; else porMov[mov] = (porMov[mov] || 0) + 1;
+      const fe = f[BASE_COL_FECHA];
+      if (fe instanceof Date) {
+        const iso = base_deFecha_(fe, tz);
+        if (!desde || iso < desde) desde = iso;
+        if (!hasta || iso > hasta) hasta = iso;
+        if (iso > hoy) avisos.push('Fila ' + f[BASE_COL_FILA] + ': fecha futura ' + iso + '.');
+      } else sinFecha++;
+    });
+    if (sinMov) avisos.push(sinMov + ' fila(s) sin MOVIMIENTO (se guardan igual, el panel las ignora).');
+    if (sinFecha) avisos.push(sinFecha + ' fila(s) sin FECHA válida.');
+
+    // comparación con la versión actual
+    const actual = base_leerHoja_(ss).filas.map(function (f) { return base_claveFila_(base_fila_(f, tz, []), tz); });
+    const cuenta = {};
+    actual.forEach(function (k) { cuenta[k] = (cuenta[k] || 0) + 1; });
+    let iguales = 0, agregadas = 0;
+    nuevas.forEach(function (f) {
+      const k = base_claveFila_(f, tz);
+      if (cuenta[k] > 0) { cuenta[k]--; iguales++; } else agregadas++;
+    });
+    const quitadas = actual.length - iguales;
+    const huella = base_huella_(data.filas);
+
+    const resumen = {
+      filas: nuevas.length, desde: desde, hasta: hasta, porMovimiento: porMov,
+      actuales: actual.length, iguales: iguales, agregadas: agregadas, quitadas: quitadas,
+      avisos: avisos.slice(0, 40), totalAvisos: avisos.length, huella: huella
+    };
+
+    // protección contra un archivo recortado por error
+    const recortado = actual.length > 50 && nuevas.length < actual.length * BASE_MIN_PORCENTAJE;
+    if (data.fase !== 'APLICAR') return base_resp_(Object.assign({ ok: true, requiereConfirmar: recortado }, resumen));
+
+    if (data.huella !== huella) throw new Error('Los datos cambiaron desde la revisión. Volvé a revisar el archivo.');
+    if (recortado && !data.forzar) {
+      return base_resp_(Object.assign({ ok: false, requiereConfirmar: true, error: 'El archivo trae ' + nuevas.length + ' filas y la base actual tiene ' + actual.length + '. Si es correcto, confirmá el reemplazo.' }, resumen));
+    }
+
+    base_escribir_(ss, nuevas, tz);
+    const meta = {
+      archivo: String(data.archivo || ''), subido: new Date().toISOString(), usuario: String(data.tenencia_autor || ''),
+      filas: nuevas.length, desde: desde, hasta: hasta, huella: huella
+    };
+    PropertiesService.getScriptProperties().setProperty('BASE_META', JSON.stringify(meta));
+    return base_resp_(Object.assign({ ok: true, aplicado: true, meta: meta }, resumen));
+  } catch (e) {
+    return base_resp_({ ok: false, error: e.message });
+  }
+}
+
+/* Escribe en una hoja temporal y recién al final la intercambia: nunca queda una base a medias. */
+function base_escribir_(ss, filas, tz) {
+  const TMP = BASE_HOJA + ' (nueva)';
+  let tmp = ss.getSheetByName(TMP);
+  if (tmp) ss.deleteSheet(tmp);
+  tmp = ss.insertSheet(TMP);
+  try {
+    const nc = BASE_COLS.length;
+    if (tmp.getMaxColumns() < nc) tmp.insertColumnsAfter(tmp.getMaxColumns(), nc - tmp.getMaxColumns());
+    if (tmp.getMaxRows() < filas.length + 1) tmp.insertRowsAfter(tmp.getMaxRows(), filas.length + 1 - tmp.getMaxRows());
+    tmp.getRange(1, 1, 1, nc).setValues([BASE_COLS]).setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
+    tmp.getRange(2, 1, filas.length, nc).setValues(filas);
+    BASE_COLS_FECHA.forEach(function (c) { tmp.getRange(2, c + 1, filas.length, 1).setNumberFormat(BASE_FMT_FECHA).setHorizontalAlignment('left'); });
+    tmp.getRange(2, BASE_COL_FILA + 1, filas.length, 1).setNumberFormat('0');
+    tmp.setFrozenRows(1);
+    tmp.getRange(1, 1, filas.length + 1, nc).createFilter();
+    SpreadsheetApp.flush();
+  } catch (e) {
+    ss.deleteSheet(tmp);       // la base vigente queda intacta
+    throw e;
+  }
+  // intercambio
+  const vieja = ss.getSheetByName(BASE_HOJA);
+  if (vieja) {
+    const ant = ss.getSheetByName(BASE_HOJA_ANTERIOR);
+    if (BASE_GUARDAR_ANTERIOR) {
+      if (ant) ss.deleteSheet(ant);
+      vieja.setName(BASE_HOJA_ANTERIOR);
+      vieja.hideSheet();
+    } else {
+      if (ant) ss.deleteSheet(ant);
+      ss.deleteSheet(vieja);
+    }
+  }
+  tmp.setName(BASE_HOJA);
+  SpreadsheetApp.flush();
+}
+
+/* =====================================================================
+   LIMPIEZA DE HOJAS VIEJAS  (la ejecutás vos desde el editor)
+   1) base_verHojasViejas()    → solo muestra qué se borraría. No cambia nada.
+   2) base_borrarHojasViejas() → hace una COPIA de toda la planilla en tu Drive,
+                                 pide confirmación y recién ahí borra.
+   ===================================================================== */
+function base_hojasViejasExistentes_(ss) {
+  const prot = BASE_HOJAS_PROTEGIDAS.map(base_norm_);
+  const out = [];
+  BASE_HOJAS_VIEJAS.forEach(function (nombre) {
+    const n = base_norm_(nombre);
+    if (prot.indexOf(n) >= 0) return;                     // seguridad: jamás una protegida
+    ss.getSheets().forEach(function (h) { if (base_norm_(h.getName()) === n) out.push(h); });
+  });
+  return out;
+}
+function base_verHojasViejas() {
+  const ss = base_abrirSS_(), hs = base_hojasViejasExistentes_(ss);
+  if (!hs.length) { Logger.log('No hay hojas viejas para sacar.'); return []; }
+  const t = hs.map(function (h) { return '• ' + h.getName() + ' (' + Math.max(0, h.getLastRow() - 1) + ' filas)'; }).join('\n');
+  Logger.log('Se sacarían estas hojas:\n' + t + '\n\nNo se borró nada. Para borrarlas ejecutá base_borrarHojasViejas().');
+  return hs.map(function (h) { return h.getName(); });
+}
+function base_borrarHojasViejas() {
+  const ss = base_abrirSS_(), hs = base_hojasViejasExistentes_(ss);
+  if (!hs.length) { Logger.log('No hay hojas viejas para sacar.'); return; }
+  const lista = hs.map(function (h) { return '• ' + h.getName() + ' (' + Math.max(0, h.getLastRow() - 1) + ' filas)'; }).join('\n');
+  let ui = null;
+  try { ui = SpreadsheetApp.getUi(); } catch (e) { }
+  if (!ui) throw new Error('Ejecutá esta función desde el editor de Apps Script de la planilla (necesita mostrar el cuadro de confirmación).');
+  const r = ui.alert('Sacar hojas viejas',
+    'Primero se hace una COPIA de toda la planilla en tu Drive. Después se borran:\n\n' + lista +
+    '\n\nStock, Movimientos y Firmas Salidas NO se tocan. ¿Seguir?', ui.ButtonSet.YES_NO);
+  if (r !== ui.Button.YES) { Logger.log('Cancelado. No se borró nada.'); return; }
+  const copia = DriveApp.getFileById(ss.getId()).makeCopy('COPIA antes de limpiar hojas viejas · ' + Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'dd-MM-yyyy HH-mm'));
+  Logger.log('Copia de seguridad: ' + copia.getUrl());
+  hs.forEach(function (h) { const n = h.getName(); ss.deleteSheet(h); Logger.log('Borrada: ' + n); });
+  ui.alert('Listo', 'Se sacaron ' + hs.length + ' hoja(s).\nCopia de seguridad:\n' + copia.getUrl(), ui.ButtonSet.OK);
+}
+
+/* =====================================================================
+   RELEVAMIENTO  ·  hoja "Listado de Equipos y herramient"
+   ---------------------------------------------------------------------
+   Es el relevamiento que se fue haciendo (Excel "Listado de equipos y herramientas").
+   Se sube igual que la base de datos: cada carga REEMPLAZA la hoja (la anterior queda oculta).
+   Se respeta el diseño que ya lee el resto del script (herr_importar_ y reglab):
+     - encabezados en la fila 4, columnas B a Q, datos desde la fila 5
+     - FECHA DE ALTA y FECHA DE INICIO DE MTO PREV. como fecha real dd/mm/aaaa
+     - NUM. y N° SERIE como texto (para no perder los ceros: 001)
+   GET  action=herr-relev     → devuelve el relevamiento al panel
+   POST accion='relev-subir'  → fase REVISAR (no escribe) / fase APLICAR (reemplaza la hoja)
+   ===================================================================== */
+const REL_HOJA = 'Listado de Equipos y herramient';
+const REL_HOJA_ANTERIOR = 'Listado de Equipos y herramient (anterior)';
+const REL_COLS = [
+  'FECHA DE ALTA', 'SIGLA', 'NUM.', 'CODIGO', 'DETALLE', 'CARACTERISTICAS', 'MARCA', 'MODELO', 'N° SERIE',
+  'NUEVO / USADO', 'CODIGO ANTERIOR', 'CRÍTICO?', 'ESTADO', 'FECHA DE INICIO DE MTO PREV.', 'LUGAR / PERSONA', 'OBSERVACIONES'
+];
+const REL_COLS_FECHA = [0, 13];
+const REL_COL_CODIGO = 3, REL_COL_ESTADO = 12, REL_COL_LUGAR = 14, REL_COL_FILA = 16;   // la fila 17 (índice 16) es el nº de fila del Excel
+const REL_FILA_CAB = 4;                                                                  // encabezados en la fila 4, datos desde la 5
+const REL_TITULO = 'DATOS DE EQUIPOS Y HERRAMIENTAS';
+
+function rel_meta_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('REL_META') || 'null'); } catch (e) { return null; }
+}
+function rel_codigoValido_(c) { c = String(c == null ? '' : c).trim(); return c !== '' && c !== '-' && c !== '—'; }
+
+/* Hoja vigente: la de nombre exacto; si no existe, una que empiece con "Listado de equipos" (nunca la "(anterior)"). */
+function rel_hoja_(ss) {
+  const h = ss.getSheetByName(REL_HOJA);
+  if (h) return h;
+  return ss.getSheets().filter(function (s) {
+    const n = base_norm_(s.getName());
+    return n.indexOf('LISTADO DE EQUIPOS') === 0 && n.indexOf('(ANTERIOR)') < 0;
+  })[0] || null;
+}
+
+/* Lee la hoja vigente: cada fila = 16 columnas (fechas aaaa-mm-dd, el resto como se ve) + nº de fila de la hoja. */
+function rel_leerHoja_(ss) {
+  const hoja = rel_hoja_(ss);
+  if (!hoja || hoja.getLastRow() < 2) return { cab: REL_COLS, filas: [] };
+  const tz = ss.getSpreadsheetTimeZone();
+  const rg = hoja.getDataRange(), vals = rg.getValues(), disp = rg.getDisplayValues();
+  let hdr = -1, mapa = {};
+  for (let i = 0; i < Math.min(vals.length, 15) && hdr < 0; i++) {
+    const m = {};
+    vals[i].forEach(function (v, j) { const k = base_norm_(v); if (k && m[k] === undefined) m[k] = j; });
+    if (m['CODIGO'] !== undefined && m['SIGLA'] !== undefined) { hdr = i; mapa = m; }
+  }
+  if (hdr < 0) return { cab: REL_COLS, filas: [] };
+  const idx = REL_COLS.map(function (n) { const j = mapa[base_norm_(n)]; return j === undefined ? -1 : j; });
+  const filas = [];
+  for (let i = hdr + 1; i < vals.length; i++) {
+    const f = idx.map(function (j, c) {
+      if (j < 0) return '';
+      const v = vals[i][j];
+      if (v instanceof Date) return isNaN(v.getTime()) ? '' : base_deFecha_(v, tz);
+      return String(disp[i][j] == null ? '' : disp[i][j]).trim();
+    });
+    if (f.every(function (v) { return v === ''; })) continue;
+    f.push(i + 1);
+    filas.push(f);
+  }
+  return { cab: REL_COLS, filas: filas };
+}
+
+function relev_doGet(params) {
+  try {
+    const ss = base_abrirSS_(), r = rel_leerHoja_(ss);
+    return base_resp_({ ok: true, soporta: true, meta: rel_meta_(), cab: r.cab, filas: r.filas });
+  } catch (e) {
+    return base_resp_({ ok: false, error: e.message });
+  }
+}
+
+/* Normaliza una fila que llega del panel (fechas aaaa-mm-dd → fecha real). */
+function rel_fila_(f, tz, avisos) {
+  const out = [];
+  for (let c = 0; c < REL_COLS.length; c++) {
+    let v = f[c];
+    if (v === undefined || v === null) v = '';
+    v = String(v).trim();
+    if (REL_COLS_FECHA.indexOf(c) >= 0 && base_esISO_(v)) {
+      if (base_fechaValida_(v)) v = base_aFecha_(v, tz);
+      else avisos.push('Fila ' + f[REL_COL_FILA] + ': fecha inexistente "' + v + '" (se dejó como texto).');
+    }
+    out.push(v);
+  }
+  return out;
+}
+function rel_texto_(v, tz) { return v instanceof Date ? base_deFecha_(v, tz) : String(v == null ? '' : v).trim(); }
+function rel_claveFila_(fila, tz) { return fila.map(function (v) { return rel_texto_(v, tz); }).join('|'); }
+
+function relev_subir(data, ss) {
+  try {
+    ss = ss || base_abrirSS_();
+    const tz = ss.getSpreadsheetTimeZone();
+    if (!Array.isArray(data.filas) || !data.filas.length) throw new Error('El archivo no trae filas.');
+    if (data.filas.length > 20000) throw new Error('El archivo supera las 20.000 filas.');
+    const cab = (data.cab || []).map(base_norm_), esperado = REL_COLS.map(base_norm_);
+    if (cab.length !== esperado.length || esperado.some(function (n, i) { return n !== cab[i]; })) {
+      throw new Error('Las columnas del archivo no coinciden con las esperadas. Subí el Excel desde Herramientas → Subir relevamiento.');
+    }
+    let fechaRelev = String(data.fechaRelev || '').trim();
+    if (fechaRelev && !(base_esISO_(fechaRelev) && base_fechaValida_(fechaRelev))) throw new Error('La fecha del relevamiento no es válida.');
+
+    const avisos = [];
+    const nuevas = [];
+    data.filas.forEach(function (f) {
+      const fila = rel_fila_(f, tz, avisos);
+      // filas vacías: el Excel arrastra el "-" de la fórmula del CODIGO; sin ningún otro dato no son una herramienta
+      const hayDatos = fila.some(function (v, c) { return c !== REL_COL_CODIGO && String(v).trim() !== ''; });
+      if (hayDatos) nuevas.push(fila);
+    });
+    if (!nuevas.length) throw new Error('No hay filas con datos.');
+
+    // resumen del archivo
+    let conCodigo = 0, sinCodigo = 0;
+    const porEstado = {}, vistos = {}, repetidos = [], personas = {}, nuevosPorCodigo = {};
+    nuevas.forEach(function (f, i) {
+      const cod = String(f[REL_COL_CODIGO]).toUpperCase();
+      if (rel_codigoValido_(cod)) {
+        conCodigo++;
+        if (vistos[cod]) { if (repetidos.length < 15) repetidos.push(cod); } else { vistos[cod] = 1; nuevosPorCodigo[cod] = f; }
+      } else sinCodigo++;
+      const est = base_norm_(f[REL_COL_ESTADO]) || '(SIN ESTADO)';
+      porEstado[est] = (porEstado[est] || 0) + 1;
+      const m = base_norm_(f[REL_COL_LUGAR]).match(/^A CARGO(?: DE)?\s+(.+)$/);
+      if (m) personas[m[1]] = 1;
+    });
+    if (sinCodigo) avisos.push(sinCodigo + ' fila(s) sin código (o con guión): se guardan igual, el script de importación las avisa.');
+    if (repetidos.length) avisos.push('Códigos repetidos en el archivo: ' + repetidos.join(', ') + (repetidos.length >= 15 ? '…' : '') + '. Revisalos en el Excel.');
+
+    // comparación con la hoja vigente (por código)
+    const actualFilas = rel_leerHoja_(ss).filas;
+    const actualPorCodigo = {};
+    actualFilas.forEach(function (f) { const c = String(f[REL_COL_CODIGO]).toUpperCase(); if (rel_codigoValido_(c) && !actualPorCodigo[c]) actualPorCodigo[c] = f; });
+    let codNuevos = 0, codQuitados = 0, cambioLugar = 0, cambioEstado = 0, sinCambios = 0;
+    Object.keys(nuevosPorCodigo).forEach(function (c) {
+      const a = actualPorCodigo[c], n = nuevosPorCodigo[c];
+      if (!a) { codNuevos++; return; }
+      const lugA = base_norm_(a[REL_COL_LUGAR]), lugN = base_norm_(n[REL_COL_LUGAR]);
+      const estA = base_norm_(a[REL_COL_ESTADO]), estN = base_norm_(n[REL_COL_ESTADO]);
+      if (lugA !== lugN) cambioLugar++;
+      if (estA !== estN) cambioEstado++;
+      if (lugA === lugN && estA === estN) sinCambios++;
+    });
+    Object.keys(actualPorCodigo).forEach(function (c) { if (!nuevosPorCodigo[c]) codQuitados++; });
+    const huella = base_huella_(data.filas.concat([[fechaRelev]]));
+
+    const resumen = {
+      filas: nuevas.length, conCodigo: conCodigo, sinCodigo: sinCodigo, personas: Object.keys(personas).length, porEstado: porEstado,
+      actuales: actualFilas.length, codigosNuevos: codNuevos, codigosQuitados: codQuitados, cambioLugar: cambioLugar, cambioEstado: cambioEstado, sinCambios: sinCambios,
+      avisos: avisos.slice(0, 40), totalAvisos: avisos.length, huella: huella
+    };
+    const recortado = actualFilas.length > 50 && nuevas.length < actualFilas.length * BASE_MIN_PORCENTAJE;
+    if (data.fase !== 'APLICAR') return base_resp_(Object.assign({ ok: true, requiereConfirmar: recortado }, resumen));
+
+    if (data.huella !== huella) throw new Error('Los datos cambiaron desde la revisión. Volvé a revisar el archivo.');
+    if (recortado && !data.forzar) {
+      return base_resp_(Object.assign({ ok: false, requiereConfirmar: true, error: 'El archivo trae ' + nuevas.length + ' filas y la hoja actual tiene ' + actualFilas.length + '. Si es correcto, confirmá el reemplazo.' }, resumen));
+    }
+
+    relev_escribir_(ss, nuevas);
+    const meta = {
+      archivo: String(data.archivo || ''), subido: new Date().toISOString(), usuario: String(data.tenencia_autor || ''),
+      filas: nuevas.length, conCodigo: conCodigo, fechaRelev: fechaRelev, huella: huella
+    };
+    PropertiesService.getScriptProperties().setProperty('REL_META', JSON.stringify(meta));
+    return base_resp_(Object.assign({ ok: true, aplicado: true, meta: meta }, resumen));
+  } catch (e) {
+    return base_resp_({ ok: false, error: e.message });
+  }
+}
+
+/* Hoja temporal → intercambio. Deja el mismo diseño que ya tenía el listado (título, encabezados en la fila 4, datos desde la 5). */
+function relev_escribir_(ss, filas) {
+  const TMP = REL_HOJA + ' (nueva)';
+  let tmp = ss.getSheetByName(TMP);
+  if (tmp) ss.deleteSheet(tmp);
+  tmp = ss.insertSheet(TMP);
+  try {
+    const nc = REL_COLS.length, ini = REL_FILA_CAB + 1;
+    if (tmp.getMaxColumns() < nc + 1) tmp.insertColumnsAfter(tmp.getMaxColumns(), nc + 1 - tmp.getMaxColumns());
+    if (tmp.getMaxRows() < REL_FILA_CAB + filas.length) tmp.insertRowsAfter(tmp.getMaxRows(), REL_FILA_CAB + filas.length - tmp.getMaxRows());
+    tmp.getRange(2, 5).setValue(REL_TITULO).setFontWeight('bold');
+    tmp.getRange(REL_FILA_CAB, 2, 1, nc).setValues([REL_COLS]).setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
+    // primero el formato (texto para todo menos las fechas), después los valores: así 001 no pasa a 1
+    REL_COLS.forEach(function (n, c) {
+      const rg = tmp.getRange(ini, c + 2, filas.length, 1);
+      if (REL_COLS_FECHA.indexOf(c) >= 0) rg.setNumberFormat(BASE_FMT_FECHA).setHorizontalAlignment('left');
+      else rg.setNumberFormat('@');
+    });
+    tmp.getRange(ini, 2, filas.length, nc).setValues(filas);
+    tmp.setFrozenRows(REL_FILA_CAB);
+    SpreadsheetApp.flush();
+  } catch (e) {
+    ss.deleteSheet(tmp);       // la hoja vigente queda intacta
+    throw e;
+  }
+  const vieja = ss.getSheetByName(REL_HOJA);
+  if (vieja) {
+    const ant = ss.getSheetByName(REL_HOJA_ANTERIOR);
+    if (ant) ss.deleteSheet(ant);
+    vieja.setName(REL_HOJA_ANTERIOR);
+    vieja.hideSheet();
+  }
+  tmp.setName(REL_HOJA);
+  SpreadsheetApp.flush();
+}
