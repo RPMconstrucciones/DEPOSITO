@@ -9036,6 +9036,7 @@ var TIPOS={
   REPARACION:{lbl:'A reparación',dir:'in',cls:'sc'},
   BAJA:{lbl:'Baja / extraviada',dir:'in',cls:'bad'},
   CODIFICA:{lbl:'Codificación',dir:'sys',cls:'dim'},
+  RECLASIFICA:{lbl:'Cambio: consumible / herramienta',dir:'sys',cls:'dim'},
   REGULARIZA:{lbl:'Regulariza remito',dir:'sys',cls:'dim'},
   ANULA:{lbl:'Anulación',dir:'sys',cls:'dim'},
   RELEVAMIENTO:{lbl:'Relevamiento',dir:'sys',cls:'co'},
@@ -9582,54 +9583,124 @@ function consNorm(desc){
 }
 function consNombre(desc){return consNorm(desc).nombre}
 
+
+/* ----- ¿es consumible o no? Una regla por artículo: se aplica a todas las líneas con ese mismo nombre ----- */
+/* El movimiento RECLASIFICA no toca nada de lo ya registrado: solo cambia cómo se muestra el artículo (consumible / herramienta). */
+function reclClave(desc){var n=consNorm(desc);return n.clave.indexOf('OTROS|')===0?'D|'+U(desc):'C|'+n.clave}
+function reclEvento(desc,hacia,obs){
+  return {id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'RECLASIFICA',persona:'',personaDest:'',obra:'',remito:'',remSN:false,motivo:'',
+    obs:obs||(hacia==='CONS'?'Pasa a consumible':'Pasa a herramienta (no consumible)'),
+    items:[{itemTipo:hacia,key:'',codigo:'',desc:desc,unidad:'UN',cant:1}],user:'prueba'};
+}
+function reclasificar(lineId){
+  var A=analizar(),l=A.byId[lineId];if(!l||l.itemTipo==='COD')return;
+  var haciaCons=l.itemTipo!=='CONS',hacia=haciaCons?'CONS':'SC',k=reclClave(l.desc);
+  var afect=A.open.filter(function(x){return x.itemTipo!=='COD'&&x.itemTipo!==hacia&&reclClave(x.desc)===k});
+  var pers={};afect.forEach(function(x){pers[x.persona]=1});
+  var msg=haciaCons
+    ?'¿Marcar "'+l.desc+'" como CONSUMIBLE?\n\nSe gasta o se consume y no vuelve al depósito (se registra como consumido).'
+    :'¿Marcar "'+l.desc+'" como HERRAMIENTA (no consumible)?\n\nSe devuelve al depósito (no se da por gastada).';
+  msg+='\n\nAplica a todas las líneas del mismo artículo ('+afect.length+' línea(s) en '+Object.keys(pers).length+' persona(s)). No se borra nada: es un movimiento más del historial y se puede volver a cambiar.';
+  if(!confirm(msg))return;
+  S.ev.push(reclEvento(l.desc,hacia));
+  save();render();toast(haciaCons?'Ahora figura como consumible':'Ahora figura como herramienta');
+}
+function toggleItem(i){
+  var it=M.items[i];if(!it||it.itemTipo==='COD')return;
+  var cons=it.itemTipo!=='CONS';
+  it.itemTipo=cons?'CONS':'SC';it.key=(cons?'CO:':'SC:')+it.desc;it.unidad='UN';M.err='';
+}
+
 /* ----- pantalla Consumibles ----- */
-FILT.cv='';FILT.cf='';FILT.cq='';
+FILT.cv='persona';FILT.cf='';FILT.cq='';
+function consNum(n){return String(Math.round(n*100)/100).replace('.',',')}
+/* "8 mechas · 2 discos" a partir de las líneas de una persona */
+function consResumenFam(items){
+  var f={};
+  items.forEach(function(x){
+    var o=f[x.n.fam]=f[x.n.fam]||{orden:x.n.famOrden,plural:x.n.fam,sing:x.n.famOrden<99?CN_FAM[x.n.famOrden][1]:'otro',u:{}};
+    var u=String(x.l.unidad||'UN').toUpperCase();o.u[u]=(o.u[u]||0)+x.l.restante;
+  });
+  var out=[];
+  Object.keys(f).sort(function(a,b){return f[a].orden-f[b].orden}).forEach(function(k){
+    var o=f[k],pl=(o.orden<99?o.plural:'otros').toLowerCase(),sg=o.sing.toLowerCase();
+    Object.keys(o.u).forEach(function(u){
+      var n=o.u[u];
+      out.push(u==='UN'?consNum(n)+' '+(n===1?sg:pl):consNum(n)+' '+u.toLowerCase()+' de '+pl);
+    });
+  });
+  return out;
+}
 function vConsumiblesNorm(A){
   var ls=A.open.filter(function(l){return l.itemTipo==='CONS'});
   var h='<div class="sec-head"><h2>Consumibles · en poder del personal</h2></div>'
-   +'<div class="infobox">Los consumibles se agrupan por <b>familia, tipo y medida</b> (por ejemplo <i>Mecha widia (concreto) Ø 8 mm</i>), aunque cada persona los haya escrito distinto. <b>No restan del Stock</b>: solo registran qué se llevó cada persona y qué pasó después (consumido en obra o devuelto, aunque sea parcial). Cuando el consumible se cargue al stock, estos registros se pueden vincular al artículo y descontar.</div>';
+   +'<div class="infobox">Cada persona con lo que se llevó, <b>el remito del que viene</b> y la obra. Los consumibles se agrupan por <b>familia, tipo y medida</b> (por ejemplo <i>Mecha widia (concreto) Ø 8 mm</i>), aunque se hayan escrito distinto. <b>No restan del Stock</b>: solo registran qué se llevó cada persona y qué pasó después (consumido en obra o devuelto, aunque sea parcial). ¿Algo no es un consumible (o sí lo es)? Usá el botón <b>No es consumible</b> / <b>Es consumible</b> de cada línea.</div>';
   if(!ls.length)return h+'<div class="empty">No hay consumibles en poder.</div>';
-  var arts={},fams={},pers={},totalUn=0;
-  ls.forEach(function(l){
-    var n=consNorm(l.desc),a=arts[n.clave]=arts[n.clave]||{n:n,tot:0,per:{},orig:{},unidad:l.unidad,lineas:[]};
-    a.tot+=l.restante;a.per[l.persona]=(a.per[l.persona]||0)+l.restante;a.orig[l.desc]=1;a.lineas.push(l);
-    var f=fams[n.fam]=fams[n.fam]||{orden:n.famOrden,tot:0,arts:0};f.tot+=l.restante;
-    pers[l.persona]=1;totalUn+=l.restante;
+  var items=ls.map(function(l){return {l:l,n:consNorm(l.desc)}});
+  var fams={},pers={},totalUn=0,arts={};
+  items.forEach(function(x){
+    var f=fams[x.n.fam]=fams[x.n.fam]||{orden:x.n.famOrden,tot:0};f.tot+=x.l.restante;
+    pers[x.l.persona]=1;totalUn+=x.l.restante;arts[x.n.clave]=1;
   });
-  Object.keys(arts).forEach(function(k){fams[arts[k].n.fam].arts++});
   var q=U(FILT.cq),famNom=Object.keys(fams).sort(function(a,b){return fams[a].orden-fams[b].orden});
-  h+='<div class="pills" style="margin-bottom:6px"><span class="badge co">'+Object.keys(arts).length+' artículos</span><span class="badge dim">'+totalUn+' unidades</span><span class="badge dim">'+Object.keys(pers).length+' personas</span></div>'
+  var porArt=FILT.cv==='art';
+  h+='<div class="pills" style="margin-bottom:6px"><span class="badge co">'+Object.keys(arts).length+' artículos</span><span class="badge dim">'+consNum(totalUn)+' unidades</span><span class="badge dim">'+Object.keys(pers).length+' personas</span></div>'
    +'<div class="chips"><button class="chip'+(!FILT.cf?' on':'')+'" data-act="cfam" data-v="">Todas las familias</button>'
-   +famNom.map(function(f){return '<button class="chip'+(FILT.cf===f?' on':'')+'" data-act="cfam" data-v="'+esc(f)+'">'+esc(f)+' ('+fams[f].tot+')</button>'}).join('')+'</div>'
-   +'<div class="chips"><button class="chip'+(FILT.cv!=='persona'?' on':'')+'" data-act="cvista" data-v="art">Por artículo</button><button class="chip'+(FILT.cv==='persona'?' on':'')+'" data-act="cvista" data-v="persona">Por persona</button></div>'
-   +'<div class="toolbar"><input type="search" id="fCons" placeholder="Buscar artículo o persona…" value="'+esc(FILT.cq)+'"></div>';
-  var keys=Object.keys(arts).filter(function(k){
-    var a=arts[k];if(FILT.cf&&a.n.fam!==FILT.cf)return false;
-    return !q||U(a.n.nombre+' '+Object.keys(a.per).join(' ')+' '+Object.keys(a.orig).join(' ')).indexOf(q)>=0;
-  }).sort(function(x,y){var a=arts[x].n,b=arts[y].n;return (a.famOrden-b.famOrden)||(a.tipo<b.tipo?-1:a.tipo>b.tipo?1:0)||(a.medNum-b.medNum)||(a.nombre<b.nombre?-1:1)});
-  if(!keys.length)return h+'<div class="empty">Sin resultados.</div>';
-  if(FILT.cv==='persona'){
+   +famNom.map(function(f){return '<button class="chip'+(FILT.cf===f?' on':'')+'" data-act="cfam" data-v="'+esc(f)+'">'+esc(f)+' ('+consNum(fams[f].tot)+')</button>'}).join('')+'</div>'
+   +'<div class="chips"><button class="chip'+(!porArt?' on':'')+'" data-act="cvista" data-v="persona">Por persona</button><button class="chip'+(porArt?' on':'')+'" data-act="cvista" data-v="art">Por artículo</button></div>'
+   +'<div class="toolbar"><input type="search" id="fCons" placeholder="Buscar persona, artículo, remito u obra…" value="'+esc(FILT.cq)+'"></div>';
+  var vis=items.filter(function(x){
+    if(FILT.cf&&x.n.fam!==FILT.cf)return false;
+    return !q||U(x.n.nombre+' '+x.l.desc+' '+x.l.persona+' '+x.l.remito+' '+x.l.obra).indexOf(q)>=0;
+  });
+  if(!vis.length)return h+'<div class="empty">Sin resultados.</div>';
+  function ordenArt(a,b){return (a.n.famOrden-b.n.famOrden)||(a.n.tipo<b.n.tipo?-1:a.n.tipo>b.n.tipo?1:0)||(a.n.medNum-b.n.medNum)||(a.n.nombre<b.n.nombre?-1:a.n.nombre>b.n.nombre?1:0)}
+  function nombreCelda(x){
+    var o=x.l.desc,igual=U(o)===U(x.n.nombre);
+    return '<b>'+esc(x.n.nombre)+'</b>'+(igual?'':'<br><small>↳ '+esc(o)+'</small>')+(x.l.origen?'<br><small>↳ '+esc(x.l.origen)+'</small>':'');
+  }
+  if(!porArt){
     var pp={};
-    keys.forEach(function(k){var a=arts[k];Object.keys(a.per).forEach(function(p){(pp[p]=pp[p]||[]).push({n:a.n,c:a.per[p],u:a.unidad})})});
+    vis.forEach(function(x){(pp[x.l.persona]=pp[x.l.persona]||[]).push(x)});
     Object.keys(pp).sort().forEach(function(p){
-      var tot=0;pp[p].forEach(function(x){tot+=x.c});
-      h+='<div class="card"><div class="h"><b>'+esc(p)+'</b><span class="badge co">'+pp[p].length+' artículos · '+tot+' un.</span></div><div class="tw"><table><tr><th>Artículo</th><th>Cant.</th></tr>'
-       +pp[p].map(function(x){return '<tr><td>'+esc(x.n.nombre)+'</td><td><b>'+x.c+'</b> '+esc(x.u)+'</td></tr>'}).join('')+'</table></div></div>';
+      var xs=pp[p].sort(function(a,b){return ordenArt(a,b)||(a.l.fecha<b.l.fecha?-1:a.l.fecha>b.l.fecha?1:0)});
+      var rem={};xs.forEach(function(x){rem[x.l.remito||'S/N']=1});
+      var resumen=consResumenFam(xs);
+      h+='<div class="card"><div class="h"><b>'+esc(p)+'</b><span>'+resumen.map(function(t){return '<span class="badge co">'+esc(t)+'</span> '}).join('')+'</span></div>'
+       +'<div style="padding:2px 14px 6px"><small>'+xs.length+' línea(s) · '+Object.keys(rem).length+' remito(s): '+Object.keys(rem).map(esc).join(' · ')+'</small></div>'
+       +'<div class="tw"><table><tr><th>Artículo</th><th>Cant.</th><th>Remito</th><th>Obra</th><th>Desde</th><th></th></tr>'
+       +xs.map(function(x){
+          var l=x.l;
+          return '<tr><td>'+nombreCelda(x)+'</td>'
+           +'<td><b>'+consNum(l.restante)+'</b> '+esc(l.unidad)+(l.restante!==l.cant?'<br><small>de '+consNum(l.cant)+'</small>':'')+'</td>'
+           +'<td>'+remTag(l.remito,l.remSN)+(l.remSN?'<br><small>'+esc(l.motivo||'sin remito')+'</small>':'')+'</td>'
+           +'<td>'+(l.obra?esc(l.obra):'<small>— a cargo general —</small>')+'<br><small>'+esc(TIPOS[l.tipoMov].lbl)+'</small></td>'
+           +'<td>'+fmtF(l.fecha)+'<br>'+edad(l.fecha)+'</td>'
+           +'<td>'+lineaAcciones(l)+'</td></tr>';
+        }).join('')+'</table></div></div>';
     });
     return h;
   }
+  // por artículo: total y quién lo tiene (con el remito de cada uno)
+  var grp={};
+  vis.forEach(function(x){
+    var a=grp[x.n.clave]=grp[x.n.clave]||{n:x.n,tot:0,per:{},orig:{},unidad:x.l.unidad};
+    a.tot+=x.l.restante;a.orig[x.l.desc]=1;
+    var p=a.per[x.l.persona]=a.per[x.l.persona]||{c:0,rem:{}};p.c+=x.l.restante;p.rem[x.l.remito||'S/N']=1;
+  });
+  var keys=Object.keys(grp).sort(function(x,y){return ordenArt(grp[x],grp[y])});
   var famAct='';
   keys.forEach(function(k){
-    var a=arts[k];
+    var a=grp[k];
     if(a.n.fam!==famAct){
       if(famAct)h+='</table></div></div>';
       famAct=a.n.fam;
-      h+='<div class="card"><div class="h"><b>'+esc(famAct)+'</b><span class="badge co">'+fams[famAct].tot+' un.</span></div><div class="tw"><table><tr><th>Artículo</th><th>Total</th><th>En poder de</th></tr>';
+      h+='<div class="card"><div class="h"><b>'+esc(famAct)+'</b><span class="badge co">'+consNum(fams[famAct].tot)+' un.</span></div><div class="tw"><table><tr><th>Artículo</th><th>Total</th><th>En poder de (remito)</th></tr>';
     }
-    var ps=Object.keys(a.per).sort(function(x,y){return a.per[y]-a.per[x]||(x<y?-1:1)});
+    var ps=Object.keys(a.per).sort(function(x,y){return a.per[y].c-a.per[x].c||(x<y?-1:1)});
     h+='<tr><td><b>'+esc(a.n.nombre)+'</b>'+(Object.keys(a.orig).length>1||U(Object.keys(a.orig)[0])!==U(a.n.nombre)?'<details><summary><small>nombres originales ('+Object.keys(a.orig).length+')</small></summary><small>'+Object.keys(a.orig).map(esc).join('<br>')+'</small></details>':'')+'</td>'
-     +'<td><b>'+a.tot+'</b> '+esc(a.unidad)+'</td>'
-     +'<td><small>'+ps.slice(0,6).map(function(p){return esc(p)+' <b>'+a.per[p]+'</b>'}).join(' · ')+(ps.length>6?' · +'+(ps.length-6)+' más':'')+'</small></td></tr>';
+     +'<td><b>'+consNum(a.tot)+'</b> '+esc(a.unidad)+'</td>'
+     +'<td><small>'+ps.slice(0,8).map(function(p){return esc(p)+' <b>'+consNum(a.per[p].c)+'</b> (rem. '+Object.keys(a.per[p].rem).map(esc).join(', ')+')'}).join(' · ')+(ps.length>8?' · +'+(ps.length-8)+' más':'')+'</small></td></tr>';
   });
   h+='</table></div></div>';
   return h;
@@ -9638,7 +9709,7 @@ function vConsumiblesNorm(A){
 /* ============================== MOVIMIENTOS DEL CIRCUITO · guardado en la planilla ============================== */
 /* Cada movimiento que se registra se manda a la hoja "Movimientos Circuito Herramientas" de la planilla.
    El navegador queda como copia: si se borra, al volver a entrar los movimientos se recuperan desde la planilla. */
-var SY={busy:false,err:'',t:null};
+var SY={busy:false,err:'',t:null,noInst:false};
 function bridgeCirc(){try{return parent.__cxCircDatos?parent.__cxCircDatos():null}catch(e){return null}}
 function circSoporta(){try{return parent.__cxCircSoporta?parent.__cxCircSoporta():null}catch(e){return null}}
 /* Los números de movimiento viejos (EV-0001) se repetían entre navegadores: se les agrega un sufijo propio una sola vez. */
@@ -9678,7 +9749,9 @@ function pendientes(){
 function syncLater(){clearTimeout(SY.t);SY.t=setTimeout(sync,500)}
 async function sync(){
   if(SY.busy||!USER)return;
-  if(circSoporta()===false){setOrigenTxt();return}          // el script todavía no tiene instalado el guardado
+  var sop0=circSoporta();
+  if(sop0===true)SY.noInst=false;                           // ya se instaló: se retoma el guardado
+  if(sop0===false||SY.noInst){SY.noInst=true;SY.err='';setOrigenTxt();return}   // el script todavía no tiene instalado el guardado: estado tranquilo, sin reintentos
   var pend=pendientes(),dj=datosActualJSON(USER),datosPend=(USER.datosSync!==dj);
   if(!pend.length&&!datosPend){setOrigenTxt();return}
   SY.busy=true;SY.err='';setOrigenTxt();
@@ -9694,22 +9767,25 @@ async function sync(){
       if(pend.length>=antes&&antes)break;                     // seguridad: no insistir si no avanza
     }
     try{localStorage.setItem(KEY,JSON.stringify(USER))}catch(e){}
-  }catch(e){SY.err=/confirmar|ocupado/i.test(e.message)?'la planilla no respondió (se reintenta sola en 30 segundos)':e.message}
+  }catch(e){
+    if(/no tiene instalado|todav[ií]a no tiene/i.test(e.message)){SY.noInst=true;SY.err=''}   // no es un error: falta instalar el script
+    else SY.err=/confirmar|ocupado/i.test(e.message)?'la planilla no respondió (se reintenta sola en 30 segundos)':e.message
+  }
   SY.busy=false;setOrigenTxt();
   if(SY.err){clearTimeout(SY.t);SY.t=setTimeout(sync,30000)}  // reintenta solo cada 30 segundos
 }
 function syncBadge(){
   var C=bridgeCirc(),sop=circSoporta(),n=USER?pendientes().length:0;
-  if(sop===false)return ' <span class="badge sc">Movimientos: solo en este navegador · falta instalar el guardado en la planilla</span>'+(n?' <span class="badge bad">'+n+' sin guardar</span>':'');
+  if(sop===false||SY.noInst)return ' <span class="badge dim" title="Para que los movimientos queden también en la planilla hay que instalar el guardado en el script (ver INSTRUCCIONES-base-de-datos.md). Mientras tanto se guardan en este navegador.">Movimientos: solo en este navegador · falta instalar el guardado en la planilla</span>';
   if(SY.busy)return ' <span class="badge dim">Guardando movimientos en la planilla…</span>';
-  if(SY.err)return ' <span class="badge bad">'+n+' movimiento(s) sin guardar en la planilla · '+esc(SY.err)+'</span> <button class="btn sm sec" data-act="syncre">Reintentar</button>';
+  if(SY.err)return ' <span class="badge bad">'+(n?n+' movimiento(s) sin guardar en la planilla · ':'No se pudo guardar en la planilla · ')+esc(SY.err)+'</span> <button class="btn sm sec" data-act="syncre">Reintentar</button>';
   if(n)return ' <span class="badge sc">'+n+' movimiento(s) por guardar…</span>';
   if(sop===true)return ' <span class="badge ok">Movimientos guardados en la planilla ✓ ('+((C&&C.eventos&&C.eventos.length)||0)+')</span>';
   return ' <span class="badge dim">Comprobando el guardado en la planilla…</span>';
 }
 /* ============================== MOTOR: calcula tenencias ============================== */
 function analizar(){
-  var lines=[],byId={},warns=[],anul={},reg={},obras={},relev={},segs={},ne={};
+  var lines=[],byId={},warns=[],anul={},reg={},obras={},relev={},segs={},ne={},recl={};
   S.ev.forEach(function(e){if(e.tipo==='ANULA')anul[e.refEv]=1});
   var evs=S.ev.slice().sort(function(a,b){return a.ts-b.ts});
   function nl(o){o.restante=o.cant;o.cierres=[];lines.push(o);byId[o.id]=o;return o}
@@ -9731,6 +9807,7 @@ function analizar(){
   evs.forEach(function(e){
     if(anul[e.id]||e.tipo==='ANULA')return;
     var d=TIPOS[e.tipo]&&TIPOS[e.tipo].dir;
+    if(e.tipo==='RECLASIFICA'){e.items.forEach(function(it){recl[reclClave(it.desc)]=it.itemTipo});return}
     if(e.tipo==='OBRA_FIN'){obras[e.obra]={estado:'TERMINADA',fin:e.fecha,obs:e.obs};return}
     if(e.tipo==='OBRA_REABRE'){obras[e.obra]={estado:'ACTIVA',fin:'',obs:e.obs};return}
     if(e.tipo==='SEGUIMIENTO'){segs[e.obra+'|'+e.persona]=e;return}
@@ -9752,9 +9829,10 @@ function analizar(){
       }
     });
   });
+  lines.forEach(function(l){var r=recl[reclClave(l.desc)];if(r&&l.itemTipo!=='COD'&&l.itemTipo!==r){l.itemTipo=r;l.reclas=true}});
   var open=lines.filter(function(l){return l.restante>0});
   open.forEach(function(l){if(ne[l.id])l.noEnc=ne[l.id]});
-  return{lines:lines,byId:byId,warns:warns,reg:reg,anul:anul,open:open,obras:obras,relev:relev,segs:segs};
+  return{lines:lines,byId:byId,warns:warns,reg:reg,anul:anul,open:open,obras:obras,relev:relev,segs:segs,recl:recl};
 }
 function siglaDe(c){return c.split('-')[0]}
 function nextCodigo(sigla,extra){
@@ -9775,7 +9853,8 @@ function lineaAcciones(l){
   if(l.itemTipo==='CONS')b+='<button class="btn sm sec" data-act="mov" data-t="CONSUMIDO" data-l="'+esc(l.id)+'">Consumido</button>';
   else b+='<button class="btn sm sec" data-act="mov" data-t="CONSUMIDO" data-l="'+esc(l.id)+'">Consumido</button>';
   b+='<button class="btn sm sec" data-act="mov" data-t="TRASLADO" data-l="'+esc(l.id)+'">Traspasar</button>';
-  if(l.itemTipo==='SC')b+='<button class="btn sm warn" data-act="cod" data-l="'+esc(l.id)+'">Codificar</button>';
+  if(l.itemTipo==='SC')b+='<button class="btn sm warn" data-act="cod" data-l="'+esc(l.id)+'">Codificar</button><button class="btn sm ghost" data-act="recl" data-l="'+esc(l.id)+'" title="Marcar como consumible (se gasta)">Es consumible</button>';
+  if(l.itemTipo==='CONS')b+='<button class="btn sm ghost" data-act="recl" data-l="'+esc(l.id)+'" title="No es un consumible: es una herramienta que se devuelve">No es consumible</button>';
   if(l.itemTipo==='COD')b+='<button class="btn sm sec" data-act="mov" data-t="REPARACION" data-l="'+esc(l.id)+'">A reparar</button>';
   return '<div class="acts">'+b+'</div>';
 }
@@ -10338,7 +10417,7 @@ function obrasConocidas(){var s={};OBRAS.forEach(function(p){s[p]=1});S.ev.forEa
 
 function bodyOut(A){
   var h='<h4>Qué se entrega</h4><div class="mtabs">'
-   +[['COD','Herramienta con código'],['SC','Herramienta sin código'],['CONS','Consumible']].map(function(t){return '<button class="chip'+(M.addTab===t[0]?' on':'')+'" data-act="addtab" data-v="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div><div class="box">';
+   +[['COD','Herramienta con código'],['SC','Herramienta sin código (no consumible)'],['CONS','Consumible (se gasta)']].map(function(t){return '<button class="chip'+(M.addTab===t[0]?' on':'')+'" data-act="addtab" data-v="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div><small>¿Es consumible? Si <b>se gasta</b> (discos, mechas, electrodos, cintas, guantes…) elegí <b>Consumible</b>. Si <b>se devuelve</b> (aunque no tenga código) elegí <b>Herramienta</b>. Cada ítem agregado se puede pasar de uno a otro.</small><div class="box">';
   if(M.addTab==='COD'){
     var held={};A.open.forEach(function(l){if(l.itemTipo==='COD')held[l.codigo]=l});
     var libres=S.units.filter(function(u){return !held[u.codigo]&&u.estado==='APTO'&&!M.items.some(function(i){return i.codigo===u.codigo})});
@@ -10354,7 +10433,7 @@ function bodyOut(A){
   }
   h+='</div>';
   if(!M.items.length)h+='<div class="empty">Todavía no agregaste ítems.</div>';
-  else{h+='<div class="tw"><table><tr><th>Ítem</th><th>Cant.</th><th></th></tr>';M.items.forEach(function(it,i){h+='<tr><td>'+grupoTxt(it.itemTipo)+' <b>'+esc(it.codigo||it.desc)+'</b>'+(it.nuevoAlta?' <span class="badge ok">código nuevo</span>':'')+'<br><small>'+esc(it.desc)+'</small></td><td>'+it.cant+' '+(it.itemTipo==='CONS'?esc(it.unidad):'')+'</td><td><button class="btn sm bad" data-act="delit" data-i="'+i+'">Quitar</button></td></tr>'});h+='</table></div>'}
+  else{h+='<div class="tw"><table><tr><th>Ítem</th><th>Cant.</th><th></th></tr>';M.items.forEach(function(it,i){h+='<tr><td>'+grupoTxt(it.itemTipo)+' <b>'+esc(it.codigo||it.desc)+'</b>'+(it.nuevoAlta?' <span class="badge ok">código nuevo</span>':'')+'<br><small>'+esc(it.desc)+'</small></td><td>'+it.cant+' '+(it.itemTipo==='CONS'?esc(it.unidad):'')+'</td><td>'+(it.itemTipo==='COD'?'':'<button class="btn sm ghost" data-act="toggit" data-i="'+i+'">'+(it.itemTipo==='CONS'?'No es consumible':'Es consumible')+'</button> ')+'<button class="btn sm bad" data-act="delit" data-i="'+i+'">Quitar</button></td></tr>'});h+='</table></div>'}
   return h;
 }
 function allSiglas(){return Object.assign({},SIGLAS,S.extraSiglas||{})}
@@ -10421,6 +10500,7 @@ function guardarMov(){
   // altas de códigos nuevos
   items.forEach(function(it){if(it.nuevoAlta){if(!S.units.some(function(u){return u.codigo===it.codigo}))S.units.push({codigo:it.codigo,desc:it.desc,estado:'APTO',alta:hoy()})}});
   var e={id:nuevoId(),ts:Date.now(),fecha:M.fecha||hoy(),tipo:M.tipo,persona:M.persona,personaDest:M.tipo==='TRASLADO'?M.personaDest:'',obra:M.obra,remito:M.sn?'S/N':M.remito,remSN:M.sn,motivo:M.sn?M.motivo:'',obs:M.obs,items:items,user:'demo'};
+  if(dir==='out'){var Ar=analizar();items.forEach(function(it){if(it.itemTipo==='COD')return;var cur=Ar.recl[reclClave(it.desc)];if(cur&&cur!==it.itemTipo)S.ev.push(reclEvento(it.desc,it.itemTipo,'Elegido al cargar el movimiento'))})}
   S.ev.push(e);save();M=null;$('modal').innerHTML='';render();toast('Movimiento '+e.id+' guardado · remito '+e.remito);
 }
 function nuevoId(){S.seq=(S.seq||S.ev.length)+1;var d=new Date(),p=function(n){return ('0'+n).slice(-2)};return 'EV-'+String(d.getFullYear()).slice(-2)+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
@@ -10491,6 +10571,8 @@ document.addEventListener('click',function(ev){
   else if(a==='nuevo')openMov({});
   else if(a==='mov')openMov({tipo:t.dataset.t,persona:t.dataset.p,obra:(t.dataset.t==='PARA_OBRA'?t.dataset.o:''),filtroObra:t.dataset.fo||(t.dataset.t==='DEVUELTO'?t.dataset.o:''),lineId:t.dataset.l,all:t.dataset.all==='1',same:t.dataset.same==='1'});
   else if(a==='cod')openCod(t.dataset.l);
+  else if(a==='recl')reclasificar(t.dataset.l);
+  else if(a==='toggit'){readModal();toggleItem(+t.dataset.i);drawModal()}
   else if(a==='mcancel'){M=null;R=null;G=null;$('modal').innerHTML=''}
   else if(a==='relf'){FILT.rel=t.dataset.v;render()}
   else if(a==='relini')relInicial();
@@ -10837,6 +10919,7 @@ window.__cxCircRecargar=async function(){
 // guarda movimientos nuevos (y los ajustes) en la planilla; antes comprueba que el script tenga instalado el guardado
 window.__cxCircGuardar=async function(eventos,datos){
   if(CIRC_SOPORTA!==true){await window.__cxCircRecargar()}
+  if(CIRC_SOPORTA===null)throw Error('no se pudo comprobar la planilla (sin conexión o sin sesión)');
   if(CIRC_SOPORTA!==true)throw Error('El script de la planilla todavía no tiene instalado el guardado de movimientos (ver INSTRUCCIONES-base-de-datos.md).');
   var payload={accion:'circ-guardar'};if(eventos&&eventos.length)payload.eventos=eventos;if(datos)payload.datos=datos;
   var r=await apiPostSeguro(payload);
