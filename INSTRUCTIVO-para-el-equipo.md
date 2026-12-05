@@ -97,7 +97,7 @@ Pestaña **Consumibles**:
 - **Por artículo**: total y quién lo tiene, con el remito de cada uno.
 - Los nombres se **normalizan** por familia + tipo + medida: "MECHA WIDIA Nº8", "MECHA WIDIA N°8" y "MECHA WIDIA 8 MM" son **el mismo artículo** (se conserva el nombre original debajo).
 - Pinzas, kits, estuches y cargadores **no** son consumibles.
-- Los consumibles **no restan del Stock**: solo registran qué se llevó cada persona y qué pasó (consumido o devuelto, aunque sea parcial).
+- Los consumibles **no restan del Stock** (todavía no están cargados ahí): solo registran qué se llevó cada persona y qué pasó (consumido o devuelto, aunque sea parcial). Cuando se carguen al stock, se usa la pestaña *Del stock (descuenta)*.
 
 **¿Es consumible o no?**
 - Al cargar una salida, las pestañas son *Herramienta con código*, *Herramienta sin código (no consumible)* y *Consumible (se gasta)*; cada ítem agregado tiene un botón **Es consumible / No es consumible**.
@@ -106,12 +106,13 @@ Pestaña **Consumibles**:
 ### 4.7 Registrar una entrega (a cargo o para obra)
 Botón **+ Registrar / entregar** (arriba del panel). Es solo para **salidas**; el relevamiento tiene su propia pestaña.
 1. Completar **quién recibe**, **tipo de entrega** (*Para obra* o *A cargo del personal*), obra (si es para obra), fecha, **Nº de remito** (si no hay, queda S/N para regularizar) y quién hace la carga. Cada dato se pide una sola vez.
-2. Armar la lista con **+ Agregar**, tantas veces como haga falta. Hay tres tipos de ítem:
-   - **Del stock** (consumible / EPP): producto y cantidad; **descuenta stock**.
+2. Armar la lista con **+ Agregar**, tantas veces como haga falta (se pueden mezclar tipos). Hay cuatro tipos de ítem:
+   - **Consumible** (pestaña por defecto): descripción, cantidad y unidad (sugiere los nombres ya usados). **No descuenta stock** porque todavía no están cargados al stock; solo queda registrado quién lo tiene, con qué remito y para qué obra.
    - **Herramienta con código**: queda a cargo de la persona.
    - **Herramienta sin código**: se carga por descripción y cantidad (se puede codificar después).
-3. **Revisar entrega** muestra todo junto (lo que sale y cuánto queda en stock) → **Confirmar y guardar**.
-- Cada producto del stock se revisa y se guarda con las mismas validaciones de siempre. Si uno falla, se avisa cuáles se guardaron y los que faltan quedan en la lista.
+   - **Del stock (descuenta)**: para cuando los consumibles/EPP ya estén cargados en el stock; este sí descuenta.
+3. **Revisar entrega** muestra todo junto → **Confirmar y guardar**. Si quedó algo escrito sin tocar *+ Agregar*, se suma solo.
+- Los consumibles y herramientas **no llaman al stock**: solo se registran en el circuito. Cada producto "del stock" se revisa y se guarda con las mismas validaciones de siempre; si uno falla, se avisa cuáles se guardaron y los que faltan quedan en la lista.
 - La entrega completa queda como **un movimiento del circuito** (persona, obra, remito) y aparece enseguida en **Por persona** y **Consumibles**.
 - El **ingreso de stock** o un producto nuevo se registra desde el enlace al pie de esa ventana.
 - Arriba del circuito no se muestran avisos de estado; solo aparece "N movimientos sin guardar en la planilla" (con **Guardar ahora**) si alguno no llegó a guardarse.

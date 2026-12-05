@@ -11016,14 +11016,14 @@ var css='<style id="entrega-css">'
 +'#entregaDlg .eg-seg button{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg-card);color:var(--txt-dim);cursor:pointer;font:inherit;font-size:13px}'
 +'#entregaDlg .eg-seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}'
 +'#entregaDlg .eg-add{display:grid;grid-template-columns:1fr 120px auto;gap:10px;align-items:end}'
-+'#entregaDlg .eg-add.una{grid-template-columns:1fr auto}'
++'#entregaDlg .eg-add.una{grid-template-columns:1fr auto}#entregaDlg .eg-add.cons{grid-template-columns:1fr 110px 100px auto}'
 +'#entregaDlg .eg-add .btn{margin-bottom:0;white-space:nowrap}'
 +'#entregaDlg .eg-fila{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}'
 +'#entregaDlg .eg-fila>div:first-child{flex:1;min-width:0}#entregaDlg .eg-tag{font-size:11px;background:var(--accent-soft);border-radius:6px;padding:1px 6px}'
 +'#entregaDlg .eg-pie{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}'
 +'#entregaDlg dl{display:grid;grid-template-columns:170px 1fr;gap:8px 12px;font-size:14px}#entregaDlg dt{color:var(--txt-dim)}#entregaDlg dd{margin:0;overflow-wrap:anywhere}'
 +'#entregaDlg #egMsg{min-height:20px;margin:12px 0 0;font-size:13px}#entregaDlg .eg-link{margin:14px 0 0;font-size:12px}#entregaDlg .eg-link a{color:var(--txt-dim)}'
-+'@media(max-width:620px){#entregaDlg .eg-grid,#entregaDlg .eg-add,#entregaDlg .eg-add.una{grid-template-columns:1fr}#entregaDlg dl{grid-template-columns:1fr}}'
++'@media(max-width:620px){#entregaDlg .eg-grid,#entregaDlg .eg-add,#entregaDlg .eg-add.una,#entregaDlg .eg-add.cons{grid-template-columns:1fr}#entregaDlg dl{grid-template-columns:1fr}}'
 +'</style>';
 var html='<dialog id="entregaDlg" aria-labelledby="egTitulo"><h2 id="egTitulo">Registrar entrega</h2>'
 +'<div id="egForm"><div class="eg-grid">'
@@ -11033,8 +11033,9 @@ var html='<dialog id="entregaDlg" aria-labelledby="egTitulo"><h2 id="egTitulo">R
 +'<label>Fecha de entrega<input id="egFecha" type="date"></label>'
 +'<label>Nº de remito<input id="egRemito" placeholder="Si no tiene, dejalo vacío"></label>'
 +'<label>¿Quién hace esta carga?<input id="egOperador" placeholder="Tu nombre"></label></div>'
-+'<div class="eg-items"><div class="eg-seg"><button type="button" data-m="STOCK" class="on">Del stock (consumible / EPP)</button><button type="button" data-m="COD">Herramienta con código</button><button type="button" data-m="SC">Herramienta sin código</button></div>'
-+'<div id="egMSTOCK" class="eg-add"><label>Producto<input id="egProd" list="egProds" placeholder="Escribí para buscar…" autocomplete="off"></label><label>Cantidad<input id="egCant" type="number" min="0" step="any"></label><button type="button" class="btn" id="egAddStock">+ Agregar</button></div><datalist id="egProds"></datalist>'
++'<div class="eg-items"><div class="eg-seg"><button type="button" data-m="CONS" class="on">Consumible</button><button type="button" data-m="COD">Herramienta con código</button><button type="button" data-m="SC">Herramienta sin código</button><button type="button" data-m="STOCK">Del stock (descuenta)</button></div>'
++'<div id="egMCONS" class="eg-add cons"><label>Consumible<input id="egConsDesc" list="egConsCat" placeholder="Ej. DISCO DE CORTE 115 MM" autocomplete="off"></label><label>Cantidad<input id="egConsCant" type="number" min="0" step="any"></label><label>Unidad<select id="egConsUn"><option>UN</option><option>PAR</option><option>KG</option><option>MTS</option><option>ROLLO</option><option>CAJA</option><option>LT</option></select></label><button type="button" class="btn" id="egAddCons">+ Agregar</button></div><datalist id="egConsCat"></datalist>'
++'<div id="egMSTOCK" class="eg-add" hidden><label>Producto<input id="egProd" list="egProds" placeholder="Escribí para buscar…" autocomplete="off"></label><label>Cantidad<input id="egCant" type="number" min="0" step="any"></label><button type="button" class="btn" id="egAddStock">+ Agregar</button></div><datalist id="egProds"></datalist>'
 +'<div id="egMCOD" class="eg-add una" hidden><label>Código<input id="egCod" list="egCods" placeholder="Ej. AMO-003" autocomplete="off"></label><button type="button" class="btn" id="egAddCod">+ Agregar</button></div><datalist id="egCods"></datalist>'
 +'<div id="egMSC" class="eg-add" hidden><label>Descripción<input id="egDesc" placeholder="Ej. PALA CORAZÓN"></label><label>Cantidad<input id="egCantSc" type="number" min="1" step="1" value="1"></label><button type="button" class="btn" id="egAddSc">+ Agregar</button></div>'
 +'<div id="egLista"></div></div>'
@@ -11046,7 +11047,7 @@ var html='<dialog id="entregaDlg" aria-labelledby="egTitulo"><h2 id="egTitulo">R
 +'<p class="eg-link"><a href="#" id="egIngreso">Registrar ingreso de stock o un producto nuevo</a></p></dialog>';
 document.body.insertAdjacentHTML('beforeend',css+html);
 
-var lista=[],modo='STOCK',multi=null,ocupado=false,mapaProd={};
+var lista=[],modo='CONS',multi=null,ocupado=false,mapaProd={};
 function msg(t,mal){var m=$('egMsg');m.textContent=t||'';m.style.color=mal?'var(--bad-fg,#f87171)':''}
 function bloquear(v){ocupado=v;document.querySelectorAll('#entregaDlg button,#entregaDlg input,#entregaDlg select,#entregaDlg textarea').forEach(function(e){e.disabled=v})}
 function tipoObra(){return $('egTipo').value==='PARA_OBRA'}
@@ -11066,6 +11067,7 @@ function poblar(){
   mapaProd={};
   $('egProds').innerHTML=productos().map(function(p){var e=etiqueta(p);mapaProd[e]=p;return '<option value="'+E(e)+'"></option>'}).join('');
   $('egCods').innerHTML=libres().map(function(u){return '<option value="'+E(u.codigo)+'">'+E(u.desc)+'</option>'}).join('');
+  try{var w=$('cxFrame').contentWindow,cat=(w&&w.consCat)?w.consCat():[];$('egConsCat').innerHTML=cat.map(function(c){return '<option value="'+E(c)+'"></option>'}).join('')}catch(e){}
   try{
     var D=window.__cxDatos&&window.__cxDatos(),pers={},obras={};
     ((D&&D.hold)||[]).forEach(function(h){if(h.persona&&h.persona!=='SIN PERSONA')pers[h.persona]=1;if(h.obra)obras[h.obra]=1});
@@ -11085,7 +11087,7 @@ function pintarLista(){
   var box=$('egLista');
   if(!lista.length){box.innerHTML='';return}
   box.innerHTML='<b style="font-size:13px;display:block;margin-top:12px">En esta entrega ('+lista.length+')</b>'+lista.map(function(x,i){
-    var tag=x.t==='STOCK'?'Stock':x.t==='COD'?'Herramienta':'Sin código';
+    var tag=x.t==='STOCK'?'Del stock':x.t==='COD'?'Herramienta':x.t==='CONS'?'Consumible':'Sin código';
     var nombre=x.t==='COD'?x.codigo:x.descripcion,sub=x.t==='COD'?x.desc:(x.t==='STOCK'&&x.marca&&x.marca!=='—'?x.marca:'');
     var cant=x.t==='COD'?'1 un.':num(x.cantidad)+' '+E(x.unidad||'un.');
     return '<div class="eg-fila"><div><span class="eg-tag">'+tag+'</span> <b>'+E(nombre)+'</b>'+(sub?'<br><small>'+E(sub)+'</small>':'')+'</div><div style="white-space:nowrap">'+cant+'</div><button type="button" class="btn small" style="width:auto" data-eg-quitar="'+i+'">Quitar</button></div>';
@@ -11093,7 +11095,7 @@ function pintarLista(){
 }
 function refrescar(){
   $('egObraLabel').hidden=!tipoObra();
-  ['STOCK','COD','SC'].forEach(function(m){$('egM'+m).hidden=modo!==m});
+  ['CONS','COD','SC','STOCK'].forEach(function(m){$('egM'+m).hidden=modo!==m});
   document.querySelectorAll('#entregaDlg .eg-seg button').forEach(function(b){b.classList.toggle('on',b.dataset.m===modo)});
   $('egRevisar').textContent='Revisar entrega'+(lista.length?' ('+lista.length+(lista.length===1?' ítem':' ítems')+')':'');
   pintarLista();
@@ -11109,6 +11111,13 @@ function agregarStock(){
   if(ya)ya.cantidad=tot;else lista.push({t:'STOCK',producto_id:String(p.id),descripcion:p.descripcion,marca:p.marca||'',unidad:p.unidad||'UN',familia:p.familia||'',zona:p.zona||'',lugar:p.ubicacion_deposito||'',minimo:Number(p.stock_minimo)||0,cantidad:tot});
   $('egProd').value='';$('egCant').value='';msg('');refrescar();return true;
 }
+function agregarCons(){
+  var d=U($('egConsDesc').value);if(!d)return null;
+  var c=Number($('egConsCant').value);if(!(c>0)){msg('Indicá la cantidad.',true);return false}
+  var un=$('egConsUn').value||'UN',ya=lista.filter(function(x){return x.t==='CONS'&&U(x.descripcion)===d&&x.unidad===un})[0];
+  if(ya)ya.cantidad+=c;else lista.push({t:'CONS',descripcion:d,cantidad:c,unidad:un});
+  $('egConsDesc').value='';$('egConsCant').value='';msg('');refrescar();return true;
+}
 function agregarCod(){
   var cod=U($('egCod').value);if(!cod)return null;
   var u=libres().filter(function(x){return x.codigo===cod})[0];
@@ -11123,7 +11132,7 @@ function agregarSc(){
   $('egDesc').value='';$('egCantSc').value=1;msg('');refrescar();return true;
 }
 function agregarPendiente(){ // lo que quedó escrito arriba sin tocar "+ Agregar" se suma solo
-  var r=modo==='STOCK'?agregarStock():modo==='COD'?agregarCod():agregarSc();
+  var r=modo==='STOCK'?agregarStock():modo==='COD'?agregarCod():modo==='CONS'?agregarCons():agregarSc();
   return r!==false;
 }
 
@@ -11131,6 +11140,7 @@ function agregarPendiente(){ // lo que quedó escrito arriba sin tocar "+ Agrega
 function idEv(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)};return 'EV-'+String(d.getFullYear()).slice(-2)+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
 function itemCirc(x){
   if(x.t==='COD')return{itemTipo:'COD',key:x.codigo,codigo:x.codigo,desc:x.desc,unidad:'UN',cant:1};
+  if(x.t==='CONS')return{itemTipo:'CONS',key:'CO:'+U(x.descripcion),codigo:'',desc:U(x.descripcion),unidad:x.unidad||'UN',cant:x.cantidad};
   if(x.t==='SC')return{itemTipo:'SC',key:'SC:'+U(x.descripcion),codigo:'',desc:U(x.descripcion),unidad:'UN',cant:x.cantidad};
   return{itemTipo:'CONS',key:'CO:'+U(x.descripcion),codigo:'',desc:U(x.descripcion),unidad:x.unidad||'UN',cant:x.cantidad};
 }
@@ -11178,6 +11188,7 @@ async function revisar(){
     var pares=[['Recibe',receptor],['Entrega',paraObra?'Para obra · '+obra:'A cargo del personal'],['Fecha',fmtF(fecha)],['Remito',remito||'Sin remito (queda S/N para regularizar)']];
     planes.forEach(function(p){pares.push([p.plan.descripcion,'sale '+num(p.plan.cantidad)+' '+(p.plan.unidad||'')+' · queda '+num((p.plan.stock_anterior||0)-p.plan.cantidad)])});
     lista.filter(function(x){return x.t==='COD'}).forEach(function(h){pares.push([h.codigo,h.desc+' · queda a cargo (no mueve stock)'])});
+    lista.filter(function(x){return x.t==='CONS'}).forEach(function(h){pares.push([h.descripcion,num(h.cantidad)+' '+h.unidad.toLowerCase()+' · consumible (no descuenta stock)'])});
     lista.filter(function(x){return x.t==='SC'}).forEach(function(h){pares.push([h.descripcion,num(h.cantidad)+' un. · sin código (no mueve stock)'])});
     $('egResumen').innerHTML=pares.map(function(x){return '<dt>'+E(x[0])+'</dt><dd>'+E(x[1])+'</dd>'}).join('');
     $('egForm').hidden=true;$('egRevision').hidden=false;msg('Revisá los datos antes de confirmar.');
@@ -11220,8 +11231,8 @@ async function guardar(){
 /* --- abrir / cerrar --- */
 function abrir(){
   if(isDemo||!auth.currentUser){showToast('Ingresá al sistema para registrar una carga.',true);return}
-  lista=[];multi=null;modo='STOCK';
-  ['egReceptor','egObra','egRemito','egObs','egProd','egCant','egCod','egDesc'].forEach(function(id){$(id).value=''});
+  lista=[];multi=null;modo='CONS';
+  ['egReceptor','egObra','egRemito','egObs','egProd','egCant','egCod','egDesc','egConsDesc','egConsCant'].forEach(function(id){$(id).value=''});
   $('egTipo').value='PARA_OBRA';$('egCantSc').value=1;$('egFecha').value=hoyIso();$('egFecha').max=hoyIso();
   try{$('egOperador').value=localStorage.getItem('rpm_registrado_por')||''}catch(e){}
   $('egForm').hidden=false;$('egRevision').hidden=true;$('egFin').hidden=true;msg('');
@@ -11234,6 +11245,8 @@ function cerrar(){if(!ocupado)$('entregaDlg').close()}
 /* --- enganches --- */
 $('egAddStock').onclick=agregarStock;$('egAddCod').onclick=agregarCod;$('egAddSc').onclick=agregarSc;
 $('egCant').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();agregarStock()}});
+$('egAddCons').onclick=agregarCons;
+$('egConsCant').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();agregarCons()}});
 $('egCod').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();agregarCod()}});
 $('egCantSc').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();agregarSc()}});
 $('egDesc').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();agregarSc()}});
