@@ -8918,9 +8918,9 @@ small{color:var(--txt-dim)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 6px;max-width:1150px;margin:0 auto;flex-wrap:wrap}
 .top h1{margin:0;font-size:20px}
 .top p{margin:2px 0 0;color:var(--txt-dim);font-size:13px}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;max-width:1150px;margin:0 auto;scrollbar-width:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;max-width:1150px;margin:0 auto}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:0 0 auto;background:var(--bg-elev);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;color:var(--txt-dim);white-space:nowrap}
+.tab{flex:0 0 auto;background:var(--bg-elev);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--txt-dim);white-space:nowrap}
 .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .tab .n{background:var(--bad-bg);color:var(--bad-fg);border-radius:999px;font-size:11px;padding:1px 7px;margin-left:6px}
 main{max-width:1150px;margin:0 auto;padding:6px 16px}
@@ -8968,6 +8968,7 @@ th,td{padding:7px 6px;border-bottom:1px solid var(--line-soft);text-align:left;v
 th{color:var(--txt-dim);font-weight:500;font-size:13px}
 .tw{overflow-x:auto}
 .acts{display:flex;gap:5px;flex-wrap:wrap}
+.mas{margin-top:5px}.mas summary{list-style:none;cursor:pointer;display:inline-block}.mas summary::-webkit-details-marker{display:none}.mas[open] .acts{margin-top:5px}
 .empty{text-align:center;color:var(--txt-dim);padding:26px 10px;border:1px dashed var(--line);border-radius:12px}
 .age.old{color:var(--bad-fg);font-weight:600}.age.mid{color:var(--amber)}
 .rem{font-family:ui-monospace,Consolas,monospace;background:var(--bg-elev);border:1px solid var(--line);border-radius:6px;padding:0 6px}
@@ -9002,7 +9003,7 @@ h4{margin:10px 0 4px}
 </style>
 </head>
 <body>
-<div class="banner">PRUEBA · lo que tiene cada persona se calcula desde la BASE DE DATOS subida o desde las hojas (solo lectura) · lo que registres en el circuito (entregas, traslados, devoluciones, consumos…) se guarda en la planilla, hoja “Movimientos Circuito Herramientas”, y el navegador solo guarda una copia · además escriben en la planilla las cargas “Subir y reemplazar” de Base de datos (hoja BASE DE DATOS) y Subir relevamiento (hoja Listado de Equipos y herramient)</div>
+<div class="banner" title="Lo que tiene cada persona se calcula desde la BASE DE DATOS subida o desde las hojas (solo lectura). Lo que registres en el circuito se guarda en la hoja Movimientos Circuito Herramientas y el navegador solo guarda una copia. Las cargas Subir y reemplazar escriben en las hojas BASE DE DATOS y Listado de Equipos y herramient.">COPIA DE PRUEBA · lo que registres se guarda en la planilla (hoja “Movimientos Circuito Herramientas”)</div>
 <div class="top">
   <div><h1>Circuito de herramientas · consumibles · remitos</h1>
   <p>Todo movimiento lleva remito, persona y obra. Se puede ver por persona, por obra o por remito. Con código o sin código.</p><p id="origenTxt" style="margin-top:6px"></p></div>
@@ -9613,6 +9614,11 @@ function toggleItem(i){
 
 /* ----- pantalla Consumibles ----- */
 FILT.cv='persona';FILT.cf='';FILT.cq='';
+function consAcciones(l){
+  var id=esc(l.id);
+  return '<div class="acts" style="flex-wrap:nowrap"><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-l="'+id+'">Devolver</button><button class="btn sm sec" data-act="mov" data-t="CONSUMIDO" data-l="'+id+'">Consumido</button></div>'
+   +'<details class="mas"><summary class="btn sm ghost">Más ▾</summary><div class="acts"><button class="btn sm sec" data-act="mov" data-t="TRASLADO" data-l="'+id+'">Traspasar</button><button class="btn sm ghost" data-act="recl" data-l="'+id+'" title="No es un consumible: es una herramienta que se devuelve">No es consumible</button></div></details>';
+}
 function consNum(n){return String(Math.round(n*100)/100).replace('.',',')}
 /* "8 mechas · 2 discos" a partir de las líneas de una persona */
 function consResumenFam(items){
@@ -9676,7 +9682,7 @@ function vConsumiblesNorm(A){
            +'<td>'+remTag(l.remito,l.remSN)+(l.remSN?'<br><small>'+esc(l.motivo||'sin remito')+'</small>':'')+'</td>'
            +'<td>'+(l.obra?esc(l.obra):'<small>— a cargo general —</small>')+'<br><small>'+esc(TIPOS[l.tipoMov].lbl)+'</small></td>'
            +'<td>'+fmtF(l.fecha)+'<br>'+edad(l.fecha)+'</td>'
-           +'<td>'+lineaAcciones(l)+'</td></tr>';
+           +'<td style="min-width:150px">'+consAcciones(l)+'</td></tr>';
         }).join('')+'</table></div></div>';
     });
     return h;
@@ -9709,7 +9715,7 @@ function vConsumiblesNorm(A){
 /* ============================== MOVIMIENTOS DEL CIRCUITO · guardado en la planilla ============================== */
 /* Cada movimiento que se registra se manda a la hoja "Movimientos Circuito Herramientas" de la planilla.
    El navegador queda como copia: si se borra, al volver a entrar los movimientos se recuperan desde la planilla. */
-var SY={busy:false,err:'',t:null,noInst:false};
+var SY={busy:false,err:'',t:null,noInst:false,sinCheck:false};
 function bridgeCirc(){try{return parent.__cxCircDatos?parent.__cxCircDatos():null}catch(e){return null}}
 function circSoporta(){try{return parent.__cxCircSoporta?parent.__cxCircSoporta():null}catch(e){return null}}
 /* Los números de movimiento viejos (EV-0001) se repetían entre navegadores: se les agrega un sufijo propio una sola vez. */
@@ -9750,7 +9756,7 @@ function syncLater(){clearTimeout(SY.t);SY.t=setTimeout(sync,500)}
 async function sync(){
   if(SY.busy||!USER)return;
   var sop0=circSoporta();
-  if(sop0===true)SY.noInst=false;                           // ya se instaló: se retoma el guardado
+  if(sop0===true){SY.noInst=false;SY.sinCheck=false}                           // ya se instaló: se retoma el guardado
   if(sop0===false||SY.noInst){SY.noInst=true;SY.err='';setOrigenTxt();return}   // el script todavía no tiene instalado el guardado: estado tranquilo, sin reintentos
   var pend=pendientes(),dj=datosActualJSON(USER),datosPend=(USER.datosSync!==dj);
   if(!pend.length&&!datosPend){setOrigenTxt();return}
@@ -9768,7 +9774,8 @@ async function sync(){
     }
     try{localStorage.setItem(KEY,JSON.stringify(USER))}catch(e){}
   }catch(e){
-    if(/no tiene instalado|todav[ií]a no tiene/i.test(e.message)){SY.noInst=true;SY.err=''}   // no es un error: falta instalar el script
+    if(/no tiene instalado|todav[ií]a no tiene/i.test(e.message)){SY.noInst=true;SY.err='';SY.sinCheck=false}
+    else if(/no se pudo comprobar/i.test(e.message)){SY.noInst=true;SY.err='';SY.sinCheck=true}   // no es un error: falta instalar el script
     else SY.err=/confirmar|ocupado/i.test(e.message)?'la planilla no respondió (se reintenta sola en 30 segundos)':e.message
   }
   SY.busy=false;setOrigenTxt();
@@ -9776,12 +9783,12 @@ async function sync(){
 }
 function syncBadge(){
   var C=bridgeCirc(),sop=circSoporta(),n=USER?pendientes().length:0;
-  if(sop===false||SY.noInst)return ' <span class="badge dim" title="Para que los movimientos queden también en la planilla hay que instalar el guardado en el script (ver INSTRUCCIONES-base-de-datos.md). Mientras tanto se guardan en este navegador.">Movimientos: solo en este navegador · falta instalar el guardado en la planilla</span>';
+  if(sop===false||SY.noInst)return ' <span class="badge dim" title="'+(SY.sinCheck?'No se pudo consultar la planilla (sin conexión o sin sesión). Se vuelve a comprobar sola cada 90 segundos.':'Para que los movimientos queden también en la planilla hay que instalar el guardado en el script (ver INSTRUCCIONES-base-de-datos.md). Mientras tanto se guardan en este navegador.')+'">Movimientos: solo en este navegador · '+(SY.sinCheck?'no se pudo comprobar la planilla':'falta instalar el guardado en la planilla')+'</span> <button class="btn sm ghost" data-act="syncre">Comprobar de nuevo</button>';
   if(SY.busy)return ' <span class="badge dim">Guardando movimientos en la planilla…</span>';
   if(SY.err)return ' <span class="badge bad">'+(n?n+' movimiento(s) sin guardar en la planilla · ':'No se pudo guardar en la planilla · ')+esc(SY.err)+'</span> <button class="btn sm sec" data-act="syncre">Reintentar</button>';
   if(n)return ' <span class="badge sc">'+n+' movimiento(s) por guardar…</span>';
   if(sop===true)return ' <span class="badge ok">Movimientos guardados en la planilla ✓ ('+((C&&C.eventos&&C.eventos.length)||0)+')</span>';
-  return ' <span class="badge dim">Comprobando el guardado en la planilla…</span>';
+  return ' <span class="badge dim">Comprobando el guardado en la planilla…</span> <button class="btn sm ghost" data-act="syncre">Comprobar de nuevo</button>';
 }
 /* ============================== MOTOR: calcula tenencias ============================== */
 function analizar(){
@@ -10589,7 +10596,7 @@ document.addEventListener('click',function(ev){
   else if(a==='rlbcat'){FILT.rb=t.dataset.v;render()}
   else if(a==='rlvista'){FILT.rv=t.dataset.v;render()}
   else if(a==='rlcsv')rlCsv();
-  else if(a==='syncre'){SY.err='';sync()}
+  else if(a==='syncre'){SY.err='';SY.noInst=false;SY.sinCheck=false;Promise.resolve(parent.__cxCircRecargar&&parent.__cxCircRecargar()).then(function(){sync()})}
   else if(a==='cfam'){FILT.cf=t.dataset.v;render()}
   else if(a==='cvista'){FILT.cv=t.dataset.v;render()}
   else if(a==='relev')openRelev(t.dataset.p);
