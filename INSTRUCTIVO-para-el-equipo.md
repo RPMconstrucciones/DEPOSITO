@@ -103,13 +103,18 @@ Pestaña **Consumibles**:
 - Al cargar una salida, las pestañas son *Herramienta con código*, *Herramienta sin código (no consumible)* y *Consumible (se gasta)*; cada ítem agregado tiene un botón **Es consumible / No es consumible**.
 - Para corregir algo ya cargado: botón **No es consumible / Es consumible** en la línea. Se guarda como un movimiento más (`RECLASIFICA`), vale para todo el mismo artículo, **no borra nada** y se puede volver a cambiar.
 
-### 4.7 Registrar una entrega con varios ítems
-Botón **+ Registrar / entregar** (arriba del panel) → entregar a una persona:
-1. Completar quién recibe, **tipo de entrega** (*Para obra* o *A cargo del personal*), obra, fecha y **Nº de remito** (si no hay, se deja vacío y queda S/N para regularizar).
-2. Elegir un producto del stock y la cantidad → **+ Agregar a la lista**. Repetir con todo lo que lleva. Se puede sumar también una **herramienta por su código** (queda a cargo de la persona, no mueve stock).
+### 4.7 Registrar una entrega (a cargo o para obra)
+Botón **+ Registrar / entregar** (arriba del panel). Es solo para **salidas**; el relevamiento tiene su propia pestaña.
+1. Completar **quién recibe**, **tipo de entrega** (*Para obra* o *A cargo del personal*), obra (si es para obra), fecha, **Nº de remito** (si no hay, queda S/N para regularizar) y quién hace la carga. Cada dato se pide una sola vez.
+2. Armar la lista con **+ Agregar**, tantas veces como haga falta. Hay tres tipos de ítem:
+   - **Del stock** (consumible / EPP): producto y cantidad; **descuenta stock**.
+   - **Herramienta con código**: queda a cargo de la persona.
+   - **Herramienta sin código**: se carga por descripción y cantidad (se puede codificar después).
 3. **Revisar entrega** muestra todo junto (lo que sale y cuánto queda en stock) → **Confirmar y guardar**.
-- Cada producto del stock se revisa y se guarda con las mismas validaciones de siempre (descuenta stock). Si uno falla, se avisa cuáles se guardaron y los que faltan quedan en la lista.
+- Cada producto del stock se revisa y se guarda con las mismas validaciones de siempre. Si uno falla, se avisa cuáles se guardaron y los que faltan quedan en la lista.
 - La entrega completa queda como **un movimiento del circuito** (persona, obra, remito) y aparece enseguida en **Por persona** y **Consumibles**.
+- El **ingreso de stock** o un producto nuevo se registra desde el enlace al pie de esa ventana.
+- Arriba del circuito no se muestran avisos de estado; solo aparece "N movimientos sin guardar en la planilla" (con **Guardar ahora**) si alguno no llegó a guardarse.
 
 ---
 
