@@ -8160,7 +8160,7 @@ document.getElementById('informeHerrCerrar').onclick=()=>document.getElementById
   </div>
   <label>Nombre y medida / detalle<input id="rnDescripcion" placeholder="Ej.: disco de corte 115 × 1 mm" required></label>
   <div class="rn-grid"><label>Marca (opcional)<input id="rnMarca"></label><label id="rnLugarLabel">Depósito / ubicación<input id="rnLugar" value="ARISMENDI"></label></div>
-  <div id="rnSalida" hidden><div class="rn-grid"><label>¿Quién recibe?<input id="rnReceptor"></label><label>Obra / destino<input id="rnDestinoEntrega"></label><label>Fecha de entrega<input id="rnFechaEntrega" type="date"></label></div></div>
+  <div id="rnSalida" hidden><div class="rn-grid"><label>¿Quién recibe?<input id="rnReceptor"></label><label id="rnTipoSalidaLabel">Tipo de entrega<select id="rnTipoSalida"><option value="PARA_OBRA">Para obra</option><option value="A_CARGO">A cargo del personal</option></select></label><label id="rnDestinoLabel">Obra / destino<input id="rnDestinoEntrega"></label><label>Fecha de entrega<input id="rnFechaEntrega" type="date"></label><label id="rnRemitoLabel">Nº de remito<input id="rnRemito" placeholder="Si no tiene, dejalo vacío"></label></div></div>
   <div id="rnDatosProducto"><div class="rn-grid">
    <label>Familia<input id="rnFamilia" placeholder="Ej.: DISCOS DE CORTE"></label><label>Zona<input id="rnZona" value="CONSUMIBLES" list="rnZonas"><datalist id="rnZonas"></datalist></label>
    <label>Unidad de control<input id="rnUnidad" list="rnUnidades" value="UN"><datalist id="rnUnidades"><option value="UN"><option value="CAJA"><option value="PAQUETE"><option value="PAR"><option value="L"><option value="M"></datalist></label>
@@ -8178,6 +8178,7 @@ document.getElementById('informeHerrCerrar').onclick=()=>document.getElementById
    </div><p class="rn-hint">Si el código ya existe, revisarás su nueva ubicación y estado. Se conservan sus datos de identificación y su fecha de alta original.</p>
    <label>Foto (opcional)<input id="rnFoto" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="rnFotoPreview" hidden alt="Foto de la herramienta encontrada">
   </div>
+  <div id="rnListaBox" hidden><button type="button" class="btn" id="rnAgregar">+ Agregar a la lista</button><label>Herramienta con código (opcional)<div style="display:flex;gap:8px;align-items:center"><input id="rnHerrCod" list="rnHerrCods" placeholder="Ej. AMO-003"><datalist id="rnHerrCods"></datalist><button type="button" class="btn" id="rnAgregarHerr">+ Agregar</button></div></label><div id="rnLista"></div></div>
   <label>Observaciones<textarea id="rnObservaciones" rows="2" placeholder="Datos que falten, condición, detalle del relevamiento…"></textarea></label>
   <button type="submit" class="btn primary" id="rnRevisar">Revisar antes de guardar</button>
  </form>
@@ -8896,8 +8897,13 @@ tenEl('tenLoteRevisado').addEventListener('change',()=>{if(tenEl('tenLoteRevisad
 #panel-herramientas > :not(#cxHost){display:none!important}
 #cxHost{margin:0}
 #cxFrame{display:block;width:100%;height:calc(100vh - 150px);min-height:640px;border:1px solid var(--line);border-radius:12px;background:#0b1220}
-.cx-badge-prueba{position:fixed;left:12px;bottom:12px;z-index:90;background:var(--amber-soft);color:var(--amber);border:1px solid #5a4410;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-</style><div class="cx-badge-prueba">COPIA DE PRUEBA · circuito de herramientas</div><script type="text/plain" id="cxSrc"><!DOCTYPE html>
+.cx-badge-prueba{position:fixed;left:12px;bottom:12px;z-index:90;background:var(--amber-soft);color:var(--amber);border:1px solid #5a4410;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+/* ventana "Registrar entrega": sin textos de ayuda, con lista de ítems */
+#registroNuevoRPM .rn-hint,#registroNuevoRPM h2+p{display:none!important}
+#registroNuevoRPM .rn-tag{font-size:11px;background:var(--accent-soft);border-radius:6px;padding:1px 6px}
+#rnListaBox{margin:14px 0;padding:12px;border:1px dashed var(--line);border-radius:10px}
+#rnLista{margin-top:10px}
+</style><div class="cx-badge-prueba">PRUEBA</div><script type="text/plain" id="cxSrc"><!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -8988,6 +8994,7 @@ th{color:var(--txt-dim);font-weight:500;font-size:13px}
 .err{background:var(--bad-bg);color:var(--bad-fg);border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
 .warnbox{background:var(--amber-soft);color:var(--amber);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
 .infobox{background:var(--blue-bg);color:var(--blue-fg);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+#main .infobox:not(.keep){display:none}
 .mtabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
 .box{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:var(--bg-card)}
 .sel{display:grid;grid-template-columns:auto 1fr 90px;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line-soft)}
@@ -9003,10 +9010,10 @@ h4{margin:10px 0 4px}
 </style>
 </head>
 <body>
-<div class="banner" title="Lo que tiene cada persona se calcula desde la BASE DE DATOS subida o desde las hojas (solo lectura). Lo que registres en el circuito se guarda en la hoja Movimientos Circuito Herramientas y el navegador solo guarda una copia. Las cargas Subir y reemplazar escriben en las hojas BASE DE DATOS y Listado de Equipos y herramient.">COPIA DE PRUEBA · lo que registres se guarda en la planilla (hoja “Movimientos Circuito Herramientas”)</div>
+
 <div class="top">
   <div><h1>Circuito de herramientas · consumibles · remitos</h1>
-  <p>Todo movimiento lleva remito, persona y obra. Se puede ver por persona, por obra o por remito. Con código o sin código.</p><p id="origenTxt" style="margin-top:6px"></p></div>
+  <p id="origenTxt" style="margin-top:6px"></p></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
     <button class="btn" data-act="nuevo">+ Registrar movimiento</button>
     <button class="btn ghost sm" data-act="csv">Exportar historial (CSV)</button>
@@ -9193,7 +9200,7 @@ function vBase(A){
   h+='<div class="card"><div class="h"><b>Subir el Excel actualizado</b></div>'
    +'<div class="toolbar"><input type="file" id="bdFile" accept=".xlsx" style="flex:1 1 260px"><button class="btn" data-act="bdrev"'+(BD.busy?' disabled':'')+'>Revisar archivo</button></div>'
    +(BD.file?'<small>Archivo elegido: <b>'+esc(BD.file.name)+'</b></small>':'<small>Elegí el archivo .xlsx y tocá “Revisar archivo”. Todavía no se guarda nada.</small>');
-  if(BD.busy)h+='<div class="infobox">'+esc(BD.msg||'Procesando…')+'</div>';
+  if(BD.busy)h+='<div class="infobox keep">'+esc(BD.msg||'Procesando…')+'</div>';
   if(BD.err)h+='<div class="err">'+esc(BD.err)+'</div>';
   if(BD.rev){
     var rv=BD.rev,r=BD.res,fs=rv.filas.map(function(x){return x[0]}).filter(esISO).sort(),mv={};
@@ -9338,7 +9345,7 @@ function vRelevExcel(A){
   h+='<div class="card"><div class="h"><b>Subir el Excel del relevamiento</b></div>'
    +'<div class="toolbar"><input type="file" id="rlFile" accept=".xlsx" style="flex:1 1 260px"><button class="btn" data-act="rlrev"'+(RL.busy?' disabled':'')+'>Revisar archivo</button></div>'
    +(RL.file?'<small>Archivo elegido: <b>'+esc(RL.file.name)+'</b></small>':'<small>Elegí el archivo .xlsx y tocá “Revisar archivo”. Todavía no se guarda nada.</small>');
-  if(RL.busy)h+='<div class="infobox">'+esc(RL.msg||'Procesando…')+'</div>';
+  if(RL.busy)h+='<div class="infobox keep">'+esc(RL.msg||'Procesando…')+'</div>';
   if(RL.err)h+='<div class="err">'+esc(RL.err)+'</div>';
   if(RL.rev){
     var rv=RL.rev,r=RL.res,pe={};
@@ -9783,13 +9790,28 @@ async function sync(){
 }
 function syncBadge(){
   var C=bridgeCirc(),sop=circSoporta(),n=USER?pendientes().length:0;
-  if(sop===false||SY.noInst)return ' <span class="badge dim" title="'+(SY.sinCheck?'No se pudo consultar la planilla (sin conexión o sin sesión). Se vuelve a comprobar sola cada 90 segundos.':'Para que los movimientos queden también en la planilla hay que instalar el guardado en el script (ver INSTRUCCIONES-base-de-datos.md). Mientras tanto se guardan en este navegador.')+'">Movimientos: solo en este navegador · '+(SY.sinCheck?'no se pudo comprobar la planilla':'falta instalar el guardado en la planilla')+'</span> <button class="btn sm ghost" data-act="syncre">Comprobar de nuevo</button>';
+  if(sop===false||SY.noInst)return ' <span class="badge dim" title="'+(SY.sinCheck?'No se pudo consultar la planilla (sin conexión o sin sesión). Se vuelve a comprobar sola cada 90 segundos.':'Para que los movimientos queden también en la planilla hay que instalar el guardado en el script (ver INSTRUCCIONES-base-de-datos.md). Mientras tanto se guardan en este navegador.')+'">'+(SY.sinCheck?'Planilla sin conexión · movimientos solo en este navegador':'Movimientos solo en este navegador')+'</span> <button class="btn sm ghost" data-act="syncre">Comprobar de nuevo</button>';
   if(SY.busy)return ' <span class="badge dim">Guardando movimientos en la planilla…</span>';
   if(SY.err)return ' <span class="badge bad">'+(n?n+' movimiento(s) sin guardar en la planilla · ':'No se pudo guardar en la planilla · ')+esc(SY.err)+'</span> <button class="btn sm sec" data-act="syncre">Reintentar</button>';
   if(n)return ' <span class="badge sc">'+n+' movimiento(s) por guardar…</span>';
   if(sop===true)return ' <span class="badge ok">Movimientos guardados en la planilla ✓ ('+((C&&C.eventos&&C.eventos.length)||0)+')</span>';
   return ' <span class="badge dim">Comprobando el guardado en la planilla…</span> <button class="btn sm ghost" data-act="syncre">Comprobar de nuevo</button>';
 }
+
+/* ===== el panel (ventana "Registrar entrega") le pasa al circuito una entrega ya guardada ===== */
+window.__cxAddEv=function(e){
+  if(!S||!USER||!e)return false;
+  // si el artículo estaba marcado al revés (consumible / herramienta), se respeta lo que se entregó desde el stock
+  try{
+    var Ar=analizar();
+    (e.items||[]).forEach(function(it){
+      if(it.itemTipo==='COD')return;
+      var cur=Ar.recl[reclClave(it.desc)];
+      if(cur&&cur!==it.itemTipo)S.ev.push(reclEvento(it.desc,it.itemTipo,'Elegido al registrar la entrega'));
+    });
+  }catch(x){}
+  S.ev.push(e);save();render();return e.id;
+};
 /* ============================== MOTOR: calcula tenencias ============================== */
 function analizar(){
   var lines=[],byId={},warns=[],anul={},reg={},obras={},relev={},segs={},ne={},recl={};
@@ -10368,7 +10390,7 @@ function vCircuito(){
 }
 
 /* ============================== RENDER ============================== */
-var TABS=[['resumen','Resumen'],['basedatos','Base de datos (Excel)'],['relevexcel','Subir relevamiento'],['personas','Por persona'],['obras','Por obra'],['obrasfin','Obras terminadas'],['relev','Relevamientos'],['consumibles','Consumibles'],['sincodigo','Sin código'],['remitos','Remitos'],['historial','Historial'],['integra','Relevamiento Excel'],['hojas','Hojas y panel'],['circuito','Circuito']];
+var TABS=[['resumen','Resumen'],['basedatos','Base de datos (Excel)'],['relevexcel','Subir relevamiento'],['personas','Por persona'],['obras','Por obra'],['obrasfin','Obras terminadas'],['relev','Relevamientos'],['consumibles','Consumibles'],['sincodigo','Sin código'],['remitos','Remitos'],['historial','Historial']];
 function render(){
   var A=analizar();
   var snp=S.ev.filter(function(e){return TIPOS[e.tipo].dir!=='sys'&&!A.anul[e.id]&&remSNpend(e,A)}).length,CT=contadores(A);
@@ -10967,6 +10989,187 @@ setInterval(function(){
 },2500);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.tab-btn[data-tab="herramientas"]');if(b)pedir()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
+})();
+
+</script>
+<script id="cx-js2">
+/* ===== ENTREGA CON VARIOS ÍTEMS (solo en la copia de prueba) =====
+   El formulario "Registrar entrega" cargaba un solo producto por vez. Acá se arma una lista:
+   - productos del stock (consumibles / EPP): cada uno se revisa y se guarda con las mismas acciones del script de siempre (descuenta stock);
+   - herramientas con código: no mueven stock, solo quedan a cargo de la persona en el circuito;
+   - al terminar, toda la entrega queda como UN movimiento del circuito (persona, obra, remito) para la trazabilidad. */
+(function(){
+'use strict';
+if(window.__cxEntrega)return;window.__cxEntrega=1;
+var $=function(id){return document.getElementById(id)};
+function U(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim()}
+function E(s){return typeof escTool==='function'?escTool(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(n){return String(Math.round(n*100)/100).replace('.',',')}
+var lista=[],multi=null;
+
+function esSalida(){return $('rnGrupo').value!=='HERRAMIENTA'&&$('rnOperacion').value==='SALIDA'&&!rnPendienteId}
+function aCargo(){var s=$('rnTipoSalida');return !!s&&s.value==='A_CARGO'}
+function libres(){
+  try{
+    var D=window.__cxDatos&&window.__cxDatos();if(!D)return[];
+    var tomadas={};(D.hold||[]).forEach(function(h){if(h.codigo)tomadas[h.codigo]=1});
+    return (D.units||[]).filter(function(u){return u.estado==='APTO'&&!tomadas[u.codigo]});
+  }catch(e){return[]}
+}
+function pintar(){
+  var box=$('rnLista');if(!box)return;
+  if(!lista.length){box.innerHTML='';return}
+  box.innerHTML='<b style="font-size:13px">En esta entrega ('+lista.length+')</b>'+lista.map(function(x,i){
+    return '<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1;min-width:0"><span class="rn-tag">'+(x.t==='H'?'Herramienta':'Stock')+'</span> <b>'+E(x.t==='H'?x.codigo:x.descripcion)+'</b>'+(x.t==='H'?'<br><small>'+E(x.desc)+'</small>':(x.marca?'<br><small>'+E(x.marca)+'</small>':''))+'</div>'
+      +'<div style="white-space:nowrap">'+(x.t==='H'?'1 un.':num(x.cantidad)+' '+E(x.unidad))+'</div>'
+      +'<button type="button" class="btn small" style="width:auto" data-rn-quitar="'+i+'">Quitar</button></div>';
+  }).join('');
+}
+function refrescar(){
+  rnConfigurarCampos();
+  var sal=esSalida(),n=lista.length;
+  $('rnListaBox').hidden=!sal;$('rnTipoSalidaLabel').hidden=!sal;$('rnRemitoLabel').hidden=!sal;
+  if(sal){
+    var libre=n>0;
+    ['rnProductoId','rnFamilia','rnUnidad'].forEach(function(id){$(id).required=!libre});
+    $('rnDescripcion').required=!libre;$('rnCantidad').min=libre?'0':'0.000001';
+    $('rnDestinoEntrega').required=!aCargo();
+    $('rnDestinoLabel').firstChild.textContent=aCargo()?'Obra / destino (opcional)':'Obra / destino';
+  }else{$('rnDescripcion').required=true}
+  $('rnRevisar').textContent=sal?'Revisar entrega'+(n?' ('+n+(n===1?' ítem':' ítems')+')':''):'Revisar antes de guardar';
+  pintar();
+}
+function datosItem(){
+  var d=rnDatos();
+  return {t:'S',producto_id:d.producto_id,descripcion:d.descripcion,marca:d.marca,lugar:d.lugar,familia:d.familia,zona:d.zona,unidad:d.unidad,minimo:d.minimo,cantidad:d.cantidad,grupo:d.grupo};
+}
+function avisar(t){$('rnMensaje').textContent=t||''}
+
+/* --- agregar / quitar --- */
+function agregarStock(){
+  var it=datosItem();
+  if(!it.producto_id){avisar('Elegí el producto que sale del stock.');return false}
+  if(!(it.cantidad>0)){avisar('Indicá la cantidad que sale.');return false}
+  var ex=lista.filter(function(x){return x.t==='S'&&x.producto_id===it.producto_id})[0];
+  if(ex)ex.cantidad+=it.cantidad;else lista.push(it);
+  $('rnProductoId').value='';['rnDescripcion','rnMarca','rnFamilia'].forEach(function(k){$(k).value=''});$('rnCantidad').value=0;
+  avisar('');refrescar();return true;
+}
+function agregarHerr(){
+  var cod=U($('rnHerrCod').value);if(!cod)return;
+  var u=libres().filter(function(x){return x.codigo===cod})[0];
+  if(!u){avisar('El código '+cod+' no existe o no está disponible (tiene que estar APTO y en depósito).');return}
+  if(lista.some(function(x){return x.t==='H'&&x.codigo===cod})){avisar('Ya está en la lista.');return}
+  lista.push({t:'H',codigo:cod,desc:u.desc});$('rnHerrCod').value='';avisar('');refrescar();
+}
+
+/* --- trazabilidad: un movimiento del circuito por entrega --- */
+function idEv(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)};return 'EV-'+String(d.getFullYear()).slice(-2)+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
+function circRegistrar(c){
+  var remito=(c.remito||'').trim(),sn=!remito,obra=U(c.destino);
+  var e={id:idEv(),ts:Date.now(),fecha:c.fecha,tipo:(aCargo()||!obra)?'A_CARGO':'PARA_OBRA',persona:U(c.receptor),personaDest:'',obra:(aCargo()&&U(c.destino)==='A CARGO')?'':obra,
+    remito:sn?'S/N':remito,remSN:sn,motivo:sn?'REMITO EN PAPEL PENDIENTE DE CARGA':'',obs:'Entrega registrada desde el panel',user:c.operador||'panel',items:c.items};
+  var f=$('cxFrame'),w=f&&f.contentWindow;
+  try{if(w&&w.__cxAddEv){w.__cxAddEv(e);return e.id}}catch(x){console.warn('cx entrega',x)}
+  try{ // el marco todavía no está armado: queda en la copia del navegador y se sube al abrir el circuito
+    var k='rpm_circuito_prueba_v2',u=JSON.parse(localStorage.getItem(k)||'null')||{ev:[],seq:0,cfg:{},extraSiglas:{},newUnits:[]};
+    u.ev=u.ev||[];u.ev.push(e);localStorage.setItem(k,JSON.stringify(u));
+  }catch(x){}
+  return e.id;
+}
+function itemCirc(x){
+  return x.t==='H'?{itemTipo:'COD',key:x.codigo,codigo:x.codigo,desc:x.desc,unidad:'UN',cant:1}
+                  :{itemTipo:'CONS',key:'CO:'+U(x.descripcion),codigo:'',desc:U(x.descripcion),unidad:x.unidad||'UN',cant:x.cantidad};
+}
+
+/* --- revisar --- */
+var subOriginal=$('rnFormulario').onsubmit;
+$('rnFormulario').onsubmit=async function(ev){
+  if(!esSalida())return subOriginal.call(this,ev);
+  ev.preventDefault();if(rnOcupado)return;
+  var d=rnDatos(),suelto=datosItem();
+  if(suelto.producto_id&&suelto.cantidad>0)agregarStock();   // lo que quedó cargado arriba sin agregar se suma solo
+  var items=lista.slice();
+  if(!items.length){avisar('Agregá al menos un ítem a la entrega.');return}
+  var remito=$('rnRemito').value.trim(),destino=d.destino_salida||(aCargo()?'A CARGO':'');
+  var obs=[d.observaciones,remito?'REMITO '+remito:''].filter(Boolean).join(' · ');
+  rnBloquear(true);avisar('Comparando con el stock…');
+  try{
+    var planes=[],stock=items.filter(function(x){return x.t==='S'});
+    for(var i=0;i<stock.length;i++){
+      avisar('Comparando con el stock… ('+(i+1)+' de '+stock.length+')');
+      var payload=Object.assign({accion:'rpm-registro-revisar'},d,{operacion:'SALIDA',destino_salida:destino,observaciones:obs},
+        {producto_id:stock[i].producto_id,descripcion:stock[i].descripcion,marca:stock[i].marca,lugar:stock[i].lugar,familia:stock[i].familia,zona:stock[i].zona,unidad:stock[i].unidad,minimo:stock[i].minimo,cantidad:stock[i].cantidad,grupo:stock[i].grupo||d.grupo});
+      var r=await apiPostSeguro(payload);
+      if(!r||!r.ok||!r.plan||!r.huella)throw Error('«'+stock[i].descripcion+'»: '+((r&&r.error)||'actualizá y publicá el Apps Script nuevo.'));
+      if(r.plan.modo!=='SALIDA_EXISTENTE')throw Error('«'+stock[i].descripcion+'»: no se pudo preparar como entrega.');
+      var rev=Object.assign({},payload,{accion:'rpm-registro-guardar',huella:r.huella});delete rev._txid;
+      planes.push({item:stock[i],plan:r.plan,rev:rev});
+    }
+    multi={planes:planes,tools:items.filter(function(x){return x.t==='H'}),d:d,remito:remito,destino:destino,items:items};
+    var pares=[['Recibe',d.receptor],['Obra / destino',aCargo()&&destino==='A CARGO'?'A cargo (sin obra)':destino],['Fecha',String(d.fecha_salida||'').split('-').reverse().join('/')],['Remito',remito||'Sin remito (queda S/N para regularizar)']];
+    planes.forEach(function(p){pares.push([p.plan.descripcion,'sale '+num(p.plan.cantidad)+' '+(p.plan.unidad||'')+' · queda '+num((p.plan.stock_anterior||0)-p.plan.cantidad)])});
+    multi.tools.forEach(function(h){pares.push([h.codigo,h.desc+' · queda a cargo, no mueve stock'])});
+    $('rnAviso').textContent='Se entregan '+items.length+(items.length===1?' ítem':' ítems')+' a '+d.receptor+'.'+(planes.length?' Lo del stock se descuenta.':'');
+    $('rnResumen').innerHTML=pares.map(function(x){return '<dt>'+E(x[0])+'</dt><dd>'+E(x[1])+'</dd>'}).join('');
+    $('rnFormulario').hidden=true;$('rnRevision').hidden=false;avisar('Revisá los datos antes de confirmar.');
+  }catch(err){avisar(err.message)}finally{rnBloquear(false)}
+};
+
+/* --- confirmar --- */
+var guaOriginal=$('rnGuardar').onclick;
+$('rnGuardar').onclick=async function(){
+  if(!multi)return guaOriginal.call(this);
+  if(rnOcupado)return;
+  var m=multi,hechos=[],falla='',n=m.planes.length;
+  rnBloquear(true);
+  try{
+    for(var i=0;i<n;i++){
+      avisar('Guardando… ('+(i+1)+' de '+n+')');
+      var r=await apiPostSeguro(m.planes[i].rev);
+      if(!r||!r.ok)throw Error('«'+m.planes[i].item.descripcion+'»: '+((r&&r.error)||'no se pudo guardar.'));
+      hechos.push(m.planes[i].item);
+    }
+  }catch(err){falla=err.message}
+  // lo que sí se guardó queda trazado en el circuito
+  var itemsCirc=hechos.map(itemCirc);if(!falla)m.tools.forEach(function(h){itemsCirc.push(itemCirc(h))});
+  if(itemsCirc.length){
+    circRegistrar({receptor:m.d.receptor,destino:m.destino,fecha:m.d.fecha_salida,remito:m.remito,operador:m.d.operador,items:itemsCirc});
+  }
+  try{localStorage.setItem('rpm_registrado_por',$('rnOperador').value)}catch(e){}
+  lista=lista.filter(function(x){return hechos.indexOf(x)<0&&(falla?true:x.t!=='H')});
+  multi=null;$('rnRevision').hidden=true;
+  if(falla){
+    $('rnFormulario').hidden=false;refrescar();
+    avisar('Se guardaron '+hechos.length+' de '+n+'. Falló '+falla+' Quedaron en la lista los que faltan; revisá el stock antes de repetir.');
+  }else{
+    lista=[];$('rnFormulario').hidden=true;pintar();
+    avisar('Entrega registrada: '+m.items.length+(m.items.length===1?' ítem':' ítems')+' para '+m.d.receptor+'.');
+  }
+  try{await Promise.all([cargarTodo(true),cargarHerramientas(true),rnCargarDatos()])}catch(e){}
+  try{var f=$('cxFrame');if(f&&f.contentWindow&&f.contentWindow.__cxRefresh)f.contentWindow.__cxRefresh()}catch(e){}
+  rnBloquear(false);
+};
+$('rnCorregir').addEventListener('click',function(){multi=null});
+
+/* --- enganches --- */
+$('rnAgregar').onclick=agregarStock;
+$('rnAgregarHerr').onclick=agregarHerr;
+$('rnHerrCod').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();agregarHerr()}});
+$('rnLista').addEventListener('click',function(e){var b=e.target.closest('[data-rn-quitar]');if(!b)return;lista.splice(+b.dataset.rnQuitar,1);refrescar()});
+['rnGrupo','rnOperacion','rnTipoSalida'].forEach(function(id){$(id).addEventListener('change',refrescar)});
+function poblarHerr(){try{$('rnHerrCods').innerHTML=libres().map(function(u){return '<option value="'+E(u.codigo)+'">'+E(u.desc)+'</option>'}).join('')}catch(e){}}
+// el bloque de quién recibe / obra / remito va primero y después los ítems
+try{$('rnProducto').parentNode.insertBefore($('rnSalida'),$('rnProducto'))}catch(e){}
+var abrirOriginal=window.rnAbrir;
+window.rnAbrir=async function(id){
+  lista=[];multi=null;
+  var p=abrirOriginal(id);
+  poblarHerr();
+  try{if(!(state.herramientas&&state.herramientas.length)&&typeof cargarHerramientas==='function')Promise.resolve(cargarHerramientas(true)).then(poblarHerr,function(){})}catch(e){}
+  refrescar();
+  return p;
+};
 })();
 
 </script>

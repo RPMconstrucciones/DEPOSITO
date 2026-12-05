@@ -103,6 +103,14 @@ Pestaña **Consumibles**:
 - Al cargar una salida, las pestañas son *Herramienta con código*, *Herramienta sin código (no consumible)* y *Consumible (se gasta)*; cada ítem agregado tiene un botón **Es consumible / No es consumible**.
 - Para corregir algo ya cargado: botón **No es consumible / Es consumible** en la línea. Se guarda como un movimiento más (`RECLASIFICA`), vale para todo el mismo artículo, **no borra nada** y se puede volver a cambiar.
 
+### 4.7 Registrar una entrega con varios ítems
+Botón **+ Registrar / entregar** (arriba del panel) → entregar a una persona:
+1. Completar quién recibe, **tipo de entrega** (*Para obra* o *A cargo del personal*), obra, fecha y **Nº de remito** (si no hay, se deja vacío y queda S/N para regularizar).
+2. Elegir un producto del stock y la cantidad → **+ Agregar a la lista**. Repetir con todo lo que lleva. Se puede sumar también una **herramienta por su código** (queda a cargo de la persona, no mueve stock).
+3. **Revisar entrega** muestra todo junto (lo que sale y cuánto queda en stock) → **Confirmar y guardar**.
+- Cada producto del stock se revisa y se guarda con las mismas validaciones de siempre (descuenta stock). Si uno falla, se avisa cuáles se guardaron y los que faltan quedan en la lista.
+- La entrega completa queda como **un movimiento del circuito** (persona, obra, remito) y aparece enseguida en **Por persona** y **Consumibles**.
+
 ---
 
 ## 5. Limpieza de hojas viejas (opcional y con respaldo)
