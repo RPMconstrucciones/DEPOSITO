@@ -79,7 +79,7 @@ Gana siempre **la fecha más reciente**. Categorías:
 Con filtros, buscador y exportación a CSV. También se compara contra el circuito ("Cambió después del relevamiento (esperable)").
 
 ### 4.4 Registrar movimientos del circuito
-Botón **+ Registrar movimiento**: entregas (a cargo / para obra / para servicio), devoluciones, consumos, **traslados de una persona a otra**, reparación, baja, relevamientos, obras terminadas, seguimiento.
+Botón **Otro movimiento (devolución, traslado…)**: entregas (a cargo / para obra / para servicio), devoluciones, consumos, **traslados de una persona a otra**, reparación, baja, relevamientos, obras terminadas, seguimiento.
 - El **remito es obligatorio**; si no existe se marca **S/N** y se elige el motivo (después se **regulariza**).
 - Una herramienta **sin código** se puede **codificar** después sin perder su remito ni su fecha.
 - Nada se edita ni se borra: una corrección es un movimiento nuevo (**Anular**).
@@ -104,14 +104,14 @@ Pestaña **Consumibles**:
 - Para corregir algo ya cargado: botón **No es consumible / Es consumible** en la línea. Se guarda como un movimiento más (`RECLASIFICA`), vale para todo el mismo artículo, **no borra nada** y se puede volver a cambiar.
 
 ### 4.7 Registrar una entrega (a cargo o para obra)
-Botón **+ Registrar / entregar** (arriba del panel). Es solo para **salidas**; el relevamiento tiene su propia pestaña.
+Botón azul grande **+ Registrar entrega** (arriba del circuito; también está **+ Registrar / entregar** arriba a la derecha). Es solo para **salidas**; el relevamiento tiene su propia pestaña.
 1. Completar **quién recibe**, **tipo de entrega** (*Para obra* o *A cargo del personal*), obra (si es para obra), fecha, **Nº de remito** (si no hay, queda S/N para regularizar) y quién hace la carga. Cada dato se pide una sola vez.
 2. Armar la lista con **+ Agregar**, tantas veces como haga falta (se pueden mezclar tipos). Hay cuatro tipos de ítem:
    - **Consumible** (pestaña por defecto): descripción, cantidad y unidad (sugiere los nombres ya usados). **No descuenta stock** porque todavía no están cargados al stock; solo queda registrado quién lo tiene, con qué remito y para qué obra.
    - **Herramienta con código**: queda a cargo de la persona.
    - **Herramienta sin código**: se carga por descripción y cantidad (se puede codificar después).
    - **Del stock (descuenta)**: para cuando los consumibles/EPP ya estén cargados en el stock; este sí descuenta.
-3. **Revisar entrega** muestra todo junto → **Confirmar y guardar**. Si quedó algo escrito sin tocar *+ Agregar*, se suma solo.
+3. **Registrar entrega** guarda directo cuando son consumibles o herramientas (no tocan el stock). Si hay algún producto **del stock**, el botón dice **Revisar entrega** y muestra lo que sale y cuánto queda → **Confirmar y guardar**. Si quedó algo escrito sin tocar *+ Agregar*, se suma solo.
 - Los consumibles y herramientas **no llaman al stock**: solo se registran en el circuito. Cada producto "del stock" se revisa y se guarda con las mismas validaciones de siempre; si uno falla, se avisa cuáles se guardaron y los que faltan quedan en la lista.
 - La entrega completa queda como **un movimiento del circuito** (persona, obra, remito) y aparece enseguida en **Por persona** y **Consumibles**.
 - El **ingreso de stock** o un producto nuevo se registra desde el enlace al pie de esa ventana.

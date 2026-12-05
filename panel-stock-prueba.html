@@ -9011,7 +9011,8 @@ h4{margin:10px 0 4px}
   <div><h1>Circuito de herramientas · consumibles · remitos</h1>
   <p id="origenTxt" style="margin-top:6px"></p></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
-    <button class="btn" data-act="nuevo">+ Registrar movimiento</button>
+    <button class="btn" data-act="entrega">+ Registrar entrega</button>
+    <button class="btn sec" data-act="nuevo">Otro movimiento (devolución, traslado…)</button>
     <button class="btn ghost sm" data-act="csv">Exportar historial (CSV)</button>
     <button class="btn ghost sm" data-act="reset" title="Borra solo la copia de este navegador. Lo guardado en la planilla no se borra.">Limpiar copia del navegador</button>
   </div>
@@ -10592,6 +10593,7 @@ document.addEventListener('click',function(ev){
   if(t.dataset.go){TAB=t.dataset.go;render();return}
   var a=t.dataset.act;
   if(a==='tog'){OPEN[t.dataset.k]=!OPEN[t.dataset.k];render()}
+  else if(a==='entrega'){try{window.parent.rnAbrir()}catch(e){openMov({})}}
   else if(a==='nuevo')openMov({});
   else if(a==='mov')openMov({tipo:t.dataset.t,persona:t.dataset.p,obra:(t.dataset.t==='PARA_OBRA'?t.dataset.o:''),filtroObra:t.dataset.fo||(t.dataset.t==='DEVUELTO'?t.dataset.o:''),lineId:t.dataset.l,all:t.dataset.all==='1',same:t.dataset.same==='1'});
   else if(a==='cod')openCod(t.dataset.l);
@@ -11040,7 +11042,7 @@ var html='<dialog id="entregaDlg" aria-labelledby="egTitulo"><h2 id="egTitulo">R
 +'<div id="egMSC" class="eg-add" hidden><label>Descripción<input id="egDesc" placeholder="Ej. PALA CORAZÓN"></label><label>Cantidad<input id="egCantSc" type="number" min="1" step="1" value="1"></label><button type="button" class="btn" id="egAddSc">+ Agregar</button></div>'
 +'<div id="egLista"></div></div>'
 +'<label>Observaciones (opcional)<textarea id="egObs" rows="2"></textarea></label>'
-+'<div class="eg-pie"><button type="button" class="btn primary" id="egRevisar">Revisar entrega</button><button type="button" class="btn" id="egCerrar">Cancelar</button></div></div>'
++'<div class="eg-pie"><button type="button" class="btn primary" id="egRevisar">Registrar entrega</button><button type="button" class="btn" id="egCerrar">Cancelar</button></div></div>'
 +'<section id="egRevision" hidden><h3 style="margin:0 0 10px">Revisá la entrega</h3><dl id="egResumen"></dl><div class="eg-pie"><button type="button" class="btn" id="egCorregir">Corregir</button><button type="button" class="btn primary" id="egGuardar">Confirmar y guardar</button></div></section>'
 +'<section id="egFin" hidden><div class="eg-pie"><button type="button" class="btn primary" id="egOtra">Registrar otra entrega</button><button type="button" class="btn" id="egCerrar2">Cerrar</button></div></section>'
 +'<p id="egMsg" role="status" aria-live="polite"></p>'
@@ -11097,7 +11099,7 @@ function refrescar(){
   $('egObraLabel').hidden=!tipoObra();
   ['CONS','COD','SC','STOCK'].forEach(function(m){$('egM'+m).hidden=modo!==m});
   document.querySelectorAll('#entregaDlg .eg-seg button').forEach(function(b){b.classList.toggle('on',b.dataset.m===modo)});
-  $('egRevisar').textContent='Revisar entrega'+(lista.length?' ('+lista.length+(lista.length===1?' ítem':' ítems')+')':'');
+  $('egRevisar').textContent=(lista.some(function(x){return x.t==='STOCK'})?'Revisar entrega':'Registrar entrega')+(lista.length?' ('+lista.length+(lista.length===1?' ítem':' ítems')+')':'');
   pintarLista();
 }
 
@@ -11159,6 +11161,7 @@ function circRegistrar(c){
 
 /* --- revisar --- */
 async function revisar(){
+  var directo=false;
   if(ocupado)return;
   if(!agregarPendiente())return;
   var receptor=U($('egReceptor').value),paraObra=tipoObra(),obra=U($('egObra').value),fecha=$('egFecha').value,remito=$('egRemito').value.trim(),operador=$('egOperador').value.trim(),obs=$('egObs').value.trim();
@@ -11191,8 +11194,10 @@ async function revisar(){
     lista.filter(function(x){return x.t==='CONS'}).forEach(function(h){pares.push([h.descripcion,num(h.cantidad)+' '+h.unidad.toLowerCase()+' · consumible (no descuenta stock)'])});
     lista.filter(function(x){return x.t==='SC'}).forEach(function(h){pares.push([h.descripcion,num(h.cantidad)+' un. · sin código (no mueve stock)'])});
     $('egResumen').innerHTML=pares.map(function(x){return '<dt>'+E(x[0])+'</dt><dd>'+E(x[1])+'</dd>'}).join('');
-    $('egForm').hidden=true;$('egRevision').hidden=false;msg('Revisá los datos antes de confirmar.');
+    if(planes.length){$('egForm').hidden=true;$('egRevision').hidden=false;msg('Revisá los datos antes de confirmar.')}
+    else directo=true; // sin productos del stock no hay nada que descontar: se registra directo
   }catch(err){msg(err.message,true)}finally{bloquear(false)}
+  if(directo)await guardar();
 }
 
 /* --- confirmar --- */
@@ -11220,7 +11225,7 @@ async function guardar(){
     msg('Se guardaron '+hechos.length+' de '+n+'. Falló '+falla+' Quedaron en la lista los que faltan; revisá el stock antes de repetir.',true);
   }else{
     var total=m.items.length;lista=[];refrescar();
-    $('egFin').hidden=false;msg('Entrega registrada: '+total+(total===1?' ítem':' ítems')+' para '+m.receptor+'.');
+    $('egForm').hidden=true;$('egFin').hidden=false;msg('Entrega registrada: '+total+(total===1?' ítem':' ítems')+' para '+m.receptor+'.');
   }
   bloquear(false);
   try{await Promise.all([cargarTodo(true),cargarHerramientas(true)])}catch(e){}
