@@ -28,11 +28,11 @@ Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 - Los consumibles no descuentan stock hasta vincularlos a un artículo del Stock.
 - La BASE DE DATOS (Excel) se reemplaza en cada carga; la anterior queda en una hoja oculta.
 - Los movimientos del circuito se guardan en la hoja `Movimientos Circuito Herramientas`.
+- Las convenciones escritas en los documentos del equipo son una guía, no obligatorias: Franco decide y se puede modificar cualquier archivo, incluido `panel-stock.html`.
 
 ## Dudas abiertas / sin verificar
 
 - No sé si el script `script-BaseDatos.gs` ya está instalado en la planilla real (cambios B1, B2, B3 y nueva versión publicada).
-- `INSTRUCTIVO-para-el-equipo.md` dice que `panel-stock.html` no se modifica, pero el historial muestra cambios en ese archivo (Franco el 02/12 y varios commits de ingridpolli). Aclarar cuál es la regla vigente.
 - No está documentado cómo se publica o se abre el panel (local, GitHub Pages u otro).
 - Las páginas por rubro (`4-*.html`, `5A.html`, etc.) no están descriptas.
 

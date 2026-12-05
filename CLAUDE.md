@@ -19,9 +19,11 @@ Repositorio: `github.com/RPMconstrucciones/DEPOSITO`, rama `main`. Lo editan Fra
 | `4-*.html`, `5A.html`, `5B-*.html`, `aceites-combustibles.html`, `carteleria.html`, `tapas-luz.html`, `instalacion-electrica.html`, `buscador-stock.html` | Páginas por rubro y buscador (no documentadas en detalle). |
 | `panel-antes.html`, `panel-stock copy.html` | Copias viejas del panel (por el nombre). No tocar salvo que se pida. |
 
-## Reglas del proyecto
+## Convenciones del equipo (son una guía, no obligatorias)
 
-- Lo nuevo del circuito se desarrolla en `panel-stock-prueba.html`. `panel-stock.html` es el que está en uso: cualquier cambio ahí se hace con cuidado y se prueba antes.
+Son acuerdos que quedaron escritos en los documentos del equipo. Quien decide es Franco: si pide algo distinto, se hace lo que pide, incluso modificar `panel-stock.html`.
+
+- Lo nuevo del circuito se desarrolló en `panel-stock-prueba.html`. `panel-stock.html` es el panel en uso y se puede modificar cuando Franco lo pida; conviene probar antes de subir.
 - Las hojas **Stock, Movimientos y Firmas Salidas** no se tocan ni se borran.
 - El registro del circuito **solo agrega filas**. Nada se edita ni se borra: una corrección es un movimiento nuevo (Anular). La columna `JSON` no se edita.
 - **Remito obligatorio** en entregas, devoluciones, consumos y traslados. Si no hay, se marca `S/N` con un motivo y se regulariza después.
@@ -33,6 +35,7 @@ Repositorio: `github.com/RPMconstrucciones/DEPOSITO`, rama `main`. Lo editan Fra
 ## Cómo trabajar con Claude en este repo
 
 - Hablar en español.
+- Si Franco pide algo que contradice una convención de este archivo, se hace lo que él pide.
 - No hacer `git pull`, `commit`, `push` ni borrar archivos sin confirmación explícita.
 - Los mensajes de commit son cortos y en español, describiendo el cambio.
 - Antes de empezar, leer `NOTAS.md` para saber el estado actual.
