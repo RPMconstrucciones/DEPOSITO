@@ -27,7 +27,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Herramientas (07/12/2026), antes de seguir con la lista de abajo:**
 
-- **Terminar de instalar el script.** El 07/12 Franco pegó el script principal nuevo (con los 4 agregados), pero falta el módulo `script-BaseDatos.gs`. En la PC principal está todo junto en `carpeta de pruebas\script-para-pegar\TODO-EN-UNO.gs`: reemplaza el script principal; guardar y publicar **Nueva versión**. Sin eso, el Excel subido queda solo en ese navegador.
+- **Script instalado y publicado** (07/12/2026, comprobado: `v:3`, 20 personas). Está todo en un solo archivo: el script principal con `script-BaseDatos.gs` pegado al final. No crear además un archivo `BaseDatos` (quedaría repetido). Si cambia `script-BaseDatos.gs` en el repo, hay que volver a pegarlo y publicar **Nueva versión**: no se actualiza solo.
 - Probar en `panel-stock-prueba.html`: subir relevamiento y base, cargar el personal, dar de alta (también tipos nuevos con sigla propia), hacer entregas (stock y movimientos simulados).
 - El listado de personal (20) ya está cargado en la hoja `CIRC Personal` (07/12/2026). El panel lo muestra cuando el script esté completo. Los nombres de los Excel que coinciden (otro orden, Z/S, Y/I, letras dobles) se muestran como en el listado.
 - La "Hoja 3" del Excel de relevamiento tiene 83 códigos que no están en el Listado; no se usan para numerar. Confirmar si importan.
