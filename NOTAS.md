@@ -2,7 +2,20 @@
 
 Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trabajar. El manual fijo del proyecto está en `CLAUDE.md`.
 
-**Última actualización:** 05/12/2026
+**Última actualización:** 06/12/2026
+
+## Pasos de cada día
+
+**Al empezar**
+1. Abrir el chat de Claude Code dentro de la carpeta DEPOSITO.
+2. Si el aviso dice que faltan cambios de GitHub, decir "bajá los cambios" (o usar Sync en Antigravity). Claude no baja nada sin que se lo confirmen.
+3. Escribir: "leé las notas y decime en qué quedamos".
+
+**Al terminar**
+1. Escribir "terminamos por hoy".
+2. Claude actualiza este archivo (estado, pendientes, bitácora) y pregunta antes de subir.
+3. Confirmar el commit y el push. **Si no se sube, la otra PC no ve nada.**
+4. Recién ahí cambiar de computadora.
 
 ## Dónde estamos
 
@@ -34,10 +47,13 @@ Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 
 - No sé si el script `script-BaseDatos.gs` ya está instalado en la planilla real (cambios B1, B2, B3 y nueva versión publicada).
 - No está documentado cómo se publica o se abre el panel (local, GitHub Pages u otro).
-- Las páginas por rubro (`4-*.html`, `5A.html`, etc.) no están descriptas.
+- El script principal de Apps Script **no está en el repo**: lo describí en `CLAUDE.md` a partir de lo que Franco pegó el 06/12/2026. Si cambia, hay que pasarlo de nuevo.
+- De los formularios por rubro leí la estructura común y las zonas, no cada plantilla de familia. `buscador-stock.html` hace además un POST que no revisé.
+- Falta confirmar que en la otra PC se pegó el texto del aviso automático y que aparece al abrir un chat nuevo (se prueba el 06/12/2026).
 
 ## Bitácora (agregar arriba, lo más nuevo primero)
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 06/12/2026 | PC principal | Se agregó a `CLAUDE.md` la sección "Cómo está armado todo" (formularios, panel, script y advertencia para probar en una copia) y a estas notas los pasos de empezar y terminar. Sin commit todavía. |
 | 05/12/2026 | PC principal | Se bajaron los 25 commits pendientes de GitHub (repo al día). Se crearon `CLAUDE.md` y `NOTAS.md`. |
