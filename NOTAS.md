@@ -2,7 +2,7 @@
 
 Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trabajar. El manual fijo del proyecto está en `CLAUDE.md`.
 
-**Última actualización:** 06/12/2026
+**Última actualización:** 07/12/2026
 
 ## Pasos de cada día
 
@@ -55,5 +55,6 @@ Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 07/12/2026 | PC principal | `carteleria.html`: pestaña nueva "Desde listado" (se pega un listado y arma carteles sin marco, con guía de corte, ordenados en la hoja). Probado en pantalla y en PDF; falta probar en impresora. |
 | 06/12/2026 | PC principal | Se agregó a `CLAUDE.md` la sección "Cómo está armado todo" (formularios, panel, script y advertencia para probar en una copia) y a estas notas los pasos de empezar y terminar. Sin commit todavía. |
 | 05/12/2026 | PC principal | Se bajaron los 25 commits pendientes de GitHub (repo al día). Se crearon `CLAUDE.md` y `NOTAS.md`. |

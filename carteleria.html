@@ -542,6 +542,60 @@
       <button class="tipo-btn" data-tipo="estantes" onclick="mostrarTipo('estantes')">Estantes</button>
       <button class="tipo-btn" data-tipo="rotulos" onclick="mostrarTipo('rotulos')">Rótulos (nombres)</button>
       <button class="tipo-btn" data-tipo="referencias" onclick="mostrarTipo('referencias')">Referencias (familias)</button>
+      <button class="tipo-btn" data-tipo="listado" onclick="mostrarTipo('listado')">Desde listado</button>
+    </div>
+
+    <!-- ===================== DESDE LISTADO (pegar y generar) ===================== -->
+    <div class="bloque-tipo" id="bloque-listado">
+      <div class="grupo-controles">
+        <p class="grupo-titulo">Pegá tu listado (un cartel por renglón)</p>
+        <textarea id="l-texto" rows="8" style="width:100%;padding:10px;font:14px/1.5 Consolas,monospace;resize:vertical;margin-bottom:6px;" placeholder="Copiá las columnas desde Excel y pegalas acá. Ej.:&#10;PRE AL 01&#9;1x16+16&#10;PRE AL 02&#9;2x16"></textarea>
+        <p id="l-resumen" style="font-size:12px;color:#52677c;margin:0 0 10px;"></p>
+      </div>
+
+      <div class="grupo-controles">
+        <p class="grupo-titulo">Tamaño y hoja</p>
+        <div class="fila-controles">
+          <label>Ancho del cartel (mm) <input type="number" id="l-ancho" value="100" min="20"></label>
+          <label>Alto del cartel (mm) <input type="number" id="l-alto" value="41" min="10"></label>
+          <label>Copias de cada uno <input type="number" id="l-copias" value="1" min="1" max="100"></label>
+          <label>Hoja
+            <select id="l-hoja">
+              <option value="A4">A4</option>
+              <option value="A3">A3</option>
+              <option value="Carta">Carta</option>
+              <option value="Oficio">Oficio</option>
+            </select>
+          </label>
+          <label>Orientación
+            <select id="l-orientacion">
+              <option value="auto">Automática (entran más)</option>
+              <option value="portrait">Vertical</option>
+              <option value="landscape">Horizontal</option>
+            </select>
+          </label>
+          <label>Margen de hoja (mm) <input type="number" id="l-margen" value="5" min="0" step="0.5"></label>
+        </div>
+      </div>
+
+      <div class="grupo-controles">
+        <p class="grupo-titulo">Estilo e impresión</p>
+        <div class="fila-controles fila-imprimir">
+          <label>Guía de corte
+            <select id="l-corte">
+              <option value="dashed">Línea punteada</option>
+              <option value="solid">Línea fina continua</option>
+              <option value="none">Sin guía</option>
+            </select>
+          </label>
+          <label>Color de letra
+            <input type="hidden" id="l-color" value="#0B5CAB">
+            <button type="button" class="color-swatch-btn" data-target="l-color" style="background:#0B5CAB;" onclick="abrirColorPicker('l-color', this)"></button>
+          </label>
+          <label style="flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" id="l-uniforme" checked style="width:auto;"> Misma letra en todos</label>
+          <button class="imprimir-btn" onclick="imprimirListado()">Imprimir</button>
+        </div>
+      </div>
     </div>
 
     <!-- ===================== CELDAS ===================== -->
@@ -961,6 +1015,7 @@
   <div id="sheet-estantes-2" class="sheet"></div>
   <div id="sheet-rotulos" class="sheet"></div>
   <div id="sheet-referencias" class="sheet"></div>
+  <div id="sheet-listado" class="sheet"></div>
 
 <script>
 /* ---------- Navegación de tabs ---------- */
@@ -1907,6 +1962,7 @@ function mostrarTipo(tipo){
   if(tipo==='estantes') document.getElementById('sheet-estantes-'+opcionEstante.valor).classList.add('activa');
   if(tipo==='rotulos') document.getElementById('sheet-rotulos').classList.add('activa');
   if(tipo==='referencias') document.getElementById('sheet-referencias').classList.add('activa');
+  if(tipo==='listado') document.getElementById('sheet-listado').classList.add('activa');
 }
 
 /* ---------- Guardado automático de los últimos valores usados ---------- */
@@ -2256,6 +2312,170 @@ generarFilas();
 generarEstantes();
 generarRotulos();
 generarReferencias();
+</script>
+
+<style id="rpm-estilo-listado">
+  /* ================= DESDE LISTADO: carteles rectos, sin marco ================= */
+  #sheet-listado.sheet{ max-width:1120px!important; padding:16px; gap:16px; flex-direction:column; flex-wrap:nowrap; overflow-x:auto; }
+  #sheet-listado.sheet:not(.activa){ display:none; }
+  .l-pagina{
+    display:grid; align-content:start; justify-content:center; flex-shrink:0; margin:0 auto;
+    background:white; overflow:hidden; box-shadow:0 0 0 1px #c9d9e8, 0 6px 18px rgba(16,42,67,.12);
+  }
+  .l-cartel{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;
+    background:white; text-align:center; white-space:nowrap; line-height:1.15;
+    font-family:'Arial Black', Arial, sans-serif; font-weight:900;
+    outline:0.2mm var(--l-corte, dashed) #7a828a; outline-offset:-0.1mm;
+  }
+  @media print{
+    #sheet-listado.sheet{ padding:0; gap:0; border:0; box-shadow:none; overflow:visible; min-height:0; }
+    #sheet-listado.sheet.activa{ display:block; }
+    .l-pagina{ box-shadow:none; margin:0; break-after:page; page-break-after:always; }
+    .l-pagina:last-child{ break-after:auto; page-break-after:auto; }
+  }
+</style>
+<script>
+/* ---------- DESDE LISTADO: se pega un listado y se arman las hojas solas ---------- */
+const L_STORAGE_KEY = 'rpm_carteleria_listado_v1';
+const L_CAMPOS = ['l-texto','l-ancho','l-alto','l-copias','l-hoja','l-orientacion','l-margen','l-corte','l-color','l-uniforme'];
+let lHojaImpresion = { w:210, h:297 };
+
+/* Cada renglón es un cartel. Columnas separadas por tabulación (Excel), ";" o "|". */
+function lLeerListado(texto){
+  return texto.split('\n').map(renglon => {
+    let partes = renglon.split(/\t|;|\||\s{2,}/).map(s => s.trim()).filter(Boolean);
+    if(partes.length === 1){
+      // Separado por un solo espacio: reconoce la medida al final (ej. "PRE AL 01 1x16+16")
+      const m = partes[0].match(/^(.*\S)\s+(\d+\s*[xX]\s*\d+(?:\s*\+\s*\d+)*)$/);
+      if(m) partes = [m[1], m[2]];
+    }
+    return partes;
+  }).filter(p => p.length);
+}
+
+/* Letra más grande (en mm) que entra en el cartel */
+function lTamanoLetra(lineas, ancho, alto){
+  const ctx = lTamanoLetra.ctx || (lTamanoLetra.ctx = document.createElement('canvas').getContext('2d'));
+  ctx.font = "900 100px 'Arial Black', Arial, sans-serif";
+  const masAncha = Math.max(...lineas.map(l => ctx.measureText(l).width / 100), 0.1);
+  return Math.min((ancho * 0.86) / masAncha, (alto * 0.8) / (lineas.length * 1.15));
+}
+
+function generarListado(){
+  const val = id => document.getElementById(id).value;
+  const items = lLeerListado(val('l-texto'));
+  const ancho = parseFloat(val('l-ancho')) || 100;
+  const alto = parseFloat(val('l-alto')) || 41;
+  const copias = Math.min(Math.max(parseInt(val('l-copias')) || 1, 1), 100);
+  const margenLeido = parseFloat(val('l-margen'));
+  const margen = isNaN(margenLeido) ? 5 : Math.max(margenLeido, 0);
+  const color = val('l-color');
+  const base = HOJAS_MM[val('l-hoja')] || HOJAS_MM.A4;
+  const hoja = document.getElementById('sheet-listado');
+  const resumen = document.getElementById('l-resumen');
+
+  const entran = (w, h) => {
+    const cols = Math.floor((w - 2*margen + 0.01) / ancho);
+    const filas = Math.floor((h - 2*margen + 0.01) / alto);
+    return { w, h, cols, filas, total: Math.max(cols,0) * Math.max(filas,0) };
+  };
+  const vertical = entran(base.w, base.h);
+  const horizontal = entran(base.h, base.w);
+  const orient = val('l-orientacion');
+  const plan = orient === 'portrait' ? vertical
+    : orient === 'landscape' ? horizontal
+    : (horizontal.total > vertical.total ? horizontal : vertical);
+  lHojaImpresion = { w: plan.w, h: plan.h };
+
+  if(!plan.total){
+    hoja.innerHTML = '';
+    resumen.textContent = 'Ese tamaño de cartel no entra en la hoja. Achicá el ancho, el alto o el margen.';
+    return;
+  }
+
+  const tamanos = items.map(it => lTamanoLetra(it, ancho, alto));
+  const comun = Math.min(...tamanos);
+  const uniforme = document.getElementById('l-uniforme').checked;
+
+  const carteles = [];
+  items.forEach((it, i) => {
+    const letra = uniforme ? comun : tamanos[i];
+    const html = `<div class="l-cartel" style="font-size:${letra}mm;color:${color};">${it.map(l => `<div>${escapeHTML(l)}</div>`).join('')}</div>`;
+    for(let c=0; c<copias; c++) carteles.push(html);
+  });
+
+  const corte = val('l-corte');
+  let out = '';
+  for(let i=0; i<carteles.length; i+=plan.total){
+    // Alto 0,5 mm menor que la hoja: evita que el navegador agregue una página en blanco
+    out += `<div class="l-pagina" style="width:${plan.w}mm;height:${plan.h - 0.5}mm;padding:${margen}mm 0 0;grid-template-columns:repeat(${plan.cols},${ancho}mm);grid-auto-rows:${alto}mm;--l-corte:${corte};">${carteles.slice(i, i+plan.total).join('')}</div>`;
+  }
+  hoja.innerHTML = out;
+
+  const hojas = Math.ceil(carteles.length / plan.total);
+  resumen.textContent = carteles.length
+    ? `${carteles.length} carteles en ${hojas} hoja(s) · ${plan.total} por hoja (${plan.cols} × ${plan.filas}), ${plan.w > plan.h ? 'horizontal' : 'vertical'}.`
+    : 'Pegá el listado para generar los carteles.';
+}
+
+function imprimirListado(){
+  const hoja = document.getElementById('sheet-listado');
+  if(!hoja.innerHTML.trim()){ alert('Pegá primero un listado.'); return; }
+  const nueva = window.open('', '_blank');
+  if(!nueva){ alert('Tu navegador bloqueó la ventana nueva. Habilitá los popups para este sitio y probá de nuevo.'); return; }
+
+  const estilos = document.getElementById('rpm-estilo-listado').textContent;
+  nueva.document.open();
+  nueva.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Imprimir carteles</title>
+    <style>
+      * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      body{ margin:0; background:white; }
+      ${estilos}
+      @page{ size:${lHojaImpresion.w}mm ${lHojaImpresion.h}mm; margin:0; }
+    </style></head><body><div id="sheet-listado" class="sheet activa">${hoja.innerHTML}</div></body></html>`);
+  nueva.document.close();
+  nueva.focus();
+  setTimeout(() => nueva.print(), 350);
+}
+
+function lGuardar(){
+  try{
+    const datos = {};
+    L_CAMPOS.forEach(id => {
+      const el = document.getElementById(id);
+      datos[id] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    localStorage.setItem(L_STORAGE_KEY, JSON.stringify(datos));
+  }catch(e){ /* localStorage no disponible */ }
+}
+
+try{
+  const datos = JSON.parse(localStorage.getItem(L_STORAGE_KEY) || '{}');
+  L_CAMPOS.forEach(id => {
+    if(datos[id] === undefined) return;
+    const el = document.getElementById(id);
+    if(el.type === 'checkbox') el.checked = !!datos[id]; else el.value = datos[id];
+    const btn = document.querySelector(`[data-target="${id}"]`);
+    if(btn) btn.style.background = datos[id];
+  });
+}catch(e){ /* localStorage no disponible */ }
+
+// Permite que el selector de color regenere esta pestaña
+RPM_FUNCION_POR_PREFIJO['l-'] = () => { lGuardar(); generarListado(); };
+
+['input','change'].forEach(ev => document.getElementById('bloque-listado').addEventListener(ev, () => { lGuardar(); generarListado(); }));
+
+// La tecla Tab escribe una tabulación dentro del listado (para cargar a mano)
+document.getElementById('l-texto').addEventListener('keydown', e => {
+  if(e.key !== 'Tab' || e.shiftKey) return;
+  e.preventDefault();
+  e.target.setRangeText('\t', e.target.selectionStart, e.target.selectionEnd, 'end');
+  lGuardar();
+  generarListado();
+});
+
+generarListado();
 </script>
 <script src="conexion-protegida.js"></script>
 </body>
