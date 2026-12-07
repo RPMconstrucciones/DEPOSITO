@@ -25,6 +25,15 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 ## Lo que sigue
 
+**Herramientas (07/12/2026), antes de seguir con la lista de abajo:**
+
+- **Terminar de instalar el script.** El 07/12 Franco pegó el script principal nuevo (con los 4 agregados), pero falta el módulo `script-BaseDatos.gs`. En la PC principal está todo junto en `carpeta de pruebas\script-para-pegar\TODO-EN-UNO.gs`: reemplaza el script principal; guardar y publicar **Nueva versión**. Sin eso, el Excel subido queda solo en ese navegador.
+- Probar en `panel-stock-prueba.html`: subir relevamiento y base, cargar el personal, dar de alta (también tipos nuevos con sigla propia), hacer entregas (stock y movimientos simulados).
+- Cargar el listado de personal en "Personal y códigos" → "Pegar una lista completa" (el listado no va en el repo; en la PC principal está en `carpeta de pruebas`). Los nombres de los Excel que coinciden (otro orden, Z/S, Y/I, letras dobles) se muestran como en el listado.
+- La "Hoja 3" del Excel de relevamiento tiene 83 códigos que no están en el Listado; no se usan para numerar. Confirmar si importan.
+- No usar `panel-stock-prueba-1.html` para probar: sus entregas descuentan el stock real.
+- No borrar hojas viejas (solo ocultar) mientras `panel-stock.html` siga en uso. El script se cambia solo agregando; lo viejo se saca cuando Franco lo ordene.
+
 Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 
 1. Probar todo en una copia de la planilla y del script.
@@ -39,8 +48,9 @@ Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 - Un movimiento es un remito con varias líneas. El registro solo agrega filas.
 - Lo que tiene cada persona se calcula; no se edita a mano.
 - Los consumibles no descuentan stock hasta vincularlos a un artículo del Stock.
-- La BASE DE DATOS (Excel) se reemplaza en cada carga; la anterior queda en una hoja oculta.
-- Los movimientos del circuito se guardan en la hoja `Movimientos Circuito Herramientas`.
+- La base de datos (Excel) se reemplaza en cada carga; la anterior queda en una hoja oculta.
+- El panel de prueba usa hojas propias con prefijo `CIRC` (base, relevamiento, movimientos, ajustes, personal, referencia, stock simulado, movimientos simulados). No escribe en `Stock` ni `Movimientos`.
+- Ojo: el enlace al buscador de stock (`buscador-stock.html`) sale del panel de prueba y ese sí ajusta el stock real.
 - Las convenciones escritas en los documentos del equipo son una guía, no obligatorias: Franco decide y se puede modificar cualquier archivo, incluido `panel-stock.html`.
 
 ## Dudas abiertas / sin verificar
@@ -55,6 +65,10 @@ Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 07/12/2026 | PC principal | Se armó el script en un solo archivo (fuera del repo) y se subieron a GitHub los cambios del día. Falta instalar el módulo y publicar nueva versión. |
+| 07/12/2026 | PC principal | Panel de prueba: tipo y código propios con aviso de choques, listado de personal pegable, Excel guardados en el navegador. Script (v3): hoja `CIRC Movimientos simulados`. Probado con simulación y los Excel reales; falta instalar. Sin commit. |
+| 07/12/2026 | PC principal | Panel de prueba: pestaña "Personal y códigos" (personal, siglas de `REF.`, alta con código siguiente), entregas "del stock" simuladas y guardados reales bloqueados. Script: hojas nuevas `CIRC`. Probado con simulación y lectura de los Excel reales; falta instalar el script. Sin commit. |
+| 07/12/2026 | PC principal | El panel de prueba anterior quedó como `panel-stock-prueba-1.html`. `panel-stock-prueba.html` ahora tiene solo el circuito nuevo: sin "Mov. Herramientas", sin pantallas ni lecturas de las hojas viejas; las herramientas salen del Excel subido (base de datos y relevamiento). Probado en pantalla con datos simulados. Sin commit. |
 | 07/12/2026 | PC principal | `carteleria.html`, "Desde listado": lo pegado de Excel se muestra en una tabla editable; por columna se elige grande, chico o no mostrar; se pueden agregar columnas, filas y un renglón fijo. Probado en pantalla; falta probar en impresora. |
 | 07/12/2026 | PC principal | `carteleria.html`: pestaña nueva "Desde listado" (se pega un listado y arma carteles sin marco, con guía de corte, ordenados en la hoja). Probado en pantalla y en PDF; falta probar en impresora. |
 | 06/12/2026 | PC principal | Se agregó a `CLAUDE.md` la sección "Cómo está armado todo" (formularios, panel, script y advertencia para probar en una copia) y a estas notas los pasos de empezar y terminar. Sin commit todavía. |
