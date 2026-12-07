@@ -55,6 +55,7 @@ Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 07/12/2026 | PC principal | `carteleria.html`, "Desde listado": lo pegado de Excel se muestra en una tabla editable; por columna se elige grande, chico o no mostrar; se pueden agregar columnas, filas y un renglón fijo. Probado en pantalla; falta probar en impresora. |
 | 07/12/2026 | PC principal | `carteleria.html`: pestaña nueva "Desde listado" (se pega un listado y arma carteles sin marco, con guía de corte, ordenados en la hoja). Probado en pantalla y en PDF; falta probar en impresora. |
 | 06/12/2026 | PC principal | Se agregó a `CLAUDE.md` la sección "Cómo está armado todo" (formularios, panel, script y advertencia para probar en una copia) y a estas notas los pasos de empezar y terminar. Sin commit todavía. |
 | 05/12/2026 | PC principal | Se bajaron los 25 commits pendientes de GitHub (repo al día). Se crearon `CLAUDE.md` y `NOTAS.md`. |

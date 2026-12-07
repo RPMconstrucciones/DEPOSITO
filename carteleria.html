@@ -548,9 +548,20 @@
     <!-- ===================== DESDE LISTADO (pegar y generar) ===================== -->
     <div class="bloque-tipo" id="bloque-listado">
       <div class="grupo-controles">
-        <p class="grupo-titulo">Pegá tu listado (un cartel por renglón)</p>
-        <textarea id="l-texto" rows="8" style="width:100%;padding:10px;font:14px/1.5 Consolas,monospace;resize:vertical;margin-bottom:6px;" placeholder="Copiá las columnas desde Excel y pegalas acá. Ej.:&#10;PRE AL 01&#9;1x16+16&#10;PRE AL 02&#9;2x16"></textarea>
-        <p id="l-resumen" style="font-size:12px;color:#52677c;margin:0 0 10px;"></p>
+        <p class="grupo-titulo">1 · Pegá tu listado, tal como lo copiás de Excel</p>
+        <textarea id="l-texto" rows="5" style="width:100%;padding:10px;font:14px/1.5 Consolas,monospace;resize:vertical;margin-bottom:10px;" placeholder="Seleccioná las celdas en Excel, copiá (Ctrl+C) y pegá acá (Ctrl+V)."></textarea>
+      </div>
+
+      <div class="grupo-controles">
+        <p class="grupo-titulo">2 · Elegí cómo sale cada columna</p>
+        <div id="l-tabla" class="l-tabla-caja"></div>
+        <div class="fila-controles" style="margin-top:10px;">
+          <button type="button" class="sub-btn" id="l-mas-columna">+ Agregar columna (otro renglón)</button>
+          <button type="button" class="sub-btn" id="l-mas-fila">+ Agregar fila (otro cartel)</button>
+          <label style="flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" id="l-titulos" style="width:auto;"> La primera fila son los títulos</label>
+          <label style="flex:1 1 220px;">Renglón igual en todos (chico, opcional) <input type="text" id="l-fijo" style="width:100%;" placeholder="Ej. RPM CONSTRUCCIONES"></label>
+        </div>
+        <p id="l-resumen" style="font-size:12px;color:#52677c;margin:6px 0 10px;"></p>
       </div>
 
       <div class="grupo-controles">
@@ -2328,6 +2339,14 @@ generarReferencias();
     font-family:'Arial Black', Arial, sans-serif; font-weight:900;
     outline:0.2mm var(--l-corte, dashed) #7a828a; outline-offset:-0.1mm;
   }
+  .l-chico{ margin-top:1mm; font-family:Arial, Helvetica, sans-serif; font-weight:700; }
+  .l-tabla-caja{ max-height:340px; overflow:auto; }
+  .l-tabla-caja table{ border-collapse:collapse; font-size:12px; }
+  .l-tabla-caja th, .l-tabla-caja td{ border:1px solid #c9d9e8; padding:3px; vertical-align:top; background:white; }
+  .l-tabla-caja th{ position:sticky; top:0; z-index:1; background:#eaf4ff; min-width:132px; text-align:left; }
+  .l-tabla-caja th select, .l-tabla-caja th input{ display:block; width:100%; margin-top:3px; font-size:11px; padding:3px; }
+  .l-tabla-caja td input{ width:100%; min-width:80px; border:0; padding:3px 4px; font-size:12px; }
+  .l-tabla-caja button{ border:0; background:none; color:#a33; cursor:pointer; font-size:15px; }
   @media print{
     #sheet-listado.sheet{ padding:0; gap:0; border:0; box-shadow:none; overflow:visible; min-height:0; }
     #sheet-listado.sheet.activa{ display:block; }
@@ -2338,20 +2357,105 @@ generarReferencias();
 <script>
 /* ---------- DESDE LISTADO: se pega un listado y se arman las hojas solas ---------- */
 const L_STORAGE_KEY = 'rpm_carteleria_listado_v1';
-const L_CAMPOS = ['l-texto','l-ancho','l-alto','l-copias','l-hoja','l-orientacion','l-margen','l-corte','l-color','l-uniforme'];
+const L_CAMPOS = ['l-texto','l-ancho','l-alto','l-copias','l-hoja','l-orientacion','l-margen','l-corte','l-color','l-uniforme','l-fijo'];
+const L_TABLA_KEY = 'rpm_carteleria_listado_tabla_v1';
+const L_ROLES = [['grande','Grande'],['chico','Chico (renglón aparte)'],['junto','Chico, junto al anterior'],['no','No mostrar']];
 let lHojaImpresion = { w:210, h:297 };
+let lTabla = { crudo:[], titulos:false, nombres:[], cols:[], filas:[] };
 
-/* Cada renglón es un cartel. Columnas separadas por tabulación (Excel), ";" o "|". */
-function lLeerListado(texto){
-  return texto.split('\n').map(renglon => {
-    let partes = renglon.split(/\t|;|\||\s{2,}/).map(s => s.trim()).filter(Boolean);
-    if(partes.length === 1){
-      // Separado por un solo espacio: reconoce la medida al final (ej. "PRE AL 01 1x16+16")
-      const m = partes[0].match(/^(.*\S)\s+(\d+\s*[xX]\s*\d+(?:\s*\+\s*\d+)*)$/);
-      if(m) partes = [m[1], m[2]];
+/* Convierte lo pegado en filas y celdas. Respeta las celdas vacías y las que tienen salto de línea. */
+function lPartir(texto){
+  texto = texto.replace(/\r/g, '');
+  let filas;
+  if(texto.includes('\t')){
+    filas = [];
+    const re = /("(?:[^"]|"")*"(?=\t|\n|$)|[^\t\n]*)(\t|\n|$)/g;
+    let fila = [], m;
+    while((m = re.exec(texto))){
+      let celda = m[1];
+      if(/^"[\s\S]*"$/.test(celda)) celda = celda.slice(1, -1).replace(/""/g, '"');
+      fila.push(celda.trim());
+      if(m[2] !== '\t'){ filas.push(fila); fila = []; }
+      if(m[2] === '') break;
     }
-    return partes;
-  }).filter(p => p.length);
+  } else {
+    filas = texto.split('\n').map(r => {
+      let c = r.split(/;|\||\s{2,}/).map(s => s.trim()).filter(Boolean);
+      if(c.length === 1){
+        // Separado por un solo espacio: reconoce la medida al final (ej. "PRE AL 01 1x16+16")
+        const m = c[0].match(/^(.*\S)\s+(\d+\s*[xX]\s*\d+(?:\s*\+\s*\d+)*)$/);
+        if(m) c = [m[1], m[2]];
+      }
+      return c;
+    });
+  }
+  return filas.filter(f => f.some(Boolean));
+}
+
+/* Hay títulos si la primera fila no tiene números y las siguientes sí */
+function lDetectarTitulos(filas){
+  if(filas.length < 2 || filas[0].length < 2) return false;
+  return !filas[0].some(c => /\d/.test(c)) && filas.slice(1).some(f => f.some(c => /\d/.test(c)));
+}
+
+/* Propuesta inicial para cada columna; se puede cambiar en la tabla */
+function lRolesIniciales(nombres, cantidad){
+  const conocidos = nombres.some(n => /NUMERACI|SECCI/i.test(n));
+  return Array.from({length:cantidad}, (_, i) => {
+    const n = nombres[i] || '';
+    if(conocidos){
+      if(/NUMERACI|SECCI/i.test(n)) return { rol:'grande', antes:'' };
+      if(/MARCA/i.test(n)) return { rol:'chico', antes:'' };
+      if(/BOBINA/i.test(n)) return { rol:'junto', antes:'Bob. ' };
+      return { rol:'no', antes:'' };
+    }
+    if(i < 2) return { rol:'grande', antes:'' };
+    return { rol: cantidad <= 4 ? (i === 2 ? 'chico' : 'junto') : 'no', antes:'' };
+  });
+}
+
+function lArmarTabla(crudo, titulos){
+  const cantidad = Math.max(0, ...crudo.map(f => f.length));
+  const completar = f => Array.from({length:cantidad}, (_, i) => f[i] || '');
+  const nombres = completar(titulos ? crudo[0] || [] : []).map((n, i) => n || 'Columna ' + (i+1));
+  // Si las columnas son las mismas que antes, conserva lo que ya se había elegido
+  const iguales = nombres.join('|') === lTabla.nombres.join('|');
+  const cols = iguales ? lTabla.cols : lRolesIniciales(nombres, cantidad);
+  lTabla = { crudo, titulos, nombres, cols, filas: crudo.slice(titulos ? 1 : 0).map(completar) };
+  document.getElementById('l-titulos').checked = titulos;
+  lDibujarTabla();
+}
+
+function lDibujarTabla(){
+  const caja = document.getElementById('l-tabla');
+  if(!lTabla.cols.length){
+    caja.innerHTML = '<p style="font-size:12px;color:#52677c;">Acá aparece la tabla cuando pegues el listado (o agregá una columna para escribir a mano).</p>';
+    return;
+  }
+  const attr = s => escapeHTML(s).replace(/"/g, '&quot;');
+  const cabecera = lTabla.cols.map((c, i) => `<th>${escapeHTML(lTabla.nombres[i])}
+      <select data-col="${i}" data-campo="rol">${L_ROLES.map(([v,t]) => `<option value="${v}"${c.rol === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <input type="text" data-col="${i}" data-campo="antes" value="${attr(c.antes)}" placeholder="Texto antes (opcional)"></th>`).join('');
+  const cuerpo = lTabla.filas.map((f, r) => `<tr>${f.map((v, i) => `<td><input type="text" data-fila="${r}" data-col="${i}" value="${attr(v.replace(/\n/g, ' ⏎ '))}"></td>`).join('')}<td><button type="button" data-quitar="${r}" title="Quitar este cartel">×</button></td></tr>`).join('');
+  caja.innerHTML = `<table><thead><tr>${cabecera}<th style="min-width:0;"></th></tr></thead><tbody>${cuerpo}</tbody></table>`;
+}
+
+/* Cada fila de la tabla es un cartel: renglones grandes y renglones chicos */
+function lItems(){
+  const fijo = document.getElementById('l-fijo').value.trim();
+  return lTabla.filas.map(f => {
+    const grandes = [], chicos = [];
+    lTabla.cols.forEach((c, i) => {
+      if(c.rol === 'no' || !f[i]) return;
+      const partes = (c.antes + f[i]).split(/\n| ⏎ /);
+      if(c.rol === 'grande') grandes.push(...partes);
+      else if(c.rol === 'junto' && chicos.length) chicos[chicos.length-1] += ' · ' + partes.join(' ');
+      else chicos.push(...partes);
+    });
+    if(!grandes.length && !chicos.length) return null;
+    if(fijo) chicos.push(fijo);
+    return { grandes, chicos };
+  }).filter(Boolean);
 }
 
 /* Letra más grande (en mm) que entra en el cartel */
@@ -2362,11 +2466,24 @@ function lTamanoLetra(lineas, ancho, alto){
   return Math.min((ancho * 0.86) / masAncha, (alto * 0.8) / (lineas.length * 1.15));
 }
 
+/* Un nombre largo en un solo renglón se parte en dos si así la letra queda bastante más grande */
+function lPartirLargo(lineas, ancho, alto){
+  if(lineas.length !== 1) return lineas;
+  const palabras = lineas[0].split(' ');
+  let mejor = lineas, tam = lTamanoLetra(lineas, ancho, alto) * 1.25;
+  for(let i=1; i<palabras.length; i++){
+    const dos = [palabras.slice(0, i).join(' '), palabras.slice(i).join(' ')];
+    const t = lTamanoLetra(dos, ancho, alto);
+    if(t > tam){ mejor = dos; tam = t; }
+  }
+  return mejor;
+}
+
 function generarListado(){
   const val = id => document.getElementById(id).value;
-  const items = lLeerListado(val('l-texto'));
   const ancho = parseFloat(val('l-ancho')) || 100;
   const alto = parseFloat(val('l-alto')) || 41;
+  const items = lItems().map(it => ({ grandes: lPartirLargo(it.grandes, ancho, alto * 0.75), chicos: it.chicos }));
   const copias = Math.min(Math.max(parseInt(val('l-copias')) || 1, 1), 100);
   const margenLeido = parseFloat(val('l-margen'));
   const margen = isNaN(margenLeido) ? 5 : Math.max(margenLeido, 0);
@@ -2394,14 +2511,22 @@ function generarListado(){
     return;
   }
 
-  const tamanos = items.map(it => lTamanoLetra(it, ancho, alto));
-  const comun = Math.min(...tamanos);
   const uniforme = document.getElementById('l-uniforme').checked;
+  // Los renglones chicos ocupan abajo; el resto del cartel es para los grandes
+  const tamChicos = items.map(it => it.chicos.length
+    ? Math.min(lTamanoLetra(it.chicos, ancho, alto * 0.5), alto * 0.11) : Infinity);
+  const comunChico = Math.min(...tamChicos);
+  const chico = i => uniforme ? comunChico : tamChicos[i];
+  const tamanos = items.map((it, i) => it.grandes.length
+    ? lTamanoLetra(it.grandes, ancho, alto - (it.chicos.length ? it.chicos.length * chico(i) * 1.4 + 1 : 0)) : Infinity);
+  const comun = Math.min(...tamanos);
 
   const carteles = [];
   items.forEach((it, i) => {
     const letra = uniforme ? comun : tamanos[i];
-    const html = `<div class="l-cartel" style="font-size:${letra}mm;color:${color};">${it.map(l => `<div>${escapeHTML(l)}</div>`).join('')}</div>`;
+    const grandes = it.grandes.map(l => `<div style="font-size:${letra}mm;">${escapeHTML(l)}</div>`).join('');
+    const chicos = it.chicos.map((l, n) => `<div class="l-chico" style="font-size:${chico(i)}mm;${n ? 'margin-top:0;' : ''}">${escapeHTML(l)}</div>`).join('');
+    const html = `<div class="l-cartel" style="color:${color};">${grandes}${chicos}</div>`;
     for(let c=0; c<copias; c++) carteles.push(html);
   });
 
@@ -2441,6 +2566,7 @@ function imprimirListado(){
 
 function lGuardar(){
   try{
+    localStorage.setItem(L_TABLA_KEY, JSON.stringify(lTabla));
     const datos = {};
     L_CAMPOS.forEach(id => {
       const el = document.getElementById(id);
@@ -2461,6 +2587,53 @@ try{
   });
 }catch(e){ /* localStorage no disponible */ }
 
+try{
+  const guardada = JSON.parse(localStorage.getItem(L_TABLA_KEY) || 'null');
+  if(guardada && guardada.cols) lTabla = guardada;
+}catch(e){ /* localStorage no disponible */ }
+if(!lTabla.cols.length){
+  const crudo = lPartir(document.getElementById('l-texto').value);
+  lArmarTabla(crudo, lDetectarTitulos(crudo));
+} else {
+  document.getElementById('l-titulos').checked = lTabla.titulos;
+  lDibujarTabla();
+}
+
+/* Estos controles actualizan la tabla antes de que se vuelvan a armar las hojas */
+document.getElementById('l-texto').addEventListener('input', e => {
+  const crudo = lPartir(e.target.value);
+  lArmarTabla(crudo, lDetectarTitulos(crudo));
+});
+document.getElementById('l-titulos').addEventListener('change', e => {
+  // Pasa la fila de títulos a datos (o al revés) sin perder lo editado en la tabla
+  if(e.target.checked === lTabla.titulos) return;
+  const crudo = lTabla.titulos ? [lTabla.nombres, ...lTabla.filas] : lTabla.filas;
+  lArmarTabla(crudo, e.target.checked);
+});
+['input','change'].forEach(ev => document.getElementById('l-tabla').addEventListener(ev, e => {
+  const d = e.target.dataset;
+  if(d.campo) lTabla.cols[d.col][d.campo] = e.target.value;
+  else if(d.fila !== undefined) lTabla.filas[d.fila][d.col] = e.target.value;
+}));
+document.getElementById('l-tabla').addEventListener('click', e => {
+  const r = e.target.dataset.quitar;
+  if(r === undefined) return;
+  lTabla.filas.splice(Number(r), 1);
+  lDibujarTabla(); lGuardar(); generarListado();
+});
+document.getElementById('l-mas-columna').addEventListener('click', () => {
+  lTabla.nombres.push('Columna ' + (lTabla.cols.length + 1));
+  lTabla.cols.push({ rol:'chico', antes:'' });
+  lTabla.filas.forEach(f => f.push(''));
+  if(!lTabla.filas.length) lTabla.filas.push(lTabla.cols.map(() => ''));
+  lDibujarTabla(); lGuardar(); generarListado();
+});
+document.getElementById('l-mas-fila').addEventListener('click', () => {
+  if(!lTabla.cols.length){ lTabla.nombres.push('Columna 1'); lTabla.cols.push({ rol:'grande', antes:'' }); }
+  lTabla.filas.push(lTabla.cols.map(() => ''));
+  lDibujarTabla(); lGuardar(); generarListado();
+});
+
 // Permite que el selector de color regenere esta pestaña
 RPM_FUNCION_POR_PREFIJO['l-'] = () => { lGuardar(); generarListado(); };
 
@@ -2471,8 +2644,7 @@ document.getElementById('l-texto').addEventListener('keydown', e => {
   if(e.key !== 'Tab' || e.shiftKey) return;
   e.preventDefault();
   e.target.setRangeText('\t', e.target.selectionStart, e.target.selectionEnd, 'end');
-  lGuardar();
-  generarListado();
+  e.target.dispatchEvent(new Event('input', { bubbles:true }));
 });
 
 generarListado();
