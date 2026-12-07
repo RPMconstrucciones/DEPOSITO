@@ -29,7 +29,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 - **Terminar de instalar el script.** El 07/12 Franco pegó el script principal nuevo (con los 4 agregados), pero falta el módulo `script-BaseDatos.gs`. En la PC principal está todo junto en `carpeta de pruebas\script-para-pegar\TODO-EN-UNO.gs`: reemplaza el script principal; guardar y publicar **Nueva versión**. Sin eso, el Excel subido queda solo en ese navegador.
 - Probar en `panel-stock-prueba.html`: subir relevamiento y base, cargar el personal, dar de alta (también tipos nuevos con sigla propia), hacer entregas (stock y movimientos simulados).
-- Cargar el listado de personal en "Personal y códigos" → "Pegar una lista completa" (el listado no va en el repo; en la PC principal está en `carpeta de pruebas`). Los nombres de los Excel que coinciden (otro orden, Z/S, Y/I, letras dobles) se muestran como en el listado.
+- El listado de personal (20) ya está cargado en la hoja `CIRC Personal` (07/12/2026). El panel lo muestra cuando el script esté completo. Los nombres de los Excel que coinciden (otro orden, Z/S, Y/I, letras dobles) se muestran como en el listado.
 - La "Hoja 3" del Excel de relevamiento tiene 83 códigos que no están en el Listado; no se usan para numerar. Confirmar si importan.
 - No usar `panel-stock-prueba-1.html` para probar: sus entregas descuentan el stock real.
 - No borrar hojas viejas (solo ocultar) mientras `panel-stock.html` siga en uso. El script se cambia solo agregando; lo viejo se saca cuando Franco lo ordene.
@@ -56,7 +56,7 @@ Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 ## Dudas abiertas / sin verificar
 
 - No sé si el script `script-BaseDatos.gs` ya está instalado en la planilla real (cambios B1, B2, B3 y nueva versión publicada).
-- No está documentado cómo se publica o se abre el panel (local, GitHub Pages u otro).
+- El panel se publica solo con GitHub Pages al subir a `main`: https://rpmconstrucciones.github.io/DEPOSITO/panel-stock-prueba.html (comprobado el 07/12/2026). El repo es público.
 - El script principal de Apps Script **no está en el repo**: lo describí en `CLAUDE.md` a partir de lo que Franco pegó el 06/12/2026. Si cambia, hay que pasarlo de nuevo.
 - De los formularios por rubro leí la estructura común y las zonas, no cada plantilla de familia. `buscador-stock.html` hace además un POST que no revisé.
 - Falta confirmar que en la otra PC se pegó el texto del aviso automático y que aparece al abrir un chat nuevo (se prueba el 06/12/2026).
