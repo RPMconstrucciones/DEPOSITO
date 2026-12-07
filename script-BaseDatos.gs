@@ -24,7 +24,7 @@
 
 const BASE_HOJA = 'CIRC Base de datos';
 const BASE_HOJA_ANTERIOR = 'CIRC Base de datos (anterior)';
-const CIRC_VERSION = 3;                        // el panel exige esta versión antes de guardar
+const CIRC_VERSION = 4;                        // el panel exige 3 para guardar y 4 para armar las hojas de herramientas
 const BASE_FMT_FECHA = 'dd/MM/yyyy';
 const BASE_GUARDAR_ANTERIOR = true;            // deja la versión previa oculta
 const BASE_MIN_PORCENTAJE = 0.7;               // si el archivo nuevo trae menos del 70% de las filas actuales, pide confirmación
@@ -51,7 +51,8 @@ const BASE_HOJAS_PROTEGIDAS = [
   'Registro Equipo y Herramientas', 'Listado de Equipos y herramient',
   BASE_HOJA, BASE_HOJA_ANTERIOR,
   'CIRC Relevamiento', 'CIRC Relevamiento (anterior)', 'CIRC Movimientos', 'CIRC Ajustes',
-  'CIRC Personal', 'CIRC Referencia', 'CIRC Stock simulado', 'CIRC Movimientos simulados'
+  'CIRC Personal', 'CIRC Referencia', 'CIRC Stock simulado', 'CIRC Movimientos simulados',
+  'CIRC Herramientas', 'CIRC Herramientas detalle'
 ];
 
 /* ---------------------------- utilidades ---------------------------- */
@@ -135,6 +136,9 @@ function base_despachar_(data, ss) {
   if (data && data.accion === 'relev-subir') return relev_subir(data, ss);
   if (data && data.accion === 'circ-guardar') return circ_guardar(data, ss);
   if (data && data.accion === 'circ-catalogo') return circ_catalogo(data, ss);
+  if (data && data.accion === 'circ-listado') return circ_listado(data, ss);
+  if (data && data.accion === 'circ-reiniciar') return circ_reiniciar(data, ss);
+  if (data && /^circ-/.test(data.accion || '')) return base_resp_({ ok: false, error: 'Acción desconocida: ' + data.accion });
   return base_subir(data, ss);
 }
 
@@ -585,7 +589,7 @@ function circ_doGet(params) {
       });
     }
     // "soporta" le avisa al panel que este script ya tiene instalado el guardado de movimientos
-    return base_resp_({ ok: true, soporta: true, v: CIRC_VERSION, total: eventos.length, eventos: eventos, datos: circ_datos_(ss), catalogo: circ_leerCatalogo_(ss) });
+    return base_resp_({ ok: true, soporta: true, v: CIRC_VERSION, total: eventos.length, eventos: eventos, datos: circ_datos_(ss), catalogo: circ_leerCatalogo_(ss), reinicio: circ_marcaReinicio_() });
   } catch (e) {
     return base_resp_({ ok: false, error: e.message });
   }
@@ -618,6 +622,9 @@ function circ_guardar(data, ss) {
     const datos = (data.datos && typeof data.datos === 'object') ? data.datos : null;
     if (!lista.length && !datos) throw new Error('No hay nada para guardar.');
     if (lista.length > CIRC_MAX_LOTE) throw new Error('Demasiados movimientos en un envío (máximo ' + CIRC_MAX_LOTE + ').');
+    // un navegador que quedó con datos de antes del reinicio no puede volver a subirlos
+    const marca = circ_marcaReinicio_();
+    if (marca && String(data.reinicio || '') !== marca) return base_resp_({ ok: false, reiniciado: true, error: 'La prueba se volvió al inicio: lo de antes se descarta.' });
 
     const usuario = String(data.tenencia_autor || '');
     const rechazados = [], duplicados = [], filas = [], agregados = [], ahora = new Date();
@@ -817,7 +824,7 @@ function circ_movSimulado_(ss, eventos, usuario, ahora) {
   const hayAlgo = eventos.some(function (e) { return e.tipo === 'ANULA' || (e.items || []).some(function (i) { return i && i.prodId; }); });
   if (!hayAlgo) return;
   const previas = circ_filas_(ss.getSheetByName(SIMMOV_HOJA), SIMMOV_CAB.length), filas = [], num = { SAL: 0, DEV: 0 };
-  previas.forEach(function (r) { const m = String(r[0]).match(/^SIM-(SAL|DEV)-(d+)$/); if (m) num[m[1]] = Math.max(num[m[1]], Number(m[2])); });
+  previas.forEach(function (r) { const m = String(r[0]).match(/^SIM-(SAL|DEV)-(\d+)$/); if (m) num[m[1]] = Math.max(num[m[1]], Number(m[2])); });
   const cuando = Utilities.formatDate(ahora, ss.getSpreadsheetTimeZone(), 'dd/MM/yyyy, HH:mm:ss');
   function id(p) { num[p]++; return 'SIM-' + p + '-' + String(num[p]).padStart(3, '0'); }
   function t(v) { return circ_seguro_(v, 300).toUpperCase(); }
@@ -842,4 +849,120 @@ function circ_movSimulado_(ss, eventos, usuario, ahora) {
   if (!filas.length) return;
   circ_agregarFilas_(circ_hojaSimple_(ss, SIMMOV_HOJA, SIMMOV_CAB, true), filas);
   SpreadsheetApp.flush();
+}
+
+/* =====================================================================
+   LISTADO DE HERRAMIENTAS  ·  hojas "CIRC Herramientas" y "CIRC Herramientas detalle"
+   La primera dice solo qué herramientas existen (sin personas). La segunda agrega estado y dónde está.
+   El panel calcula el listado (Listado de equipos + base de datos + movimientos) y acá se REEMPLAZAN
+   las dos hojas enteras: lo que se escriba a mano en ellas se pierde en la próxima actualización.
+   POST accion='circ-listado'  { catalogo: [[7 columnas]], detalle: [[15 columnas]], confirmar? }
+   ===================================================================== */
+const LIST_HOJA = 'CIRC Herramientas';
+const LIST_HOJA_DET = 'CIRC Herramientas detalle';
+const LIST_CAB = ['CODIGO', 'TIPO', 'HERRAMIENTA', 'CARACTERISTICAS', 'MARCA', 'MODELO', 'N° SERIE'];
+const LIST_CAB_DET = LIST_CAB.concat(['ESTADO', 'DONDE ESTA', 'PERSONA', 'OBRA', 'FECHA', 'SEGUN', 'ORIGEN DEL CODIGO', 'REVISAR']);
+
+function circ_listado(data, ss) {
+  try {
+    ss = ss || base_abrirSS_();
+    const preparar = function (filas, n) {
+      if (!Array.isArray(filas)) throw new Error('Falta el listado.');
+      if (filas.length > 10000) throw new Error('Demasiadas filas en un envío.');
+      return filas.map(function (f) {
+        const out = [];
+        for (let c = 0; c < n; c++) out.push(circ_seguro_(f && f[c], 300));
+        return out;
+      }).filter(function (f) { return f[0]; });
+    };
+    const cat = preparar(data.catalogo, LIST_CAB.length), det = preparar(data.detalle, LIST_CAB_DET.length);
+    if (!cat.length || !det.length) throw new Error('El listado llegó vacío: no se cambió nada.');
+    const actual = ss.getSheetByName(LIST_HOJA), hay = actual ? Math.max(0, actual.getLastRow() - 1) : 0;
+    if (!data.confirmar && hay && cat.length < hay * BASE_MIN_PORCENTAJE) {
+      return base_resp_({ ok: false, requiereConfirmar: true, error: 'El listado nuevo trae bastantes menos herramientas que la hoja actual (' + cat.length + ' contra ' + hay + '). No se cambió nada.' });
+    }
+    circ_escribirListado_(ss, LIST_HOJA, LIST_CAB, cat);
+    circ_escribirListado_(ss, LIST_HOJA_DET, LIST_CAB_DET, det);
+    SpreadsheetApp.flush();
+    return base_resp_({ ok: true, catalogo: cat.length, detalle: det.length });
+  } catch (e) {
+    return base_resp_({ ok: false, error: e.message });
+  }
+}
+/* Primero escribe lo nuevo encima y recién después limpia lo que sobra: la hoja nunca queda vacía. */
+function circ_escribirListado_(ss, nombre, cab, filas) {
+  const h = circ_hojaSimple_(ss, nombre, cab, true), total = filas.length + 1;
+  const antes = h.getLastRow();
+  if (h.getMaxRows() < total) h.insertRowsAfter(h.getMaxRows(), total - h.getMaxRows());
+  if (h.getMaxColumns() < cab.length) h.insertColumnsAfter(h.getMaxColumns(), cab.length - h.getMaxColumns());
+  const r = h.getRange(1, 1, total, cab.length);
+  r.setNumberFormat('@');                       // los códigos y números de serie quedan como texto
+  r.setValues([cab].concat(filas));
+  if (antes > total) h.getRange(total + 1, 1, antes - total, cab.length).clearContent();
+}
+
+/* =====================================================================
+   VOLVER AL INICIO (botón temporal para las pruebas)  ·  POST accion='circ-reiniciar'
+   Saca los movimientos de prueba, el stock y los movimientos simulados, las altas y
+   los códigos creados en el panel. NO toca la base de datos, el relevamiento, el
+   personal ni ninguna hoja real. Lo que saca queda en hojas ocultas "(antes de reiniciar)".
+   ===================================================================== */
+const REINI_SUFIJO = ' (antes de reiniciar)';
+function circ_marcaReinicio_() { return PropertiesService.getScriptProperties().getProperty('CIRC_REINICIO') || ''; }
+
+function circ_reiniciar(data, ss) {
+  try {
+    ss = ss || base_abrirSS_();
+    if (data.confirmar !== 'REINICIAR') throw new Error('Falta confirmar.');
+    const usuario = String(data.tenencia_autor || ''), ahora = new Date(), vaciadas = [];
+    // primero la marca: desde acá no se aceptan movimientos de antes
+    const marca = String(ahora.getTime());
+    PropertiesService.getScriptProperties().setProperty('CIRC_REINICIO', marca);
+
+    // estas tres hojas se guardan aparte (ocultas) y se vuelven a crear solas con el próximo movimiento
+    [CIRC_HOJA, SIM_HOJA, SIMMOV_HOJA].forEach(function (nombre) {
+      const h = ss.getSheetByName(nombre);
+      if (!h || h.getLastRow() < 2) return;
+      const vieja = ss.getSheetByName(nombre + REINI_SUFIJO);
+      if (vieja) ss.deleteSheet(vieja);
+      h.setName(nombre + REINI_SUFIJO);
+      h.hideSheet();
+      vaciadas.push(nombre);
+    });
+
+    // altas y códigos propios (los días de relevamiento quedan como estaban)
+    const hd = ss.getSheetByName(CIRC_HOJA_DATOS);
+    if (hd && hd.getLastRow() >= 2) {
+      const copia = [];
+      hd.getRange(2, 1, hd.getLastRow() - 1, 2).getValues().forEach(function (r, i) {
+        const k = String(r[0]).trim(), vacio = k === 'newUnits' ? '[]' : k === 'extraSiglas' ? '{}' : '';
+        if (!vacio || String(r[1]) === vacio) return;
+        copia.push([k, String(r[1]), ahora, usuario]);
+        hd.getRange(i + 2, 1, 1, 4).setValues([[k, vacio, ahora, usuario]]);
+      });
+      if (copia.length) {
+        const vieja = ss.getSheetByName(CIRC_HOJA_DATOS + REINI_SUFIJO);
+        if (vieja) ss.deleteSheet(vieja);
+        const h = circ_hojaSimple_(ss, CIRC_HOJA_DATOS + REINI_SUFIJO, CIRC_CAB_DATOS, true);
+        circ_agregarFilas_(h, copia);
+        h.hideSheet();
+      }
+    }
+
+    // siglas inventadas en el panel (las que vienen de los Excel quedan)
+    let siglas = 0;
+    const hr = ss.getSheetByName(CAT_HOJA_REF);
+    if (hr) {
+      const filas = circ_filas_(hr, CAT_CAB_REF.length), quedan = filas.filter(function (r) { return String(r[3]).trim() !== 'PANEL'; });
+      siglas = filas.length - quedan.length;
+      if (siglas) {
+        hr.getRange(2, 1, filas.length, CAT_CAB_REF.length).clearContent();
+        if (quedan.length) hr.getRange(2, 1, quedan.length, CAT_CAB_REF.length).setValues(quedan);
+      }
+    }
+    SpreadsheetApp.flush();
+    return base_resp_({ ok: true, reinicio: marca, vaciadas: vaciadas, siglas: siglas });
+  } catch (e) {
+    return base_resp_({ ok: false, error: e.message });
+  }
 }

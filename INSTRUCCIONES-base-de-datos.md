@@ -19,6 +19,12 @@ El panel de prueba escribe **solo** en estas hojas. Se crean solas la primera ve
 | `CIRC Referencia` | Siglas y a qué herramienta corresponden (hoja `REF.` del relevamiento) |
 | `CIRC Stock simulado` | Lo entregado "del stock" desde el circuito: es ficticio |
 | `CIRC Movimientos simulados` | La fila que se habría escrito en `Movimientos` (mismas columnas); anular agrega la devolución |
+| `CIRC Herramientas` | Solo qué herramientas existen: código, tipo, nombre, características, marca, modelo y serie. Sin personas. Sale del Listado de equipos más las altas del panel |
+| `CIRC Herramientas detalle` | Lo mismo más estado, dónde está, persona, obra, fecha, de dónde sale el dato y qué revisar. Gana el dato más nuevo entre base de datos y relevamiento |
+
+Las dos últimas (desde la versión 4 del script) se **reemplazan enteras** desde el panel: lo que se escriba a mano en ellas se pierde.
+
+**Botón "Volver al inicio (prueba)"** (temporal, versión 4): saca los movimientos del circuito, el stock y los movimientos simulados, las altas y las siglas creadas en el panel. No toca base de datos, relevamiento, personal ni hojas reales. Lo que saca queda en hojas ocultas "(antes de reiniciar)" (solo la última vez).
 
 El panel de prueba rechaza cualquier otro guardado (ingreso de stock, producto nuevo, ajustes, fotos).
 
@@ -65,7 +71,7 @@ Apps Script junta todos sus archivos en uno solo, así que `script-BaseDatos.gs`
       respuesta = base_despachar_(data, ss);
 ```
 3. Implementar → **Administrar implementaciones** → lápiz ✏️ → Versión: **Nueva versión** → Implementar. La URL no cambia.
-4. Comprobar: `TU_URL_DEL_SCRIPT?action=herr-circuito` tiene que mostrar `"ok":true,"soporta":true,"v":3`.
+4. Comprobar: `TU_URL_DEL_SCRIPT?action=herr-circuito` tiene que mostrar `"ok":true,"soporta":true,"v":4`.
 
 ## 3. Usarlo cada día
 Panel de prueba → **Herramientas → Base de datos (Excel)** → elegir el archivo → **Revisar archivo** → mirar el resumen (filas, nuevas, que ya no están, avisos) → **Subir y reemplazar la base**.
