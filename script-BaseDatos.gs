@@ -1,32 +1,26 @@
 /* =====================================================================
-   BaseDatos.gs  ·  Carga de la "BASE DE DATOS" (Excel) a la planilla
+   BaseDatos.gs  ·  Circuito de herramientas (parte del script de la planilla)
    ---------------------------------------------------------------------
-   QUÉ HACE
-   - Recibe desde el panel el Excel "HERRAMIENTAS Y EQUIPOS PAME" (hoja BASE DE DATOS).
-   - Deja UNA sola hoja "BASE DE DATOS" en la planilla, siempre con la última versión.
-     Cada carga REEMPLAZA a la anterior (no se mezclan ni se acumulan).
-     La versión previa queda en una hoja oculta "BASE DE DATOS (anterior)" por si hay que volver atrás.
-   - Todas las fechas se guardan como fecha real y se muestran DÍA/MES/AÑO (dd/mm/aaaa).
-   - Devuelve la base al panel (action=herr-base) para que calcule quién tiene qué.
-   - base_borrarHojasViejas(): saca las hojas viejas (con copia de seguridad antes).
+   HOJAS QUE USA (todas empiezan con "CIRC")
+   CIRC Herramientas Stock        código y nombre de cada herramienta (del Listado de equipos + altas)
+   CIRC Herramientas Movimientos  un renglón por cosa que pasó: base de datos, relevamiento y panel
+   CIRC Stock sin código          herramientas sin código, consumibles y envases (temporal)
+   CIRC Personal                  todo el personal
+   CIRC Control relevamientos     historial de relevamientos y los plazos
+   CIRC Referencia                qué significa cada sigla
+   CIRC Stock simulado · CIRC Movimientos simulados   (solo si se prueba una entrega "del stock")
 
-   HOJAS QUE USA (todas nuevas, empiezan con "CIRC" para no chocar con las que ya existen)
-   CIRC Base de datos · CIRC Relevamiento · CIRC Movimientos · CIRC Ajustes
-   CIRC Personal · CIRC Referencia · CIRC Stock simulado
+   Los Excel que se suben LLENAN estas hojas: no queda ninguna copia aparte.
    (Más abajo, donde dice "BASE DE DATOS" o "Listado de equipos", es la hoja DE TU EXCEL.)
 
    QUÉ NO HACE
    - No toca Stock, Movimientos, Firmas Salidas ni ninguna hoja de herramientas existente.
-   - No borra nada por sí solo: la limpieza de hojas viejas es una función aparte que ejecutás vos.
 
-   CÓMO INSTALAR: ver INSTRUCCIONES-base-de-datos.md (son 3 líneas a agregar en doGet / doPost).
+   CÓMO INSTALAR: ver INSTRUCCIONES-base-de-datos.md
    ===================================================================== */
 
-const BASE_HOJA = 'CIRC Base de datos';
-const BASE_HOJA_ANTERIOR = 'CIRC Base de datos (anterior)';
-const CIRC_VERSION = 4;                        // el panel exige 3 para guardar y 4 para armar las hojas de herramientas
+const CIRC_VERSION = 5;                        // el panel exige 5
 const BASE_FMT_FECHA = 'dd/MM/yyyy';
-const BASE_GUARDAR_ANTERIOR = true;            // deja la versión previa oculta
 const BASE_MIN_PORCENTAJE = 0.7;               // si el archivo nuevo trae menos del 70% de las filas actuales, pide confirmación
 const BASE_COLS = [
   'FECHA', 'CODIGO', 'HERRAMIENTA / EQUIPO', 'DETALLE', 'CONDICION', 'CANTIDAD', 'RESPONSABLE', 'OBRA',
@@ -49,10 +43,8 @@ const BASE_HOJAS_PROTEGIDAS = [
   'Unidades Herramientas', 'Movimientos Herramientas Nuevos', 'Tenencias sin conteo', 'Stock Herramientas',
   'REF Herramientas', 'Catalogo Siglas Herramientas', 'Catalogo Personal Herramientas',
   'Registro Equipo y Herramientas', 'Listado de Equipos y herramient',
-  BASE_HOJA, BASE_HOJA_ANTERIOR,
-  'CIRC Relevamiento', 'CIRC Relevamiento (anterior)', 'CIRC Movimientos', 'CIRC Ajustes',
-  'CIRC Personal', 'CIRC Referencia', 'CIRC Stock simulado', 'CIRC Movimientos simulados',
-  'CIRC Herramientas', 'CIRC Herramientas detalle'
+  'CIRC Herramientas Stock', 'CIRC Herramientas Movimientos', 'CIRC Stock sin código', 'CIRC Personal',
+  'CIRC Control relevamientos', 'CIRC Referencia', 'CIRC Stock simulado', 'CIRC Movimientos simulados'
 ];
 
 /* ---------------------------- utilidades ---------------------------- */
@@ -97,19 +89,12 @@ function base_huella_(filas) {
   return bytes.map(function (b) { return ('0' + (b < 0 ? b + 256 : b).toString(16)).slice(-2); }).join('');
 }
 
-/* ---------------------------- lectura de la hoja actual ---------------------------- */
-function base_leerHoja_(ss) {
-  const hoja = ss.getSheetByName(BASE_HOJA);
-  if (!hoja || hoja.getLastRow() < 2) return { cab: BASE_COLS, filas: [] };
-  const tz = ss.getSpreadsheetTimeZone();
-  const vals = hoja.getRange(2, 1, hoja.getLastRow() - 1, BASE_COLS.length).getValues();
-  const filas = vals.map(function (r) {
-    return r.map(function (v) {
-      if (v instanceof Date) return isNaN(v.getTime()) ? '' : base_deFecha_(v, tz);
-      return v;
-    });
-  }).filter(function (r) { return r.some(function (v) { return String(v).trim() !== ''; }); });
-  return { cab: BASE_COLS, filas: filas };
+/* ---------------------------- lectura de lo cargado desde la BASE DE DATOS ---------------------------- */
+/* sinCorregir = true devuelve lo que decía el Excel (para comparar con una carga nueva). */
+function base_leerHoja_(ss, sinCorregir) {
+  const lista = mov_leerOrigen_(ss, ORIG_BASE, sinCorregir);
+  lista.sort(function (a, b) { return Number(a.datos[BASE_COL_FILA]) - Number(b.datos[BASE_COL_FILA]); });
+  return { cab: BASE_COLS, filas: lista.map(function (x) { return x.datos; }), ids: lista.map(function (x) { return x.id; }) };
 }
 function base_meta_() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('BASE_META') || 'null'); } catch (e) { return null; }
@@ -125,18 +110,19 @@ function base_doGet(params) {
     const ss = base_abrirSS_();
     const b = base_leerHoja_(ss);
     // "soporta" le avisa al panel que este script ya tiene instalada la carga (un script viejo nunca lo manda)
-    return base_resp_({ ok: true, soporta: true, v: CIRC_VERSION, meta: base_meta_(), cab: b.cab, filas: b.filas });
+    return base_resp_({ ok: true, soporta: true, v: CIRC_VERSION, meta: b.filas.length ? base_meta_() : null, cab: b.cab, filas: b.filas, ids: b.ids, corregidas: mov_corregidas_(ss, ORIG_BASE) });
   } catch (e) {
     return base_resp_({ ok: false, error: e.message });
   }
 }
 
-/* Un solo punto de entrada para las dos cargas (base de datos y relevamiento). */
+/* Un solo punto de entrada para todo lo que escribe el panel. */
 function base_despachar_(data, ss) {
   if (data && data.accion === 'relev-subir') return relev_subir(data, ss);
   if (data && data.accion === 'circ-guardar') return circ_guardar(data, ss);
   if (data && data.accion === 'circ-catalogo') return circ_catalogo(data, ss);
-  if (data && data.accion === 'circ-listado') return circ_listado(data, ss);
+  if (data && data.accion === 'circ-resumen') return circ_resumen(data, ss);
+  if (data && data.accion === 'circ-corregir') return circ_corregir(data, ss);
   if (data && data.accion === 'circ-reiniciar') return circ_reiniciar(data, ss);
   if (data && /^circ-/.test(data.accion || '')) return base_resp_({ ok: false, error: 'Acción desconocida: ' + data.accion });
   return base_subir(data, ss);
@@ -186,7 +172,7 @@ function base_subir(data, ss) {
     if (sinFecha) avisos.push(sinFecha + ' fila(s) sin FECHA válida.');
 
     // comparación con la versión actual
-    const actual = base_leerHoja_(ss).filas.map(function (f) { return base_claveFila_(base_fila_(f, tz, []), tz); });
+    const actual = base_leerHoja_(ss, true).filas.map(function (f) { return base_claveFila_(base_fila_(f, tz, []), tz); });
     const cuenta = {};
     actual.forEach(function (k) { cuenta[k] = (cuenta[k] || 0) + 1; });
     let iguales = 0, agregadas = 0;
@@ -212,7 +198,8 @@ function base_subir(data, ss) {
       return base_resp_(Object.assign({ ok: false, requiereConfirmar: true, error: 'El archivo trae ' + nuevas.length + ' filas y la base actual tiene ' + actual.length + '. Si es correcto, confirmá el reemplazo.' }, resumen));
     }
 
-    base_escribir_(ss, nuevas, tz);
+    const perdidas = base_escribir_(ss, nuevas, tz);
+    if (perdidas) { resumen.avisos = [perdidas + ' corrección(es) ya no encontraron su renglón (cambió en el Excel): revisalas.'].concat(resumen.avisos); }
     const meta = {
       archivo: String(data.archivo || ''), subido: new Date().toISOString(), usuario: String(data.tenencia_autor || ''),
       filas: nuevas.length, desde: desde, hasta: hasta, huella: huella
@@ -224,42 +211,32 @@ function base_subir(data, ss) {
   }
 }
 
-/* Escribe en una hoja temporal y recién al final la intercambia: nunca queda una base a medias. */
+/* Reemplaza SOLO los renglones que vinieron de la BASE DE DATOS. Lo del panel y el relevamiento queda.
+   Las correcciones de gerencia se vuelven a aplicar en los renglones que no cambiaron en el Excel. */
 function base_escribir_(ss, filas, tz) {
-  const TMP = BASE_HOJA + ' (nueva)';
-  let tmp = ss.getSheetByName(TMP);
-  if (tmp) ss.deleteSheet(tmp);
-  tmp = ss.insertSheet(TMP);
-  try {
-    const nc = BASE_COLS.length;
-    if (tmp.getMaxColumns() < nc) tmp.insertColumnsAfter(tmp.getMaxColumns(), nc - tmp.getMaxColumns());
-    if (tmp.getMaxRows() < filas.length + 1) tmp.insertRowsAfter(tmp.getMaxRows(), filas.length + 1 - tmp.getMaxRows());
-    tmp.getRange(1, 1, 1, nc).setValues([BASE_COLS]).setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
-    tmp.getRange(2, 1, filas.length, nc).setValues(filas);
-    BASE_COLS_FECHA.forEach(function (c) { tmp.getRange(2, c + 1, filas.length, 1).setNumberFormat(BASE_FMT_FECHA).setHorizontalAlignment('left'); });
-    tmp.getRange(2, BASE_COL_FILA + 1, filas.length, 1).setNumberFormat('0');
-    tmp.setFrozenRows(1);
-    tmp.getRange(1, 1, filas.length + 1, nc).createFilter();
-    SpreadsheetApp.flush();
-  } catch (e) {
-    ss.deleteSheet(tmp);       // la base vigente queda intacta
-    throw e;
-  }
-  // intercambio
-  const vieja = ss.getSheetByName(BASE_HOJA);
-  if (vieja) {
-    const ant = ss.getSheetByName(BASE_HOJA_ANTERIOR);
-    if (BASE_GUARDAR_ANTERIOR) {
-      if (ant) ss.deleteSheet(ant);
-      vieja.setName(BASE_HOJA_ANTERIOR);
-      vieja.hideSheet();
-    } else {
-      if (ant) ss.deleteSheet(ant);
-      ss.deleteSheet(vieja);
-    }
-  }
-  tmp.setName(BASE_HOJA);
-  SpreadsheetApp.flush();
+  const actuales = mov_filas_(ss), corr = {};
+  actuales.forEach(function (r) {
+    if (r[M_ORIGEN] !== ORIG_BASE || !r[M_CJSON]) return;
+    const d = mov_json_(r[M_DATOS]);
+    if (d) corr[base_claveFila_(base_fila_(d, tz, []), tz)] = { txt: r[M_CORR], json: r[M_CJSON] };
+  });
+  const veces = {};
+  const nuevas = filas.map(function (f) {
+    const clave = base_claveFila_(f, tz), h = base_huella_([clave]);
+    veces[h] = (veces[h] || 0) + 1;
+    const datos = f.map(function (v) { return v instanceof Date ? base_deFecha_(v, tz) : v; });
+    const nota = f[12] instanceof Date ? 'CERRADO EL ' + base_deFecha_(f[12], tz).split('-').reverse().join('/') : f[12];
+    const fila = mov_fila_({
+      fecha: f[0] instanceof Date ? f[0] : '', codigo: f[1], nombre: [f[2], f[3]].filter(function (x) { return String(x).trim() !== ''; }).join(' '),
+      mov: f[8], persona: f[6], obra: f[7], cantidad: f[5], remito: f[9], estado: f[15],
+      obs: [nota, f[16]].filter(function (x) { return String(x).trim() !== ''; }).join(' · '),
+      origen: ORIG_BASE, por: 'EXCEL', id: 'B-' + h + '-' + veces[h], datos: JSON.stringify(datos)
+    });
+    if (corr[clave]) { mov_ponerCorreccion_(fila, corr[clave].txt, corr[clave].json); delete corr[clave]; }
+    return fila;
+  });
+  mov_reescribir_(ss, mov_orden_(actuales.filter(function (r) { return r[M_ORIGEN] !== ORIG_BASE; }).concat(nuevas)));
+  return Object.keys(corr).length;                // correcciones que ya no encontraron su renglón
 }
 
 /* =====================================================================
@@ -303,19 +280,13 @@ function base_borrarHojasViejas() {
 }
 
 /* =====================================================================
-   RELEVAMIENTO  ·  hoja "Listado de Equipos y herramient"
+   RELEVAMIENTO  ·  Excel "Listado de equipos y herramientas"
    ---------------------------------------------------------------------
-   Es el relevamiento que se fue haciendo (Excel "Listado de equipos y herramientas").
-   Se sube igual que la base de datos: cada carga REEMPLAZA la hoja (la anterior queda oculta).
-   Se respeta el diseño que ya lee el resto del script (herr_importar_ y reglab):
-     - encabezados en la fila 4, columnas B a Q, datos desde la fila 5
-     - FECHA DE ALTA y FECHA DE INICIO DE MTO PREV. como fecha real dd/mm/aaaa
-     - NUM. y N° SERIE como texto (para no perder los ceros: 001)
+   Es el relevamiento que se fue haciendo. Cada carga REEMPLAZA sus renglones en
+   "CIRC Herramientas Movimientos" y rehace "CIRC Herramientas Stock". No queda copia aparte.
    GET  action=herr-relev     → devuelve el relevamiento al panel
    POST accion='relev-subir'  → fase REVISAR (no escribe) / fase APLICAR (reemplaza la hoja)
    ===================================================================== */
-const REL_HOJA = 'CIRC Relevamiento';
-const REL_HOJA_ANTERIOR = 'CIRC Relevamiento (anterior)';
 const REL_COLS = [
   'FECHA DE ALTA', 'SIGLA', 'NUM.', 'CODIGO', 'DETALLE', 'CARACTERISTICAS', 'MARCA', 'MODELO', 'N° SERIE',
   'NUEVO / USADO', 'CODIGO ANTERIOR', 'CRÍTICO?', 'ESTADO', 'FECHA DE INICIO DE MTO PREV.', 'LUGAR / PERSONA', 'OBSERVACIONES'
@@ -330,42 +301,17 @@ function rel_meta_() {
 }
 function rel_codigoValido_(c) { c = String(c == null ? '' : c).trim(); return c !== '' && c !== '-' && c !== '—'; }
 
-/* Hoja vigente: SOLO la de nombre exacto. Nunca otra parecida. */
-function rel_hoja_(ss) { return ss.getSheetByName(REL_HOJA); }
-
-/* Lee la hoja vigente: cada fila = 16 columnas (fechas aaaa-mm-dd, el resto como se ve) + nº de fila de la hoja. */
-function rel_leerHoja_(ss) {
-  const hoja = rel_hoja_(ss);
-  if (!hoja || hoja.getLastRow() < 2) return { cab: REL_COLS, filas: [] };
-  const tz = ss.getSpreadsheetTimeZone();
-  const rg = hoja.getDataRange(), vals = rg.getValues(), disp = rg.getDisplayValues();
-  let hdr = -1, mapa = {};
-  for (let i = 0; i < Math.min(vals.length, 15) && hdr < 0; i++) {
-    const m = {};
-    vals[i].forEach(function (v, j) { const k = base_norm_(v); if (k && m[k] === undefined) m[k] = j; });
-    if (m['CODIGO'] !== undefined && m['SIGLA'] !== undefined) { hdr = i; mapa = m; }
-  }
-  if (hdr < 0) return { cab: REL_COLS, filas: [] };
-  const idx = REL_COLS.map(function (n) { const j = mapa[base_norm_(n)]; return j === undefined ? -1 : j; });
-  const filas = [];
-  for (let i = hdr + 1; i < vals.length; i++) {
-    const f = idx.map(function (j, c) {
-      if (j < 0) return '';
-      const v = vals[i][j];
-      if (v instanceof Date) return isNaN(v.getTime()) ? '' : base_deFecha_(v, tz);
-      return String(disp[i][j] == null ? '' : disp[i][j]).trim();
-    });
-    if (f.every(function (v) { return v === ''; })) continue;
-    f.push(i + 1);
-    filas.push(f);
-  }
-  return { cab: REL_COLS, filas: filas };
+/* Cada fila = las 16 columnas del Excel (fechas aaaa-mm-dd) + nº de fila. */
+function rel_leerHoja_(ss, sinCorregir) {
+  const lista = mov_leerOrigen_(ss, ORIG_REL, sinCorregir);
+  lista.sort(function (a, b) { return Number(a.datos[REL_COL_FILA]) - Number(b.datos[REL_COL_FILA]); });
+  return { cab: REL_COLS, filas: lista.map(function (x) { return x.datos; }), ids: lista.map(function (x) { return x.id; }) };
 }
 
 function relev_doGet(params) {
   try {
     const ss = base_abrirSS_(), r = rel_leerHoja_(ss);
-    return base_resp_({ ok: true, soporta: true, v: CIRC_VERSION, meta: rel_meta_(), cab: r.cab, filas: r.filas });
+    return base_resp_({ ok: true, soporta: true, v: CIRC_VERSION, meta: r.filas.length ? rel_meta_() : null, cab: r.cab, filas: r.filas, ids: r.ids, corregidas: mov_corregidas_(ss, ORIG_REL) });
   } catch (e) {
     return base_resp_({ ok: false, error: e.message });
   }
@@ -430,7 +376,7 @@ function relev_subir(data, ss) {
     if (repetidos.length) avisos.push('Códigos repetidos en el archivo: ' + repetidos.join(', ') + (repetidos.length >= 15 ? '…' : '') + '. Revisalos en el Excel.');
 
     // comparación con la hoja vigente (por código)
-    const actualFilas = rel_leerHoja_(ss).filas;
+    const actualFilas = rel_leerHoja_(ss, true).filas;
     const actualPorCodigo = {};
     actualFilas.forEach(function (f) { const c = String(f[REL_COL_CODIGO]).toUpperCase(); if (rel_codigoValido_(c) && !actualPorCodigo[c]) actualPorCodigo[c] = f; });
     let codNuevos = 0, codQuitados = 0, cambioLugar = 0, cambioEstado = 0, sinCambios = 0;
@@ -459,7 +405,7 @@ function relev_subir(data, ss) {
       return base_resp_(Object.assign({ ok: false, requiereConfirmar: true, error: 'El archivo trae ' + nuevas.length + ' filas y la hoja actual tiene ' + actualFilas.length + '. Si es correcto, confirmá el reemplazo.' }, resumen));
     }
 
-    relev_escribir_(ss, nuevas);
+    relev_escribir_(ss, nuevas, tz, fechaRelev);
     const meta = {
       archivo: String(data.archivo || ''), subido: new Date().toISOString(), usuario: String(data.tenencia_autor || ''),
       filas: nuevas.length, conCodigo: conCodigo, fechaRelev: fechaRelev, huella: huella
@@ -471,136 +417,274 @@ function relev_subir(data, ss) {
   }
 }
 
-/* Hoja temporal → intercambio. Deja el mismo diseño que ya tenía el listado (título, encabezados en la fila 4, datos desde la 5). */
-function relev_escribir_(ss, filas) {
-  const TMP = REL_HOJA + ' (nueva)';
+/* El relevamiento queda como renglones de "Movimientos" (con persona o lugar) y arma "Herramientas Stock". */
+function relev_escribir_(ss, filas, tz, fechaRelev) {
+  const actuales = mov_filas_(ss), corr = {};
+  actuales.forEach(function (r) {
+    if (r[M_ORIGEN] !== ORIG_REL || !r[M_CJSON]) return;
+    const d = mov_json_(r[M_DATOS]);
+    if (d) corr[rel_claveFila_(d.slice(0, REL_COLS.length), tz)] = { txt: r[M_CORR], json: r[M_CJSON] };
+  });
+  const fecha = fechaRelev ? base_aFecha_(fechaRelev, tz) : '';
+  const nuevas = filas.map(function (f, i) {
+    const datos = f.map(function (v) { return v instanceof Date ? base_deFecha_(v, tz) : v; });
+    const clave = rel_claveFila_(datos, tz);
+    const m = String(f[REL_COL_LUGAR]).trim().match(/^a cargo(?: de)?\s+(.+)$/i);
+    const fila = mov_fila_({
+      fecha: fecha, codigo: rel_codigoValido_(f[REL_COL_CODIGO]) ? f[REL_COL_CODIGO] : '', nombre: [f[4], f[5]].filter(Boolean).join(' '),
+      mov: 'RELEVAMIENTO', persona: m ? m[1].toUpperCase() : '', lugar: m ? '' : f[REL_COL_LUGAR], cantidad: 1,
+      estado: f[REL_COL_ESTADO], obs: f[15], origen: ORIG_REL, por: 'EXCEL', id: 'R-' + (i + 5), datos: JSON.stringify(datos.concat([i + 5]))
+    });
+    if (corr[clave]) mov_ponerCorreccion_(fila, corr[clave].txt, corr[clave].json);
+    return fila;
+  });
+  mov_reescribir_(ss, mov_orden_(actuales.filter(function (r) { return r[M_ORIGEN] !== ORIG_REL; }).concat(nuevas)));
+  hst_deListado_(ss);
+}
+
+/* =====================================================================
+   HOJA DE MOVIMIENTOS  ·  "CIRC Herramientas Movimientos"
+   Un renglón por cosa que pasó. La llenan la BASE DE DATOS, el relevamiento y el panel.
+   Las columnas de la izquierda son para leer. Las tres últimas están ocultas y las usa el panel.
+   No se edita a mano: para corregir una herramienta está "Corregir" en el panel (solo gerencia).
+   ===================================================================== */
+const MOV_HOJA = 'CIRC Herramientas Movimientos';
+const MOV_CAB = ['FECHA', 'CODIGO', 'HERRAMIENTA', 'MOVIMIENTO', 'PERSONA', 'PERSONA DESTINO', 'OBRA', 'LUGAR', 'CANTIDAD', 'REMITO',
+  'ESTADO', 'OBSERVACIONES', 'LA TIENE AHORA', 'VIENE DE', 'CARGADO POR', 'CORRECCION', 'ID', 'DATOS (no editar)', 'CORREGIDO (no editar)'];
+const M_COD = 1, M_NOM = 2, M_PERSONA = 4, M_CANT = 8, M_AHORA = 12, M_ORIGEN = 13, M_CORR = 15, M_ID = 16, M_DATOS = 17, M_CJSON = 18;
+const ORIG_BASE = 'BASE DE DATOS', ORIG_REL = 'RELEVAMIENTO', ORIG_PANEL = 'PANEL';
+const GERENCIA_EMAIL = 'gerencia@rpm.local';
+const MOV_NOMBRE = {
+  A_CARGO: 'A CARGO', PARA_OBRA: 'PARA OBRA', PARA_SERVICIO: 'PARA SERVICIO', DEVUELTO: 'DEVUELTO', CONSUMIDO: 'CONSUMIDO',
+  TRASLADO: 'TRASPASO', REPARACION: 'A REPARACIÓN', BAJA: 'BAJA', CODIFICA: 'SE LE PUSO CÓDIGO', RECLASIFICA: 'CAMBIO DE TIPO',
+  REGULARIZA: 'REMITO REGULARIZADO', ANULA: 'ANULADO', RELEVAMIENTO: 'RELEVAMIENTO', OBRA_FIN: 'OBRA TERMINADA',
+  OBRA_REABRE: 'OBRA REABIERTA', SEGUIMIENTO: 'SEGUIMIENTO'
+};
+
+function circ_txt_(v, max) { return String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, max || 500); }
+function mov_json_(t) { try { return t ? JSON.parse(String(t)) : null; } catch (e) { return null; } }
+function mov_filas_(ss) {
+  const h = ss.getSheetByName(MOV_HOJA);
+  return h && h.getLastRow() >= 2 ? h.getRange(2, 1, h.getLastRow() - 1, MOV_CAB.length).getValues() : [];
+}
+function mov_fila_(o) {
+  const t = function (v) { return circ_seguro_(v, 500); };
+  const cant = o.cantidad === undefined || o.cantidad === null ? '' : (typeof o.cantidad === 'number' ? o.cantidad : t(o.cantidad));
+  return [o.fecha || '', t(o.codigo), t(o.nombre), t(o.mov), t(o.persona), t(o.destino), t(o.obra), t(o.lugar), cant, t(o.remito),
+    t(o.estado), t(o.obs), '', o.origen, t(o.por), '', o.id, o.datos || '', ''];
+}
+function mov_ponerCorreccion_(fila, texto, json) {
+  const c = mov_json_(json);
+  if (!c) return;
+  fila[M_COD] = c.codigo; fila[M_NOM] = c.nombre; fila[M_CORR] = texto; fila[M_CJSON] = json;
+}
+/* lo que cambia una corrección en el dato que usa el panel */
+function mov_aplicarCorr_(origen, datos, c) {
+  if (!c) return datos;
+  const f = datos.slice();
+  if (origen === ORIG_BASE) { f[1] = c.codigo; f[2] = c.nombre; f[3] = ''; }
+  if (origen === ORIG_REL) { f[REL_COL_CODIGO] = c.codigo; f[4] = c.nombre; f[5] = ''; }
+  return f;
+}
+/* { ID de renglón: texto de la corrección } */
+function mov_corregidas_(ss, origen) {
+  const out = {};
+  mov_filas_(ss).forEach(function (r) { if (r[M_ORIGEN] === origen && r[M_CORR]) out[String(r[M_ID])] = String(r[M_CORR]); });
+  return out;
+}
+function mov_leerOrigen_(ss, origen, sinCorregir) {
+  const out = [];
+  mov_filas_(ss).forEach(function (r) {
+    if (r[M_ORIGEN] !== origen) return;
+    const d = mov_json_(r[M_DATOS]);
+    if (!Array.isArray(d)) return;
+    out.push({ id: String(r[M_ID]), datos: mov_aplicarCorr_(origen, d, sinCorregir ? null : mov_json_(r[M_CJSON])) });
+  });
+  return out;
+}
+/* por fecha (sin fecha primero); a igual fecha se respeta el orden en que venían */
+function mov_orden_(filas) {
+  return filas.map(function (f, i) { return [f, i, f[0] instanceof Date ? f[0].getTime() : 0]; })
+    .sort(function (a, b) { return (a[2] - b[2]) || (a[1] - b[1]); })
+    .map(function (p) { return p[0]; });
+}
+function mov_formato_(h, total) {
+  const nc = MOV_CAB.length;
+  if (h.getMaxColumns() < nc) h.insertColumnsAfter(h.getMaxColumns(), nc - h.getMaxColumns());
+  if (h.getMaxRows() < total + 200) h.insertRowsAfter(h.getMaxRows(), total + 200 - h.getMaxRows());
+  // primero el formato (texto) y después los valores: así los códigos y remitos no se convierten en números
+  // (la columna CANTIDAD se deja como número)
+  h.getRange(2, 1, h.getMaxRows() - 1, M_CANT).setNumberFormat('@');
+  h.getRange(2, M_CANT + 2, h.getMaxRows() - 1, nc - M_CANT - 1).setNumberFormat('@');
+  h.getRange(2, 1, h.getMaxRows() - 1, 1).setNumberFormat(BASE_FMT_FECHA).setHorizontalAlignment('left');
+  h.getRange(1, 1, 1, nc).setValues([MOV_CAB]).setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
+  h.setFrozenRows(1);
+  try {
+    h.setTabColor('#2563eb');
+    [90, 100, 320, 130, 190, 150, 170, 150, 80, 90, 90, 220, 110, 120, 150, 260, 120, 120, 120].forEach(function (w, i) { h.setColumnWidth(i + 1, w); });
+    h.hideColumns(M_ID + 1, 3);
+    h.protect().setWarningOnly(true).setDescription('La escribe el panel: no editar a mano.');
+  } catch (e) { /* el formato es cosmético */ }
+}
+/* Escribe en una hoja temporal y recién al final la intercambia: nunca queda a medias. */
+function mov_reescribir_(ss, filas) {
+  const TMP = MOV_HOJA + ' (nueva)';
   let tmp = ss.getSheetByName(TMP);
   if (tmp) ss.deleteSheet(tmp);
   tmp = ss.insertSheet(TMP);
   try {
-    const nc = REL_COLS.length, ini = REL_FILA_CAB + 1;
-    if (tmp.getMaxColumns() < nc + 1) tmp.insertColumnsAfter(tmp.getMaxColumns(), nc + 1 - tmp.getMaxColumns());
-    if (tmp.getMaxRows() < REL_FILA_CAB + filas.length) tmp.insertRowsAfter(tmp.getMaxRows(), REL_FILA_CAB + filas.length - tmp.getMaxRows());
-    tmp.getRange(2, 5).setValue(REL_TITULO).setFontWeight('bold');
-    tmp.getRange(REL_FILA_CAB, 2, 1, nc).setValues([REL_COLS]).setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
-    // primero el formato (texto para todo menos las fechas), después los valores: así 001 no pasa a 1
-    REL_COLS.forEach(function (n, c) {
-      const rg = tmp.getRange(ini, c + 2, filas.length, 1);
-      if (REL_COLS_FECHA.indexOf(c) >= 0) rg.setNumberFormat(BASE_FMT_FECHA).setHorizontalAlignment('left');
-      else rg.setNumberFormat('@');
-    });
-    tmp.getRange(ini, 2, filas.length, nc).setValues(filas);
-    tmp.setFrozenRows(REL_FILA_CAB);
+    mov_formato_(tmp, filas.length);
+    if (filas.length) tmp.getRange(2, 1, filas.length, MOV_CAB.length).setValues(filas);
     SpreadsheetApp.flush();
   } catch (e) {
     ss.deleteSheet(tmp);       // la hoja vigente queda intacta
     throw e;
   }
-  const vieja = ss.getSheetByName(REL_HOJA);
-  if (vieja) {
-    const ant = ss.getSheetByName(REL_HOJA_ANTERIOR);
-    if (ant) ss.deleteSheet(ant);
-    vieja.setName(REL_HOJA_ANTERIOR);
-    vieja.hideSheet();
-  }
-  tmp.setName(REL_HOJA);
+  const vieja = ss.getSheetByName(MOV_HOJA);
+  if (vieja) ss.deleteSheet(vieja);
+  tmp.setName(MOV_HOJA);
+  try { tmp.getRange(1, 1, filas.length + 1, MOV_CAB.length).createFilter(); } catch (e) { }
   SpreadsheetApp.flush();
 }
 
 /* =====================================================================
-   CIRCUITO · MOVIMIENTOS  ·  hoja "Movimientos Circuito Herramientas"
-   ---------------------------------------------------------------------
-   Para que lo que se registra en el circuito de herramientas (entregas, traslados de una
-   persona a otra, devoluciones, consumos, relevamientos, obras terminadas, seguimientos…)
-   NO dependa del navegador: cada movimiento queda guardado en la planilla.
-   - Es una hoja NUEVA. No toca "Movimientos Herramientas Nuevos" ni ninguna hoja existente.
-   - Solo AGREGA filas (libro de movimientos). Nunca modifica ni borra filas.
-     Una corrección es un movimiento nuevo (ANULA), como ya hace el circuito.
-   - Cada fila tiene columnas para leer (fecha, tipo, persona, obra, remito, ítems…) y la
-     columna JSON, que es la que usa el panel para reconstruir todo. No editar el JSON.
-   - Los ajustes del circuito (días del relevamiento, unidades nuevas, siglas) quedan en
-     "Circuito Herramientas Datos".
-   GET  action=herr-circuito   → devuelve movimientos y ajustes
-   POST accion='circ-guardar'  → agrega movimientos nuevos (los repetidos, por ID, se ignoran)
+   HERRAMIENTAS STOCK  ·  "CIRC Herramientas Stock"
+   Solo qué herramientas existen: las del Listado de equipos y las dadas de alta en el panel.
+   No se cruza con la base de datos.
    ===================================================================== */
-const CIRC_HOJA = 'CIRC Movimientos';
-const CIRC_HOJA_DATOS = 'CIRC Ajustes';
-const CIRC_CAB = ['ID', 'REGISTRADO', 'FECHA', 'TIPO', 'PERSONA', 'PERSONA DESTINO', 'OBRA', 'REMITO', 'MOTIVO',
-  'OBSERVACIONES', 'USUARIO', 'ÍTEMS', 'REF. MOVIMIENTO', 'JSON (no editar)'];
-const CIRC_CAB_DATOS = ['CLAVE', 'VALOR (JSON)', 'ACTUALIZADO', 'USUARIO'];
-const CIRC_CLAVES_DATOS = ['cfg', 'newUnits', 'extraSiglas'];
-const CIRC_MAX_LOTE = 200;
-const CIRC_MAX_JSON = 45000;          // una celda de Sheets admite 50.000 caracteres
+const HST_HOJA = 'CIRC Herramientas Stock';
+const HST_CAB = ['CODIGO', 'HERRAMIENTA', 'MARCA / MODELO / SERIE', 'ORIGEN', 'AGREGADO'];
+const HST_LISTADO = 'LISTADO', HST_ALTA = 'ALTA DEL PANEL';
 
-function circ_hoja_(ss, crear) {
-  let h = ss.getSheetByName(CIRC_HOJA);
-  if (h || !crear) return h;
-  h = ss.insertSheet(CIRC_HOJA);
-  try {
-    h.getRange(1, 1, 1, CIRC_CAB.length).setValues([CIRC_CAB]).setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
-    h.setFrozenRows(1);
-    h.getRange(2, 1, h.getMaxRows() - 1, 1).setNumberFormat('@');
-    h.getRange(2, 2, h.getMaxRows() - 1, 1).setNumberFormat('dd/MM/yyyy HH:mm');
-    h.getRange(2, 3, h.getMaxRows() - 1, 1).setNumberFormat(BASE_FMT_FECHA).setHorizontalAlignment('left');
-    [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].forEach(function (c) { h.getRange(2, c, h.getMaxRows() - 1, 1).setNumberFormat('@'); });
-    [260, 150, 100, 130, 180, 180, 160, 120, 220, 260, 190, 380, 220, 120].forEach(function (w, i) { h.setColumnWidth(i + 1, w); });
-    h.setTabColor('#2563eb');
-  } catch (e) { /* el formato es cosmético */ }
-  try { h.protect().setWarningOnly(true).setDescription('Libro de movimientos del circuito: solo lo escribe el panel.'); } catch (e) { }
-  return h;
+function hst_codigo_(c) { return base_norm_(c).replace(/\s+/g, ''); }
+function hst_filas_(ss) {
+  return circ_filas_(ss.getSheetByName(HST_HOJA), HST_CAB.length).filter(function (r) { return String(r[0]).trim() !== ''; });
 }
-function circ_hojaDatos_(ss, crear) {
-  let h = ss.getSheetByName(CIRC_HOJA_DATOS);
-  if (h || !crear) return h;
-  h = ss.insertSheet(CIRC_HOJA_DATOS);
+function hst_escribir_(ss, filas) {
+  const h = circ_hojaSimple_(ss, HST_HOJA, HST_CAB, true), antes = h.getLastRow(), total = filas.length + 1;
+  if (h.getMaxRows() < total) h.insertRowsAfter(h.getMaxRows(), total - h.getMaxRows());
+  h.getRange(2, 1, h.getMaxRows() - 1, 4).setNumberFormat('@');
+  h.getRange(2, 5, h.getMaxRows() - 1, 1).setNumberFormat(BASE_FMT_FECHA).setHorizontalAlignment('left');
+  if (filas.length) h.getRange(2, 1, filas.length, HST_CAB.length).setValues(filas);
+  if (antes > total) h.getRange(total + 1, 1, antes - total, HST_CAB.length).clearContent();
+}
+/* rehace las que vienen del listado (con las correcciones ya aplicadas); las altas del panel quedan.
+   Un código repetido en el Excel aparece las dos veces, para poder verlo. */
+function hst_deListado_(ss) {
+  const valido = function (v) { return rel_codigoValido_(v); }, ahora = new Date();
+  const lista = rel_leerHoja_(ss).filas.filter(function (r) { return valido(r[REL_COL_CODIGO]) && /\d/.test(String(r[REL_COL_CODIGO])); }).map(function (r) {
+    return [hst_codigo_(r[REL_COL_CODIGO]), circ_seguro_([r[4], r[5]].filter(Boolean).join(' '), 500),
+      circ_seguro_([r[6], r[7], valido(r[8]) ? 'N° ' + r[8] : ''].filter(valido).join(' · '), 300), HST_LISTADO, ahora];
+  });
+  lista.sort(function (a, b) { return a[0].localeCompare(b[0], 'es', { numeric: true }); });
+  hst_escribir_(ss, lista.concat(hst_filas_(ss).filter(function (r) { return r[3] === HST_ALTA; })));
+}
+/* el panel manda siempre la lista completa de altas */
+function hst_guardarAltas_(ss, altas) {
+  if (!Array.isArray(altas)) return;
+  if (!altas.length && !ss.getSheetByName(HST_HOJA)) return;
+  const tz = ss.getSpreadsheetTimeZone();
+  const nuevas = altas.filter(function (a) { return a && a.codigo; }).map(function (a) {
+    return [circ_seguro_(hst_codigo_(a.codigo), 40), circ_seguro_(a.desc, 500), '', HST_ALTA,
+      base_esISO_(a.alta) && base_fechaValida_(a.alta) ? base_aFecha_(a.alta, tz) : new Date()];
+  });
+  hst_escribir_(ss, hst_filas_(ss).filter(function (r) { return r[3] !== HST_ALTA; }).concat(nuevas));
+}
+function hst_altas_(ss) {
+  const tz = ss.getSpreadsheetTimeZone();
+  return hst_filas_(ss).filter(function (r) { return r[3] === HST_ALTA; }).map(function (r) {
+    return { codigo: String(r[0]), desc: String(r[1]), estado: 'APTO', alta: r[4] instanceof Date ? base_deFecha_(r[4], tz) : String(r[4]) };
+  });
+}
+
+/* =====================================================================
+   CONTROL DE RELEVAMIENTOS  ·  "CIRC Control relevamientos"
+   Columnas A a F: el historial (lo rehace el panel). Columnas H e I: los plazos, que se pueden cambiar a mano.
+   ===================================================================== */
+const CTR_HOJA = 'CIRC Control relevamientos';
+const CTR_CAB = ['FECHA', 'PERSONA', 'RELEVADO POR', 'COSAS A CARGO', 'OBSERVACIONES', 'PRÓXIMO'];
+const CTR_PLAZOS = [['relevDias', 'Relevar cada (días)', 90], ['avisoDias', 'Avisar antes (días)', 15], ['seguimientoDias', 'Seguimiento cada (días)', 7]];
+
+function ctr_hoja_(ss) {
+  let h = ss.getSheetByName(CTR_HOJA);
+  if (h) return h;
+  h = circ_hojaSimple_(ss, CTR_HOJA, CTR_CAB, true);
+  h.getRange(1, 8, 1, 2).setValues([['PLAZOS (podés cambiar los números)', 'DÍAS']]);
+  h.getRange(2, 8, CTR_PLAZOS.length, 2).setValues(CTR_PLAZOS.map(function (p) { return [p[1], p[2]]; }));
   try {
-    h.getRange(1, 1, 1, CIRC_CAB_DATOS.length).setValues([CIRC_CAB_DATOS]).setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
-    h.setFrozenRows(1);
-    h.getRange(2, 1, h.getMaxRows() - 1, 2).setNumberFormat('@');
-    h.setTabColor('#2563eb');
+    h.getRange(1, 8, 1, 2).setFontWeight('bold').setBackground('#f59e0b');
+    [90, 200, 190, 110, 280, 90, 30, 250, 60].forEach(function (w, i) { h.setColumnWidth(i + 1, w); });
   } catch (e) { }
-  try { h.protect().setWarningOnly(true).setDescription('Ajustes del circuito: solo los escribe el panel.'); } catch (e) { }
   return h;
 }
-function circ_datos_(ss) {
-  const h = circ_hojaDatos_(ss, false), out = {};
-  if (!h || h.getLastRow() < 2) return out;
-  h.getRange(2, 1, h.getLastRow() - 1, 2).getValues().forEach(function (r) {
-    const k = String(r[0] || '').trim();
-    if (CIRC_CLAVES_DATOS.indexOf(k) < 0) return;
-    try { out[k] = JSON.parse(String(r[1] || 'null')); } catch (e) { }
+function ctr_cfg_(ss) {
+  const h = ss.getSheetByName(CTR_HOJA);
+  if (!h) return null;
+  const out = {};
+  h.getRange(2, 9, CTR_PLAZOS.length, 1).getValues().forEach(function (r, i) {
+    const n = Math.round(Number(r[0]));
+    out[CTR_PLAZOS[i][0]] = n > 0 ? n : CTR_PLAZOS[i][2];
   });
   return out;
 }
+function ctr_guardarCfg_(ss, cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  const h = ctr_hoja_(ss), actual = ctr_cfg_(ss);
+  h.getRange(2, 9, CTR_PLAZOS.length, 1).setValues(CTR_PLAZOS.map(function (p) {
+    const n = Math.round(Number(cfg[p[0]]));
+    return [n > 0 ? n : actual[p[0]]];
+  }));
+}
 
+/* =====================================================================
+   GUARDAR Y LEER LO DEL PANEL
+   GET  action=herr-circuito   → movimientos, ajustes y catálogo
+   POST accion='circ-guardar'  → agrega movimientos nuevos (los repetidos, por ID, se ignoran)
+   ===================================================================== */
+const CIRC_MAX_LOTE = 200;
+const CIRC_MAX_JSON = 45000;          // una celda de Sheets admite 50.000 caracteres
+
+function circ_eventos_(ss) {
+  const eventos = [], porId = {}, corr = {};
+  mov_filas_(ss).forEach(function (r) {
+    if (r[M_ORIGEN] !== ORIG_PANEL) return;
+    const p = String(r[M_ID]).split('|'), id = p[0], c = mov_json_(r[M_CJSON]);
+    if (c) (corr[id] = corr[id] || {})[p[1]] = c;
+    const e = mov_json_(r[M_DATOS]);
+    if (!id || porId[id] || !e || typeof e !== 'object' || Array.isArray(e)) return;
+    e.id = id; porId[id] = e; eventos.push(e);
+  });
+  Object.keys(corr).forEach(function (id) {
+    const e = porId[id];
+    if (!e) return;
+    Object.keys(corr[id]).forEach(function (i) {
+      const it = (e.items || [])[Number(i)], c = corr[id][i];
+      if (!it) return;
+      if (e.tipo === 'CODIFICA') { it.codigoNuevo = c.codigo; it.descNueva = c.nombre; }
+      else { it.codigo = c.codigo; it.key = c.codigo; it.desc = c.nombre; it.itemTipo = 'COD'; }
+    });
+  });
+  return eventos;
+}
+/* ajustes que el panel necesita, sacados de las hojas donde se ven */
+function circ_datos_(ss) {
+  const out = {}, cfg = ctr_cfg_(ss);
+  if (cfg) out.cfg = cfg;
+  if (ss.getSheetByName(HST_HOJA)) out.newUnits = hst_altas_(ss);
+  const siglas = {};
+  circ_leerCatalogo_(ss).siglas.forEach(function (s) { if (s.origen === 'PANEL') siglas[s.sigla] = s.nombre || s.sigla; });
+  if (Object.keys(siglas).length) out.extraSiglas = siglas;
+  return out;
+}
 function circ_doGet(params) {
   try {
-    const ss = base_abrirSS_(), h = circ_hoja_(ss, false), eventos = [];
-    if (h && h.getLastRow() >= 2) {
-      const vals = h.getRange(2, 1, h.getLastRow() - 1, CIRC_CAB.length).getValues();
-      const vistos = {};
-      vals.forEach(function (r) {
-        const id = String(r[0] || '').trim();
-        if (!id || vistos[id]) return;
-        try {
-          const e = JSON.parse(String(r[CIRC_CAB.length - 1] || ''));
-          if (e && typeof e === 'object' && !Array.isArray(e)) { e.id = id; vistos[id] = 1; eventos.push(e); }
-        } catch (err) { /* fila con el JSON dañado: se ignora, el resto sigue */ }
-      });
-    }
+    const ss = base_abrirSS_(), eventos = circ_eventos_(ss);
     // "soporta" le avisa al panel que este script ya tiene instalado el guardado de movimientos
-    return base_resp_({ ok: true, soporta: true, v: CIRC_VERSION, total: eventos.length, eventos: eventos, datos: circ_datos_(ss), catalogo: circ_leerCatalogo_(ss), reinicio: circ_marcaReinicio_() });
+    return base_resp_({ ok: true, soporta: true, v: CIRC_VERSION, total: eventos.length, eventos: eventos, datos: circ_datos_(ss), catalogo: circ_leerCatalogo_(ss), reinicio: circ_marcaReinicio_(), corregidas: mov_corregidas_(ss, ORIG_PANEL) });
   } catch (e) {
     return base_resp_({ ok: false, error: e.message });
   }
 }
-
-function circ_resumenItems_(items) {
-  return (Array.isArray(items) ? items : []).map(function (i) {
-    return (String(i.codigo || i.desc || i.key || '?')) + (i.cant && i.cant !== 1 ? ' x' + i.cant : '') + (i.res && i.res !== 'OK' ? ' [' + i.res + ']' : '');
-  }).join('; ').slice(0, 2000);
-}
-function circ_txt_(v, max) { return String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, max || 500); }
 
 /* Valida un movimiento. Devuelve '' si está bien, o el motivo del rechazo. */
 function circ_validar_(e) {
@@ -612,6 +696,24 @@ function circ_validar_(e) {
   if (e.items !== undefined && !Array.isArray(e.items)) return 'ítems inválidos';
   if ((e.items || []).length > 300) return 'demasiados ítems';
   return '';
+}
+/* un renglón por cada cosa del movimiento; el dato completo va en el primero */
+function mov_deEvento_(e, usuario, cuando, tz, json) {
+  const tipo = String(e.tipo).toUpperCase();
+  const items = (e.items && e.items.length) ? e.items : [null];
+  return items.map(function (it, i) {
+    const i_ = it || {};
+    const codifica = tipo === 'CODIFICA';
+    return mov_fila_({
+      fecha: e.fecha ? base_aFecha_(e.fecha, tz) : '', codigo: codifica ? i_.codigoNuevo : i_.codigo,
+      nombre: codifica ? (i_.descNueva || i_.desc) : i_.desc, mov: MOV_NOMBRE[tipo] || tipo,
+      persona: e.persona, destino: e.personaDest, obra: e.obra, cantidad: it ? Number(i_.cant) || '' : '',
+      remito: e.remSN ? 'S/N' : e.remito, estado: i_.res && i_.res !== 'OK' ? 'NO ENCONTRADO' : '',
+      obs: [e.motivo, e.obs, e.refEv ? 'SOBRE ' + e.refEv : ''].filter(Boolean).join(' · '),
+      origen: ORIG_PANEL, por: (e.user && e.user !== 'demo' ? e.user : usuario) + ' · ' + cuando,
+      id: String(e.id).trim() + '|' + i, datos: i === 0 ? json : ''
+    });
+  });
 }
 
 function circ_guardar(data, ss) {
@@ -628,11 +730,9 @@ function circ_guardar(data, ss) {
 
     const usuario = String(data.tenencia_autor || '');
     const rechazados = [], duplicados = [], filas = [], agregados = [], ahora = new Date();
-    let hoja = null, existentes = {};
-    if (lista.length) {
-      hoja = circ_hoja_(ss, true);
-      if (hoja.getLastRow() >= 2) hoja.getRange(2, 1, hoja.getLastRow() - 1, 1).getValues().forEach(function (r) { existentes[String(r[0]).trim()] = 1; });
-    }
+    const cuando = Utilities.formatDate(ahora, tz, 'dd/MM/yyyy HH:mm');
+    const existentes = {};
+    if (lista.length) mov_filas_(ss).forEach(function (r) { if (r[M_ORIGEN] === ORIG_PANEL) existentes[String(r[M_ID]).split('|')[0]] = 1; });
     lista.forEach(function (e) {
       const motivo = circ_validar_(e);
       if (motivo) { rechazados.push({ id: String((e && e.id) || ''), motivo: motivo }); return; }
@@ -642,43 +742,83 @@ function circ_guardar(data, ss) {
       if (json.length > CIRC_MAX_JSON) { rechazados.push({ id: id, motivo: 'movimiento demasiado grande' }); return; }
       existentes[id] = 1;
       agregados.push(e);
-      filas.push([
-        id, ahora, e.fecha ? base_aFecha_(e.fecha, tz) : '', circ_txt_(e.tipo, 40).toUpperCase(),
-        circ_txt_(e.persona, 120), circ_txt_(e.personaDest, 120), circ_txt_(e.obra, 120),
-        circ_txt_(e.remSN ? 'S/N' : e.remito, 60), circ_txt_(e.motivo, 200), circ_txt_(e.obs, 500),
-        circ_txt_(e.user || usuario, 120), circ_resumenItems_(e.items), circ_txt_(e.refEv, 80), json
-      ]);
+      Array.prototype.push.apply(filas, mov_deEvento_(e, usuario, cuando, tz, json));
     });
     if (filas.length) {
-      const nc = CIRC_CAB.length, ini = hoja.getLastRow() + 1;
-      if (hoja.getMaxRows() < ini + filas.length) hoja.insertRowsAfter(hoja.getMaxRows(), ini + filas.length - hoja.getMaxRows() + 200);
-      hoja.getRange(ini, 1, filas.length, nc).setValues(filas);   // solo se agrega al final
+      if (!ss.getSheetByName(MOV_HOJA)) mov_reescribir_(ss, []);
+      circ_agregarFilas_(ss.getSheetByName(MOV_HOJA), filas);     // solo se agrega al final
       SpreadsheetApp.flush();
-    }
-
-    if (agregados.length) {
       circ_stockSimulado_(ss, agregados, usuario, ahora);
       circ_movSimulado_(ss, agregados, usuario, ahora);
     }
 
-    // ajustes (días de relevamiento, unidades nuevas, siglas): se guarda la última versión
-    let datosGuardados = [];
+    // los ajustes quedan en las hojas donde se ven: plazos, altas y siglas
+    const datosGuardados = [];
     if (datos) {
-      const hd = circ_hojaDatos_(ss, true);
-      const filasD = hd.getLastRow() >= 2 ? hd.getRange(2, 1, hd.getLastRow() - 1, 1).getValues() : [];
-      Object.keys(datos).forEach(function (k) {
-        if (CIRC_CLAVES_DATOS.indexOf(k) < 0) return;
-        const json = JSON.stringify(datos[k]);
-        if (json.length > CIRC_MAX_JSON) return;
-        let fila = -1;
-        filasD.forEach(function (r, i) { if (String(r[0]).trim() === k) fila = i + 2; });
-        if (fila < 0) fila = hd.getLastRow() + 1;
-        hd.getRange(fila, 1, 1, 4).setValues([[k, json, ahora, usuario]]);
-        datosGuardados.push(k);
-      });
+      if (datos.cfg) { ctr_guardarCfg_(ss, datos.cfg); datosGuardados.push('cfg'); }
+      if (datos.newUnits) { hst_guardarAltas_(ss, datos.newUnits); datosGuardados.push('newUnits'); }
+      if (datos.extraSiglas) {
+        const siglas = Object.keys(datos.extraSiglas).map(function (k) { return { sigla: k, nombre: datos.extraSiglas[k], origen: 'PANEL' }; });
+        if (siglas.length) circ_catalogo({ tenencia_autor: usuario, siglas: siglas }, ss);
+        datosGuardados.push('extraSiglas');
+      }
       SpreadsheetApp.flush();
     }
-    return base_resp_({ ok: true, agregados: filas.length, duplicados: duplicados, rechazados: rechazados, datos: datosGuardados });
+    return base_resp_({ ok: true, agregados: agregados.length, duplicados: duplicados, rechazados: rechazados, datos: datosGuardados });
+  } catch (e) {
+    return base_resp_({ ok: false, error: e.message });
+  }
+}
+
+/* =====================================================================
+   CORREGIR UNA HERRAMIENTA (solo gerencia)  ·  POST accion='circ-corregir' { id, codigo, nombre } o { id, quitar:true }
+   Le pone a un renglón el código y el nombre de "Herramientas Stock". Se guarda lo que decía antes.
+   ===================================================================== */
+function circ_corregir(data, ss) {
+  try {
+    ss = ss || base_abrirSS_();
+    const quien = String(data.tenencia_autor || '').toLowerCase();
+    if (quien !== GERENCIA_EMAIL) throw new Error('Solo Gerencia puede corregir una herramienta.');
+    const h = ss.getSheetByName(MOV_HOJA), filas = mov_filas_(ss), id = String(data.id || '');
+    let n = -1;
+    filas.forEach(function (r, i) { if (n < 0 && String(r[M_ID]) === id) n = i; });
+    if (!id || n < 0) throw new Error('No encontré ese renglón. Actualizá la página y probá de nuevo.');
+    const fila = filas[n], origen = fila[M_ORIGEN], previa = mov_json_(fila[M_CJSON]);
+    const tz = ss.getSpreadsheetTimeZone();
+    const cuando = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm');
+    const guardar = function (i) { h.getRange(i + 2, 1, 1, MOV_CAB.length).setValues([filas[i]]); };
+    const restaurar = function (f, c) { f[M_COD] = c.antes.codigo; f[M_NOM] = c.antes.nombre; f[M_CORR] = ''; f[M_CJSON] = ''; };
+    let tocados = 0;
+
+    if (data.quitar) {
+      if (!previa) throw new Error('Ese renglón no tiene ninguna corrección.');
+      filas.forEach(function (f, i) {
+        const c = mov_json_(f[M_CJSON]);
+        if (i === n || (c && c.junto === id)) { restaurar(f, c); guardar(i); tocados++; }
+      });
+    } else {
+      const codigo = hst_codigo_(data.codigo);
+      const opciones = hst_filas_(ss).filter(function (r) { return hst_codigo_(r[0]) === codigo; });
+      if (!codigo || !opciones.length) throw new Error('Ese código no está en "Herramientas Stock".');
+      const elegida = opciones.filter(function (r) { return base_norm_(r[1]) === base_norm_(data.nombre); })[0] || opciones[0];
+      if (Number(fila[M_CANT]) > 1) throw new Error('Ese renglón tiene cantidad ' + fila[M_CANT] + ': un código es una sola herramienta.');
+      const antes = previa ? previa.antes : { codigo: String(fila[M_COD]), nombre: String(fila[M_NOM]) };
+      const poner = function (i, junto) {
+        const f = filas[i], p = mov_json_(f[M_CJSON]);
+        const c = { codigo: codigo, nombre: String(elegida[1]), antes: p ? p.antes : { codigo: String(f[M_COD]), nombre: String(f[M_NOM]) }, por: quien, cuando: cuando };
+        if (junto) c.junto = junto;
+        mov_ponerCorreccion_(f, 'ANTES: ' + (c.antes.codigo ? c.antes.codigo + ' ' : '') + c.antes.nombre + ' · ' + cuando, JSON.stringify(c));
+        guardar(i); tocados++;
+      };
+      // lo que se registró en el panel sobre esa misma cosa (misma persona) se corrige junto, para que siga encajando
+      const persona = circ_clavePersona_(fila[M_PERSONA]);
+      const mismo = function (f) { return String(f[M_COD]) === antes.codigo && base_norm_(f[M_NOM]) === base_norm_(antes.nombre) && circ_clavePersona_(f[M_PERSONA]) === persona; };
+      if (origen === ORIG_BASE) filas.forEach(function (f, i) { if (i !== n && f[M_ORIGEN] === ORIG_PANEL && mismo(f)) poner(i, id); });
+      poner(n, '');
+    }
+    SpreadsheetApp.flush();
+    if (origen === ORIG_REL) hst_deListado_(ss);
+    return base_resp_({ ok: true, corregidos: tocados });
   } catch (e) {
     return base_resp_({ ok: false, error: e.message });
   }
@@ -852,116 +992,116 @@ function circ_movSimulado_(ss, eventos, usuario, ahora) {
 }
 
 /* =====================================================================
-   LISTADO DE HERRAMIENTAS  ·  hojas "CIRC Herramientas" y "CIRC Herramientas detalle"
-   La primera dice solo qué herramientas existen (sin personas). La segunda agrega estado y dónde está.
-   El panel calcula el listado (Listado de equipos + base de datos + movimientos) y acá se REEMPLAZAN
-   las dos hojas enteras: lo que se escriba a mano en ellas se pierde en la próxima actualización.
-   POST accion='circ-listado'  { catalogo: [[7 columnas]], detalle: [[15 columnas]], confirmar? }
+   RESUMEN QUE CALCULA EL PANEL  ·  POST accion='circ-resumen'
+   { ahora: [ID de renglón], sinCodigo: [...], relevamientos: [[6 columnas]] }
+   Marca "LA TIENE AHORA", rehace "Stock sin código" y el historial de relevamientos.
    ===================================================================== */
-const LIST_HOJA = 'CIRC Herramientas';
-const LIST_HOJA_DET = 'CIRC Herramientas detalle';
-const LIST_CAB = ['CODIGO', 'TIPO', 'HERRAMIENTA', 'CARACTERISTICAS', 'MARCA', 'MODELO', 'N° SERIE'];
-const LIST_CAB_DET = LIST_CAB.concat(['ESTADO', 'DONDE ESTA', 'PERSONA', 'OBRA', 'FECHA', 'SEGUN', 'ORIGEN DEL CODIGO', 'REVISAR']);
+const SSC_HOJA = 'CIRC Stock sin código';
+const SSC_CAB = ['ARTICULO', 'TIPO', 'UNIDAD', 'EN LA CALLE', 'EN DEPOSITO (a mano)', 'SALIO EN PRUEBAS', 'QUEDA', 'NOTAS (a mano)'];
 
-function circ_listado(data, ss) {
+function ssc_escribir_(ss, lista) {
+  const h = circ_hojaSimple_(ss, SSC_HOJA, SSC_CAB, true);
+  const clave = function (a, u) { return base_norm_(a) + '|' + base_norm_(u); };
+  const previas = circ_filas_(h, SSC_CAB.length), mano = {};
+  previas.forEach(function (r) { if (String(r[4]) !== '' || String(r[7]) !== '') mano[clave(r[0], r[2])] = r; });
+  const num = function (v) { const n = Number(v); return isFinite(n) ? Math.round(n * 1000) / 1000 : 0; };
+  const queda = function (dep, salio) { return String(dep) === '' || !isFinite(Number(dep)) ? '' : num(Number(dep) - salio); };
+  const filas = lista.map(function (x) {
+    const art = circ_seguro_(x.articulo, 300), uni = circ_seguro_(x.unidad, 20), salio = num(x.salio);
+    const m = mano[clave(art, uni)];
+    if (m) delete mano[clave(art, uni)];
+    return [art, circ_seguro_(x.tipo, 40), uni, num(x.calle), m ? m[4] : '', salio, queda(m ? m[4] : '', salio), m ? m[7] : ''];
+  });
+  // lo que anotaste a mano no se pierde aunque ya no haya nada en la calle
+  Object.keys(mano).forEach(function (k) { const r = mano[k]; filas.push([r[0], r[1], r[2], 0, r[4], 0, queda(r[4], 0), r[7]]); });
+  filas.sort(function (a, b) { return (String(a[1]) + a[0]).localeCompare(String(b[1]) + b[0], 'es'); });
+  const antes = h.getLastRow(), total = filas.length + 1;
+  if (h.getMaxRows() < total) h.insertRowsAfter(h.getMaxRows(), total - h.getMaxRows());
+  if (filas.length) h.getRange(2, 1, filas.length, SSC_CAB.length).setValues(filas);
+  if (antes > total) h.getRange(total + 1, 1, antes - total, SSC_CAB.length).clearContent();
+}
+
+function circ_resumen(data, ss) {
   try {
     ss = ss || base_abrirSS_();
-    const preparar = function (filas, n) {
-      if (!Array.isArray(filas)) throw new Error('Falta el listado.');
-      if (filas.length > 10000) throw new Error('Demasiadas filas en un envío.');
-      return filas.map(function (f) {
-        const out = [];
-        for (let c = 0; c < n; c++) out.push(circ_seguro_(f && f[c], 300));
-        return out;
-      }).filter(function (f) { return f[0]; });
-    };
-    const cat = preparar(data.catalogo, LIST_CAB.length), det = preparar(data.detalle, LIST_CAB_DET.length);
-    if (!cat.length || !det.length) throw new Error('El listado llegó vacío: no se cambió nada.');
-    const actual = ss.getSheetByName(LIST_HOJA), hay = actual ? Math.max(0, actual.getLastRow() - 1) : 0;
-    if (!data.confirmar && hay && cat.length < hay * BASE_MIN_PORCENTAJE) {
-      return base_resp_({ ok: false, requiereConfirmar: true, error: 'El listado nuevo trae bastantes menos herramientas que la hoja actual (' + cat.length + ' contra ' + hay + '). No se cambió nada.' });
+    const tz = ss.getSpreadsheetTimeZone();
+    const marca = circ_marcaReinicio_();
+    if (marca && String(data.reinicio || '') !== marca) return base_resp_({ ok: false, reiniciado: true, error: 'La prueba se volvió al inicio: actualizá la página.' });
+    if (!Array.isArray(data.ahora) || !Array.isArray(data.sinCodigo) || !Array.isArray(data.relevamientos)) throw new Error('El resumen llegó incompleto.');
+    if (data.ahora.length > 30000 || data.sinCodigo.length > 10000 || data.relevamientos.length > 10000) throw new Error('Demasiadas filas en un envío.');
+
+    const h = ss.getSheetByName(MOV_HOJA);
+    let marcados = 0;
+    if (h && h.getLastRow() >= 2) {
+      const total = h.getLastRow() - 1, si = {};
+      data.ahora.forEach(function (x) { si[String(x)] = 1; });
+      h.getRange(2, M_AHORA + 1, total, 1).setValues(h.getRange(2, M_ID + 1, total, 1).getValues().map(function (r) {
+        if (si[String(r[0])]) { marcados++; return ['SÍ']; }
+        return [''];
+      }));
     }
-    circ_escribirListado_(ss, LIST_HOJA, LIST_CAB, cat);
-    circ_escribirListado_(ss, LIST_HOJA_DET, LIST_CAB_DET, det);
+
+    if (data.sinCodigo.length || ss.getSheetByName(SSC_HOJA)) ssc_escribir_(ss, data.sinCodigo);
+
+    const ctr = ctr_hoja_(ss), antes = ctr.getLastRow();
+    const filas = data.relevamientos.map(function (f) {
+      const fecha = function (v) { return base_esISO_(v) && base_fechaValida_(v) ? base_aFecha_(v, tz) : ''; };
+      const cant = f && f[3] !== '' && f[3] != null ? Number(f[3]) || 0 : '';
+      return [fecha(f && f[0]), circ_seguro_(f && f[1], 120), circ_seguro_(f && f[2], 120), cant, circ_seguro_(f && f[4], 300), fecha(f && f[5])];
+    });
+    const total = filas.length + 1;
+    if (ctr.getMaxRows() < total) ctr.insertRowsAfter(ctr.getMaxRows(), total - ctr.getMaxRows());
+    if (antes > 1) ctr.getRange(2, 1, antes - 1, CTR_CAB.length).clearContent();
+    if (filas.length) {
+      ctr.getRange(2, 1, filas.length, CTR_CAB.length).setValues(filas);
+      ctr.getRange(2, 1, filas.length, 1).setNumberFormat(BASE_FMT_FECHA);
+      ctr.getRange(2, 6, filas.length, 1).setNumberFormat(BASE_FMT_FECHA);
+    }
     SpreadsheetApp.flush();
-    return base_resp_({ ok: true, catalogo: cat.length, detalle: det.length });
+    return base_resp_({ ok: true, ahora: marcados, sinCodigo: data.sinCodigo.length, relevamientos: filas.length });
   } catch (e) {
     return base_resp_({ ok: false, error: e.message });
   }
 }
-/* Primero escribe lo nuevo encima y recién después limpia lo que sobra: la hoja nunca queda vacía. */
-function circ_escribirListado_(ss, nombre, cab, filas) {
-  const h = circ_hojaSimple_(ss, nombre, cab, true), total = filas.length + 1;
-  const antes = h.getLastRow();
-  if (h.getMaxRows() < total) h.insertRowsAfter(h.getMaxRows(), total - h.getMaxRows());
-  if (h.getMaxColumns() < cab.length) h.insertColumnsAfter(h.getMaxColumns(), cab.length - h.getMaxColumns());
-  const r = h.getRange(1, 1, total, cab.length);
-  r.setNumberFormat('@');                       // los códigos y números de serie quedan como texto
-  r.setValues([cab].concat(filas));
-  if (antes > total) h.getRange(total + 1, 1, antes - total, cab.length).clearContent();
-}
 
 /* =====================================================================
    VOLVER AL INICIO (botón temporal para las pruebas)  ·  POST accion='circ-reiniciar'
-   Saca los movimientos de prueba, el stock y los movimientos simulados, las altas y
-   los códigos creados en el panel. NO toca la base de datos, el relevamiento, el
-   personal ni ninguna hoja real. Lo que saca queda en hojas ocultas "(antes de reiniciar)".
+   Saca los movimientos de prueba, el stock y los movimientos simulados, las altas y las siglas
+   creadas en el panel. Quedan: lo cargado de los Excel, las correcciones, el personal y los plazos.
+   Lo de prueba se borra de verdad (no quedan copias).
    ===================================================================== */
-const REINI_SUFIJO = ' (antes de reiniciar)';
 function circ_marcaReinicio_() { return PropertiesService.getScriptProperties().getProperty('CIRC_REINICIO') || ''; }
 
 function circ_reiniciar(data, ss) {
   try {
     ss = ss || base_abrirSS_();
     if (data.confirmar !== 'REINICIAR') throw new Error('Falta confirmar.');
-    const usuario = String(data.tenencia_autor || ''), ahora = new Date(), vaciadas = [];
     // primero la marca: desde acá no se aceptan movimientos de antes
-    const marca = String(ahora.getTime());
+    const marca = String(new Date().getTime());
     PropertiesService.getScriptProperties().setProperty('CIRC_REINICIO', marca);
 
-    // estas tres hojas se guardan aparte (ocultas) y se vuelven a crear solas con el próximo movimiento
-    [CIRC_HOJA, SIM_HOJA, SIMMOV_HOJA].forEach(function (nombre) {
+    const filas = mov_filas_(ss), quedan = filas.filter(function (r) { return r[M_ORIGEN] !== ORIG_PANEL; });
+    const quitados = filas.length - quedan.length;
+    if (quitados) mov_reescribir_(ss, quedan);
+    [SIM_HOJA, SIMMOV_HOJA].forEach(function (nombre) {
       const h = ss.getSheetByName(nombre);
-      if (!h || h.getLastRow() < 2) return;
-      const vieja = ss.getSheetByName(nombre + REINI_SUFIJO);
-      if (vieja) ss.deleteSheet(vieja);
-      h.setName(nombre + REINI_SUFIJO);
-      h.hideSheet();
-      vaciadas.push(nombre);
+      if (h) ss.deleteSheet(h);
     });
-
-    // altas y códigos propios (los días de relevamiento quedan como estaban)
-    const hd = ss.getSheetByName(CIRC_HOJA_DATOS);
-    if (hd && hd.getLastRow() >= 2) {
-      const copia = [];
-      hd.getRange(2, 1, hd.getLastRow() - 1, 2).getValues().forEach(function (r, i) {
-        const k = String(r[0]).trim(), vacio = k === 'newUnits' ? '[]' : k === 'extraSiglas' ? '{}' : '';
-        if (!vacio || String(r[1]) === vacio) return;
-        copia.push([k, String(r[1]), ahora, usuario]);
-        hd.getRange(i + 2, 1, 1, 4).setValues([[k, vacio, ahora, usuario]]);
-      });
-      if (copia.length) {
-        const vieja = ss.getSheetByName(CIRC_HOJA_DATOS + REINI_SUFIJO);
-        if (vieja) ss.deleteSheet(vieja);
-        const h = circ_hojaSimple_(ss, CIRC_HOJA_DATOS + REINI_SUFIJO, CIRC_CAB_DATOS, true);
-        circ_agregarFilas_(h, copia);
-        h.hideSheet();
-      }
-    }
+    if (hst_altas_(ss).length) hst_guardarAltas_(ss, []);
 
     // siglas inventadas en el panel (las que vienen de los Excel quedan)
     let siglas = 0;
     const hr = ss.getSheetByName(CAT_HOJA_REF);
     if (hr) {
-      const filas = circ_filas_(hr, CAT_CAB_REF.length), quedan = filas.filter(function (r) { return String(r[3]).trim() !== 'PANEL'; });
-      siglas = filas.length - quedan.length;
+      const todas = circ_filas_(hr, CAT_CAB_REF.length), restan = todas.filter(function (r) { return String(r[3]).trim() !== 'PANEL'; });
+      siglas = todas.length - restan.length;
       if (siglas) {
-        hr.getRange(2, 1, filas.length, CAT_CAB_REF.length).clearContent();
-        if (quedan.length) hr.getRange(2, 1, quedan.length, CAT_CAB_REF.length).setValues(quedan);
+        hr.getRange(2, 1, todas.length, CAT_CAB_REF.length).clearContent();
+        if (restan.length) hr.getRange(2, 1, restan.length, CAT_CAB_REF.length).setValues(restan);
       }
     }
     SpreadsheetApp.flush();
-    return base_resp_({ ok: true, reinicio: marca, vaciadas: vaciadas, siglas: siglas });
+    return base_resp_({ ok: true, reinicio: marca, quitados: quitados, siglas: siglas });
   } catch (e) {
     return base_resp_({ ok: false, error: e.message });
   }

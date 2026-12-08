@@ -2,7 +2,7 @@
 
 Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trabajar. El manual fijo del proyecto está en `CLAUDE.md`.
 
-**Última actualización:** 07/12/2026
+**Última actualización:** 08/12/2026
 
 ## Pasos de cada día
 
@@ -25,14 +25,20 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 ## Lo que sigue
 
-**Herramientas (07/12/2026), antes de seguir con la lista de abajo:**
+**Herramientas (08/12/2026), antes de seguir con la lista de abajo:**
 
-- **Script instalado y publicado** (07/12/2026, comprobado: `v:3`, 20 personas). Está todo en un solo archivo: el script principal con `script-BaseDatos.gs` pegado al final. No crear además un archivo `BaseDatos` (quedaría repetido). Si cambia `script-BaseDatos.gs` en el repo, hay que volver a pegarlo y publicar **Nueva versión**: no se actualiza solo.
-- Probar en `panel-stock-prueba.html`: subir relevamiento y base, cargar el personal, dar de alta (también tipos nuevos con sigla propia), hacer entregas (stock y movimientos simulados).
-- El listado de personal (20) ya está cargado en la hoja `CIRC Personal` (07/12/2026). El panel lo muestra cuando el script esté completo. Los nombres de los Excel que coinciden (otro orden, Z/S, Y/I, letras dobles) se muestran como en el listado.
+- **Hojas nuevas (script v5), armadas y probadas en simulación. El panel está subido a GitHub; el script todavía NO está publicado.** Hasta publicarlo, el panel de prueba no puede guardar ni leer las hojas nuevas. Pasos que faltan:
+  1. Pegar `TODO-EN-UNO.gs` (carpeta de pruebas) en Apps Script y publicar **Nueva versión**.
+  2. Comprobar que responde `v:5`.
+  3. Franco borra las hojas viejas del circuito: `CIRC Base de datos`, `CIRC Relevamiento`, `CIRC Herramientas`, `CIRC Herramientas detalle`, `CIRC Ajustes`. Se quedan `CIRC Personal` y `CIRC Referencia`.
+  4. Ctrl+F5, subir de nuevo la base de datos y el relevamiento (fecha 06/10/2026) y tocar "Actualizar la planilla" en la pestaña Herramientas.
+- El script está todo en un solo archivo (el principal con `script-BaseDatos.gs` al final). No crear además un archivo `BaseDatos`. Tener el cambio en GitHub no alcanza: hay que pegarlo y publicar.
+- Códigos repetidos en el Excel del listado: GRA-009 y HER-319 a HER-328 (herramientas distintas con el mismo código). Corregir en el Excel.
+- La ventana de entrega todavía ofrece también los códigos que solo están en la base de datos.
+- La hoja "Stock sin código" es provisoria: la idea es pasar esas cosas al Stock real más adelante. Hoy no se descuenta nada del Stock real.
 - La "Hoja 3" del Excel de relevamiento tiene 83 códigos que no están en el Listado; no se usan para numerar. Confirmar si importan.
 - No usar `panel-stock-prueba-1.html` para probar: sus entregas descuentan el stock real.
-- No borrar hojas viejas (solo ocultar) mientras `panel-stock.html` siga en uso. El script se cambia solo agregando; lo viejo se saca cuando Franco lo ordene.
+- Hojas viejas ocultas: se pueden borrar `Unidades Herramientas Prueba`, `Respaldo resp …`, `Movimientos Herramientas` (sin "Nuevos") y `Revisión Import Herramientas`. Las otras 9 las usa `panel-stock.html`: no borrarlas. Hacer una copia de la planilla antes de borrar.
 
 Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 
@@ -48,14 +54,15 @@ Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 - Un movimiento es un remito con varias líneas. El registro solo agrega filas.
 - Lo que tiene cada persona se calcula; no se edita a mano.
 - Los consumibles no descuentan stock hasta vincularlos a un artículo del Stock.
-- La base de datos (Excel) se reemplaza en cada carga; la anterior queda en una hoja oculta.
-- El panel de prueba usa hojas propias con prefijo `CIRC` (base, relevamiento, movimientos, ajustes, personal, referencia, stock simulado, movimientos simulados). No escribe en `Stock` ni `Movimientos`.
+- Los Excel que se suben no se copian en hojas propias: alimentan las hojas del circuito. Cada carga reemplaza solo su parte.
+- Hojas del circuito (v5): `CIRC Herramientas Stock`, `CIRC Herramientas Movimientos`, `CIRC Personal`, `CIRC Referencia`, `CIRC Control relevamientos` (con los plazos a la vista), `CIRC Stock sin código` (provisoria) y, solo si se entrega algo "del stock", `CIRC Stock simulado` y `CIRC Movimientos simulados`. No escribe en `Stock` ni `Movimientos`.
+- No se cruzan por código los nombres de la base de datos con los del listado. Quién tiene qué sale de la base de datos más el panel; el relevamiento queda como control.
+- Solo la cuenta de gerencia puede corregir qué herramienta es en un renglón; queda guardado lo que decía antes.
 - Ojo: el enlace al buscador de stock (`buscador-stock.html`) sale del panel de prueba y ese sí ajusta el stock real.
 - Las convenciones escritas en los documentos del equipo son una guía, no obligatorias: Franco decide y se puede modificar cualquier archivo, incluido `panel-stock.html`.
 
 ## Dudas abiertas / sin verificar
 
-- No sé si el script `script-BaseDatos.gs` ya está instalado en la planilla real (cambios B1, B2, B3 y nueva versión publicada).
 - El panel se publica solo con GitHub Pages al subir a `main`: https://rpmconstrucciones.github.io/DEPOSITO/panel-stock-prueba.html (comprobado el 07/12/2026). El repo es público.
 - El script principal de Apps Script **no está en el repo**: lo describí en `CLAUDE.md` a partir de lo que Franco pegó el 06/12/2026. Si cambia, hay que pasarlo de nuevo.
 - De los formularios por rubro leí la estructura común y las zonas, no cada plantilla de familia. `buscador-stock.html` hace además un POST que no revisé.
@@ -65,6 +72,9 @@ Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 08/12/2026 | PC principal | **Hojas nuevas (v5)**: pocas hojas y sin copias de los Excel, sin `CIRC Ajustes`, control de relevamientos con plazos editables, stock sin código, y "Corregir herramienta" para gerencia. Probado con el script contra una planilla simulada y el panel con los datos reales (entrega, corrección y deshacer, volver al inicio; Stock real sin cambios). **Falta** publicar el script, subir el panel y volver a cargar los dos Excel. |
+| 07/12/2026 | PC principal | Franco pidió **no cruzar** la base de datos con el Listado de equipos: son dos cosas separadas. "Todas las herramientas" y las hojas `CIRC Herramientas` / `detalle` salen solo del relevamiento, más altas y movimientos del panel (1609 en las dos). Se ocultó "Comparar el relevamiento". Sin cambios en el script. Probado en simulación. Relevamiento ya subido a la planilla. **Falta** subir el panel a GitHub y "Actualizar las hojas". Pendiente: 11 códigos repetidos en el Excel (GRA-009, HER-319 a HER-328) y decidir si queda una sola hoja de herramientas. La ventana de entrega todavía ofrece también los códigos que solo están en la base. |
+| 07/12/2026 | PC principal | Franco publicó el script **v4**. Comprobado en la planilla real: responde v4, 20 personas, 0 movimientos, base 2181 filas y el Stock se lee bien. **Falta** subir el relevamiento (6-10-26) y "Actualizar las hojas"; hasta entonces no existen `CIRC Herramientas` ni `CIRC Herramientas detalle`. |
 | 07/12/2026 | PC principal | Botón temporal "Volver al inicio (prueba)" (script v4, acción `circ-reiniciar`) y arreglo de la numeración de los movimientos simulados. Probado en simulación. Comprobado en la planilla real: sigue publicado el script v3, la base de datos está subida (2181 filas) y el relevamiento **no**. **Falta** pegar `TODO-EN-UNO.gs` y publicar nueva versión, subir el relevamiento y "Actualizar las hojas". |
 | 07/12/2026 | PC principal | "Todas las herramientas" cruza por código: nombre del Listado de equipos y ubicación según el dato más nuevo (base o relevamiento). Script v4: hojas `CIRC Herramientas` (sin personas) y `CIRC Herramientas detalle`, que el panel rehace solo. Probado en simulación con los Excel nuevos (1609 herramientas del listado; 35 códigos solo en la base; 63 para revisar). **Falta** pegar `TODO-EN-UNO.gs`, publicar nueva versión y subir el relevamiento. |
 | 07/12/2026 | PC principal | Panel de prueba: pestaña "Todas las herramientas" (listado por código con estado y dónde está, búsqueda, filtros y descarga para Excel). Se calcula con relevamiento + base + movimientos; no crea hojas ni cambia el script. Probado en pantalla con los Excel reales (1643 códigos). Franco ocultó las 13 hojas viejas. Falta subir el relevamiento a la planilla. |

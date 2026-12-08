@@ -3009,7 +3009,7 @@ function imprimirPdfHerramientasActual(){
             }
             // PANEL DE PRUEBA: solo se guarda en las hojas propias "CIRC …". Nada cambia Stock ni Movimientos.
             // (remito-analizar-ia solo lee la foto)
-            if (!/^(base-subir|relev-subir|circ-guardar|circ-catalogo|circ-listado|circ-reiniciar|remito-analizar-ia)$/.test(payload.accion || '')) {
+            if (!/^(base-subir|relev-subir|circ-guardar|circ-catalogo|circ-resumen|circ-corregir|circ-reiniciar|remito-analizar-ia)$/.test(payload.accion || '')) {
                 return { ok: false, error: 'Panel de PRUEBA: esto no se guarda. Para cambiar el stock real usá el panel de siempre.' };
             }
             if (!navigator.onLine) {
@@ -7571,7 +7571,7 @@ function ledgerEventos(B){
     var b0='L'+hash([r[0],r[1],r[2],r[3],r[6],r[7],r[9]].join('|'));vistos[b0]=(vistos[b0]||0)+1;
     var id=b0+'-'+vistos[b0],ts=tms(fecha)+idx;
     out.push({id:id,base:true,ts:ts,fecha:fecha,tipo:tipoOut,persona:persona,personaDest:'',obra:obra,remito:sn?'S/N':rem,remSN:sn,
-      motivo:sn?'SIN REMITO EN LA BASE DE DATOS':'',obs:(mov==='DEVOLUCION INCOMPLETA'?'DEVOLUCIÓN INCOMPLETA. ':'')+(cerrado?'':obsT),user:'base de datos',fila:r[19],items:[Object.assign({},it)]});
+      motivo:sn?'SIN REMITO EN LA BASE DE DATOS':'',obs:(mov==='DEVOLUCION INCOMPLETA'?'DEVOLUCIÓN INCOMPLETA. ':'')+(cerrado?'':obsT),user:'base de datos',fila:r[19],filaId:(B.ids||[])[idx],items:[Object.assign({},it)]});
     if(cerrado){
       var fc=obsF&&obsF>=fecha?obsF:fecha;
       out.push({id:id+'c',base:true,ts:Math.max(tms(fc),ts)+1,fecha:fc,tipo:cerrado,persona:persona,personaDest:'',obra:obra,remito:sn?'S/N':rem,remSN:false,motivo:'',
@@ -7600,7 +7600,7 @@ function vBase(A){
   var B=bridgeBase(),hay=!!(B&&B.filas&&B.filas.length),m=B&&B.meta,sop=false;
   try{sop=parent.__cxBaseSoporta&&parent.__cxBaseSoporta()}catch(e){}
   var h='<div class="sec-head"><h2>Base de datos (Excel) · carga automática</h2></div>'
-   +'<div class="infobox">Subí acá el Excel <b>HERRAMIENTAS Y EQUIPOS PAME</b> (hoja <b>BASE DE DATOS</b>) cada vez que se actualice. El sistema lo guarda en la planilla <b>reemplazando</b> la versión anterior (sin mezclar hojas) y recalcula quién tiene qué, con remito, obra y fechas en <b>día/mes/año</b>. Ya no hace falta seguir el Excel a mano.</div>';
+   +'<div class="infobox">Subí acá el Excel <b>HERRAMIENTAS Y EQUIPOS PAME</b> (hoja <b>BASE DE DATOS</b>) cada vez que se actualice. Sus renglones llenan la hoja <b>CIRC Herramientas Movimientos</b> y cada carga <b>reemplaza</b> la anterior y recalcula quién tiene qué, con remito, obra y fechas en <b>día/mes/año</b>. Ya no hace falta seguir el Excel a mano.</div>';
   h+='<div class="card"><div class="h"><b>Estado de la base</b>'+(hay?'<span class="badge ok">cargada</span>':'<span class="badge bad">sin cargar</span>')+'</div>';
   if(hay){
     h+='<div class="pills"><span class="badge dim">'+B.filas.length+' filas</span>'
@@ -7665,7 +7665,7 @@ async function bdSubir(){
   if(!BD.rev||!BD.res)return;
   var f=$('bdForzar');if(f)BD.forzar=f.checked;
   if(BD.res.requiereConfirmar&&!BD.forzar){BD.err='Marcá la confirmación para reemplazar la base.';render();return}
-  if(!confirm('Se va a REEMPLAZAR la hoja "CIRC Base de datos" de la planilla con este archivo ('+BD.rev.filas.length+' filas). La versión anterior queda guardada en una hoja oculta. ¿Seguir?'))return;
+  if(!confirm('Se van a REEMPLAZAR los renglones de la base de datos en "CIRC Herramientas Movimientos" con este archivo ('+BD.rev.filas.length+' filas). Lo del panel y las correcciones quedan. ¿Seguir?'))return;
   BD.busy=true;BD.err='';BD.msg='Subiendo a la planilla…';render();
   try{
     var r=await parent.__cxBaseApi('APLICAR',{archivo:BD.file.name,cab:BD.rev.cab,filas:BD.rev.filas,huella:BD.res.huella,forzar:!!BD.forzar});
@@ -7746,7 +7746,7 @@ function vRelevExcel(A){
   var L=bridgeRel(),hay=!!(L&&L.filas&&L.filas.length),m=L&&L.meta,sop=false;
   try{sop=parent.__cxRelSoporta&&parent.__cxRelSoporta()}catch(e){}
   var h='<div class="sec-head"><h2>Subir relevamiento · Excel del listado de equipos y herramientas</h2></div>'
-   +'<div class="infobox">Subí acá el Excel <b>Listado de equipos y herramientas</b> (hoja <b>Listado de Equipos y herramient</b>): es el relevamiento que se fue haciendo. Queda en <b>una sola hoja</b> de la planilla (cada carga reemplaza la anterior), con las fechas en <b>día/mes/año</b>. El sistema toma esa fecha como el <b>último relevamiento</b> de cada persona que figura “A CARGO” y calcula cuándo toca el próximo (cada '+S.cfg.relevDias+' días). Además compara lo que dice el relevamiento con lo que calcula el circuito.</div>';
+   +'<div class="infobox">Subí acá el Excel <b>Listado de equipos y herramientas</b> (hoja <b>Listado de Equipos y herramient</b>): es el relevamiento que se fue haciendo. Arma la hoja <b>CIRC Herramientas Stock</b> y suma sus renglones a <b>Movimientos</b> (cada carga reemplaza la anterior). El sistema toma esa fecha como el <b>último relevamiento</b> de cada persona que figura “A CARGO” y calcula cuándo toca el próximo (cada '+S.cfg.relevDias+' días).</div>';
   h+='<div class="card"><div class="h"><b>Estado del relevamiento</b>'+(hay?'<span class="badge ok">cargado</span>':'<span class="badge bad">sin cargar</span>')+'</div>';
   if(hay){
     h+='<div class="pills"><span class="badge dim">'+L.filas.length+' filas</span>'
@@ -7780,7 +7780,7 @@ function vRelevExcel(A){
   }
   h+='</div>';
 
-  if(hay)h+=vRelVista(A,L);
+  // La comparación contra la base de datos (vRelVista) queda oculta: base y relevamiento se manejan por separado.
   return h;
 }
 function vRelCircuito(A,L){
@@ -7914,7 +7914,7 @@ async function rlSubir(){
   var f=parseF(RL.fecha);
   if(!f){RL.err='Escribí la fecha del relevamiento así: 06/10/2026.';render();return}
   if(RL.res.requiereConfirmar&&!RL.forzar){RL.err='Marcá la confirmación para reemplazar la hoja.';render();return}
-  if(!confirm('Se va a REEMPLAZAR la hoja "CIRC Relevamiento" de la planilla con este archivo ('+RL.rev.filas.length+' filas, relevamiento del '+fmtF(f)+'). La versión anterior queda guardada en una hoja oculta. ¿Seguir?'))return;
+  if(!confirm('Se van a REEMPLAZAR los renglones del relevamiento y las herramientas del listado con este archivo ('+RL.rev.filas.length+' filas, relevamiento del '+fmtF(f)+'). ¿Seguir?'))return;
   RL.busy=true;RL.err='';RL.msg='Subiendo a la planilla…';render();
   try{
     // la huella depende de la fecha: si se cambió, se vuelve a revisar con la fecha final
@@ -8136,7 +8136,7 @@ function vConsumiblesNorm(A){
 }
 
 /* ============================== MOVIMIENTOS DEL CIRCUITO · guardado en la planilla ============================== */
-/* Cada movimiento que se registra se manda a la hoja "CIRC Movimientos" de la planilla.
+/* Cada movimiento que se registra se manda a la hoja "CIRC Herramientas Movimientos" de la planilla.
    El navegador queda como copia: si se borra, al volver a entrar los movimientos se recuperan desde la planilla. */
 var SY={busy:false,err:'',t:null,noInst:false,sinCheck:false};
 function bridgeCirc(){try{return parent.__cxCircDatos?parent.__cxCircDatos():null}catch(e){return null}}
@@ -8193,7 +8193,7 @@ var RI=false;
 async function reiniciarPrueba(){
   if(RI)return;
   if(SY.busy||HJ.busy){alert('Se está guardando algo. Esperá unos segundos y volvé a tocar el botón.');return}
-  if(!confirm('VOLVER AL INICIO (prueba)\n\nSe saca: movimientos de prueba, stock y movimientos simulados, altas y códigos creados en el panel.\n\nNo se toca: la base de datos y el relevamiento que subiste, el personal, ni el Stock real.\n\nLo que se saca queda en hojas ocultas de la planilla. ¿Seguir?'))return;
+  if(!confirm('VOLVER AL INICIO (prueba)\n\nSe saca: movimientos de prueba, stock y movimientos simulados, altas y códigos creados en el panel.\n\nNo se toca: la base de datos y el relevamiento que subiste, el personal, ni el Stock real.\n\nLo de prueba se borra, sin copias. Las correcciones de gerencia quedan. ¿Seguir?'))return;
   RI=true;clearTimeout(SY.t);clearTimeout(HJ.t);toast('Volviendo al inicio…');
   try{
     var r=await parent.__cxCircReiniciar();
@@ -8228,7 +8228,7 @@ async function sync(){
       if(pend.length>=antes&&antes)break;                     // seguridad: no insistir si no avanza
     }
     try{localStorage.setItem(KEY,JSON.stringify(USER))}catch(e){}
-    hojasLater();   // se guardó algo nuevo: se rehacen las dos hojas de herramientas
+    hojasLater();   // se guardó algo nuevo: se actualiza el resumen en la planilla
   }catch(e){
     if(/no tiene instalado|todav[ií]a no tiene/i.test(e.message)){SY.noInst=true;SY.err='';SY.sinCheck=false}
     else if(/no se pudo comprobar/i.test(e.message)){SY.noInst=true;SY.err='';SY.sinCheck=true}   // no es un error: falta instalar el script
@@ -8398,7 +8398,7 @@ function vResumen(A){
   });
   h+='</table></div></div>';
   if(A.warns.length)h+='<div class="err">Inconsistencias detectadas: '+esc(A.warns.slice(0,5).join(' | '))+(A.warns.length>5?' … y '+(A.warns.length-5)+' más':'')+'</div>';
-  h+=(S.cargado?'':'<div class="warnbox">Todavía no llegaron los datos de herramientas desde las hojas. Iniciá sesión en el panel y esperá unos segundos.</div>')+'<div class="infobox">Lo que cada persona tiene a cargo viene de las hojas (solo lectura). Todo lo que registres acá —entregas, devoluciones, consumos, relevamientos, obras terminadas, seguimientos— queda guardado en la planilla (hoja <b>CIRC Movimientos</b>); el navegador solo guarda una copia. Probá: <b>Por obra</b> → "Marcar terminada"; <b>Relevamientos</b> → "Relevar ahora"; <b>Por persona</b> → abrir una persona → "Devolver" o "Consumido".</div>';
+  h+=(S.cargado?'':'<div class="warnbox">Todavía no llegaron los datos de herramientas desde las hojas. Iniciá sesión en el panel y esperá unos segundos.</div>')+'<div class="infobox">Lo que cada persona tiene a cargo viene de las hojas (solo lectura). Todo lo que registres acá —entregas, devoluciones, consumos, relevamientos, obras terminadas, seguimientos— queda guardado en la planilla (hoja <b>CIRC Herramientas Movimientos</b>); el navegador solo guarda una copia. Probá: <b>Por obra</b> → "Marcar terminada"; <b>Relevamientos</b> → "Relevar ahora"; <b>Por persona</b> → abrir una persona → "Devolver" o "Consumido".</div>';
   return h;
 }
 
@@ -8846,162 +8846,208 @@ function vCircuito(){
   +'</table></div>';
 }
 
-/* ============================== TODAS LAS HERRAMIENTAS (listado por código) ============================== */
+/* ============================== HERRAMIENTAS (stock por código) ============================== */
 FILT.lsq='';FILT.lst='';FILT.lse='';FILT.lsn=200;
 function lsCod(c){return U(c).replace(/\s+/g,'')}
-/* ¿los dos nombres hablan de lo mismo? (alcanza con una palabra parecida) */
-function lsPalabras(s){return U(s).split(/[^A-Z]+/).filter(function(w){return w.length>=3}).map(function(w){return w.replace(/Z/g,'S').replace(/Y/g,'I').replace(/(.)\1+/g,'$1').slice(0,4)})}
-function lsParecidos(a,b){var x=lsPalabras(a),y=lsPalabras(b);return !x.length||!y.length||x.some(function(w){return y.indexOf(w)>=0})}
-/* Un renglón por código. El nombre sale del Listado de equipos (relevamiento).
-   Dónde está: gana el dato MÁS NUEVO entre la base de datos (o lo cargado en el panel) y el relevamiento. */
-function listadoHerr(A){
-  var L=bridgeRel(),B=bridgeBase(),rel={},veces={},bas={},ult={},fr=(L&&L.meta&&L.meta.fechaRelev)||'';
-  ((L&&L.filas)||[]).forEach(function(r){var c=lsCod(r[3]);if(!relCodigoOk(c))return;veces[c]=(veces[c]||0)+1;if(!rel[c])rel[c]=r});
-  ((B&&B.filas)||[]).forEach(function(r){var c=lsCod(r[1]);if(relCodigoOk(c))(bas[c]=bas[c]||[]).push(r)});
-  var est=(B&&B.filas)?baseEstados(B):{};
-  function marca(c,f,tipo,linea,ev){
-    var m=ult[c];
-    if(!m||f>m.fecha||(f===m.fecha&&(linea||!m.linea)))ult[c]={fecha:f,tipo:tipo,linea:linea,panel:String(ev).indexOf('EV-')===0};
-  }
-  A.lines.forEach(function(l){
-    if(!l.codigo)return;var c=lsCod(l.codigo);
-    if(l.restante>0)marca(c,l.fecha||'',l.tipoMov,l,l.evId);
-    (l.cierres||[]).forEach(function(x){marca(c,x.fecha||'',x.tipo,null,x.evId)});
+/* Qué herramientas existen: las del Listado de equipos (relevamiento) y las altas del panel.
+   La base de datos NO se usa acá. Un código repetido en el Excel aparece las dos veces. */
+function listadoHerr(){
+  var L=bridgeRel(),veces={},vistos={},out=[],nombres=allSiglas();
+  var ok=function(v){return relCodigoOk(v)?U(v):''};
+  ((L&&L.filas)||[]).forEach(function(r){
+    var c=lsCod(r[3]);if(!relCodigoOk(c)||!/\d/.test(c))return;
+    veces[c]=(veces[c]||0)+1;vistos[c]=1;
+    out.push({codigo:c,nombre:U([r[4],r[5]].filter(Boolean).join(' '))||c,det:[ok(r[6]),ok(r[7]),ok(r[8])?'N° '+U(r[8]):''].filter(Boolean).join(' · '),origen:'LISTADO'});
   });
-  var units=S.units.slice(),ya={},vistos={},nombres=allSiglas(),lista=catalogo().personas;
-  units.forEach(function(u){ya[lsCod(u.codigo)]=1});
-  Object.keys(ult).forEach(function(c){if(!ya[c]&&ult[c].linea)units.push({codigo:c,desc:ult[c].linea.desc,estado:''})});
-  return units.filter(function(u){var c=lsCod(u.codigo);if(!relCodigoOk(c)||!/\d/.test(c)||vistos[c])return false;vistos[c]=1;return true}).map(function(u){
-    var c=lsCod(u.codigo),r=rel[c]||null,br=bas[c]||[],ub=br.length?br[br.length-1]:null,m=ult[c],l=m&&m.linea,b=est[c];
-    var fuente=r?'LISTADO':(u.alta?'ALTA DEL PANEL':'SOLO EN LA BASE');
-    var deBase=!r&&!u.alta&&ub;
-    var nombre=r?U(r[4]):deBase?U(ub[2]):U(u.desc),carac=r?U(r[5]):deBase?U(ub[3]):'';
-    var limpio=function(v){return relCodigoOk(v)?U(v):''};
-    var marcaH=r?limpio(r[6]):'',modelo=r?limpio(r[7]):'',serie=r?limpio(r[8]):'';
-    var estado=U(u.estado)||'APTO';
-    // si la base verificó en sitio a la misma persona más tarde, vale esa fecha
-    var fm=m?m.fecha:'';
-    if(l&&b&&b.abierto&&b.persona===l.persona&&b.fecha>fm)fm=b.fecha;
-    var relLugar=r?String(r[14]||'').trim():'',relP='';
-    if(relLugar){
-      relP=relPersona(relLugar);
-      if(!relP){var of=oficial(relLugar);if(lista.indexOf(of)>=0)relP=of}   // el lugar es solo el nombre de alguien de tu lista
-    }
-    var gana=(m&&(!relLugar||!fr||fm>fr))?'circ':(relLugar?'rel':'');
-    var donde='Sin dato',sub='',grupo='dep',persona='',obra='',desde='',segun='';
-    var antes=l?'a cargo de '+l.persona:m?({CONSUMIDO:'consumida en obra',BAJA:'dada de baja',REPARACION:'en reparación'}[m.tipo]||'devuelta'):'';
-    if(gana==='circ'){
-      segun=m.panel?'PANEL':'BASE DE DATOS';
-      if(l){grupo='cargo';persona=l.persona;obra=l.obra||'';donde='A cargo de '+persona;desde=l.fecha||''}
-      else{
-        desde=m.fecha;
-        if(m.tipo==='CONSUMIDO'){donde='Consumida en obra';grupo='fuera'}
-        else if(m.tipo==='BAJA'){donde='Dada de baja';grupo='fuera'}
-        else if(m.tipo==='REPARACION'){donde='En reparación';grupo='fuera'}
-        else donde='En depósito';
-      }
-      sub=[obra,desde?'desde '+fmtF(desde):'',m.panel?'según el panel':'según la base de datos'].filter(Boolean).join(' · ');
-    }else if(gana==='rel'){
-      segun='RELEVAMIENTO';desde=fr;
-      var igual=!!l&&(relP===l.persona||U(relLugar)===l.persona);
-      if(igual){grupo='cargo';persona=l.persona;obra=l.obra||'';donde='A cargo de '+persona}
-      else if(relP){grupo='cargo';persona=relP;donde='A cargo de '+relP}
-      else donde=U(relLugar);
-      sub=[obra,'según el relevamiento'+(fr?' del '+fmtF(fr):'')].filter(Boolean).join(' · ');
-      if(antes&&!igual&&(l||relP))sub+=' · antes, en la base: '+antes+(m.fecha?' ('+fmtF(m.fecha)+')':'');
-    }else if(u.alta){donde='En depósito';desde=u.alta;segun='PANEL';sub='alta del '+fmtF(u.alta)}
-    var rev=[];
-    if(r&&br.length&&!br.some(function(x){return lsParecidos(r[4]+' '+r[5],x[2]+' '+x[3])}))rev.push('La base la llama: '+U(ub[2]));
-    if(veces[c]>1)rev.push('Código repetido en el listado ('+veces[c]+' veces)');
-    if(fuente==='SOLO EN LA BASE')rev.push('No está en el listado de equipos');
-    var sigla=/^[A-Z]{2,5}-\d/.test(c)?c.split('-')[0]:'OTROS';
-    var det=[marcaH,modelo,serie?'N° '+serie:''].filter(Boolean).join(' · ');
-    var desc=[nombre,carac].filter(Boolean).join(' ')||c;
-    return{codigo:c,sigla:sigla,tipo:(nombres[sigla]&&nombres[sigla]!==sigla)?nombres[sigla]:'',nombre:nombre,carac:carac,marca:marcaH,modelo:modelo,serie:serie,
-      desc:desc,det:det,estado:estado,donde:donde,sub:sub,grupo:grupo,persona:persona,obra:obra,desde:desde,segun:segun,fuente:fuente,rev:rev.join(' · '),
-      mal:estado!=='APTO'||grupo==='fuera',texto:U([c,desc,det,estado,donde,sub].join(' '))};
-  }).sort(function(a,b){return a.codigo.localeCompare(b.codigo,'es',{numeric:true})});
+  S.units.forEach(function(u){var c=lsCod(u.codigo);if(u.alta&&!vistos[c]){vistos[c]=1;out.push({codigo:c,nombre:U(u.desc)||c,det:'',origen:'ALTA DEL PANEL'})}});
+  out.forEach(function(x){
+    x.sigla=/^[A-Z]{2,5}-\d/.test(x.codigo)?x.codigo.split('-')[0]:'OTROS';
+    x.tipo=(nombres[x.sigla]&&nombres[x.sigla]!==x.sigla)?nombres[x.sigla]:'';
+    x.rev=veces[x.codigo]>1?'Código repetido en el listado ('+veces[x.codigo]+' veces)':'';
+    // Hay siglas cuyo "tipo" es una lista larga (HER nombra destornillador, llaves…): eso no sirve para buscar
+    x.texto=U([x.codigo,x.nombre,x.det,/[:,]/.test(x.tipo)?'':x.tipo].join(' '));
+  });
+  return out.sort(function(a,b){return a.codigo.localeCompare(b.codigo,'es',{numeric:true})});
 }
-/* columnas de las dos hojas de la planilla: la primera es solo qué herramientas existen (sin nombres de personas) */
-function lsFilaCat(x){return [x.codigo,x.tipo,x.nombre,x.carac,x.marca,x.modelo,x.serie]}
-function lsFilaDet(x){return lsFilaCat(x).concat([x.estado,x.donde,x.persona,x.obra,x.desde?fmtF(x.desde):'',x.segun,x.fuente,x.rev])}
-var LS_CAB_DET=['CODIGO','TIPO','HERRAMIENTA','CARACTERISTICAS','MARCA','MODELO','N° SERIE','ESTADO','DONDE ESTA','PERSONA','OBRA','FECHA','SEGUN','ORIGEN DEL CODIGO','REVISAR'];
-var HJ={busy:false,txt:'',err:'',t:null};
-function hojasPuede(){
-  var L=bridgeRel(),B=bridgeBase(),v=0;try{v=parent.__cxCircVersion()}catch(e){}
-  if(v<4)return 'Para tener estas listas en la planilla falta actualizar el script (versión 4) y publicar una nueva versión.';
-  if(!(L&&L.filas&&L.filas.length)||(L.meta&&L.meta.local))return 'Falta subir el relevamiento a la planilla.';
-  if(!(B&&B.filas&&B.filas.length)||(B.meta&&B.meta.local))return 'Falta subir la base de datos a la planilla.';
-  if(pendientes().length)return 'Hay movimientos sin guardar en la planilla.';
-  return '';
-}
-function hojasLater(){clearTimeout(HJ.t);HJ.t=setTimeout(function(){hojasActualizar(false)},2500)}
-async function hojasActualizar(aMano){
-  if(HJ.busy){hojasLater();return}
-  HJ.busy=true;HJ.err='';HJ.txt='Actualizando las hojas de la planilla…';if(TAB==='listado')render();
-  try{
-    await parent.__cxRecargarTodo();load();   // primero se baja lo último, para no pisar las hojas con datos viejos
-    var falta=hojasPuede();if(falta){HJ.txt='';HJ.err=falta;return}
-    var items=listadoHerr(analizar());
-    var envio={catalogo:items.filter(function(x){return x.fuente!=='SOLO EN LA BASE'}).map(lsFilaCat),detalle:items.map(lsFilaDet)};
-    var r=await parent.__cxListadoGuardar(envio);
-    if(r&&r.requiereConfirmar&&aMano&&confirm(r.error+'\n\n¿Reemplazar igual?'))r=await parent.__cxListadoGuardar(Object.assign({confirmar:true},envio));
-    if(!r||!r.ok)throw Error((r&&r.error)||'No se pudieron actualizar las hojas.');
-    var d=new Date(),p=function(n){return ('0'+n).slice(-2)};
-    HJ.txt='Hojas actualizadas a las '+p(d.getHours())+':'+p(d.getMinutes())+': '+r.catalogo+' herramientas en "CIRC Herramientas" y '+r.detalle+' en "CIRC Herramientas detalle".';
-  }catch(e){HJ.txt='';HJ.err=e.message}
-  finally{HJ.busy=false;if(TAB==='listado')render()}
-}
-function lsFiltrar(items,conEstado){
+function lsFiltrar(items){
   var q=U(FILT.lsq).split(' ').filter(Boolean);
   return items.filter(function(x){
     if(FILT.lst&&x.sigla!==FILT.lst)return false;
-    if(conEstado&&FILT.lse){if(FILT.lse==='mal'?!x.mal:FILT.lse==='rev'?!x.rev:x.grupo!==FILT.lse)return false}
+    if(FILT.lse==='rev'&&!x.rev)return false;
+    if(FILT.lse==='alta'&&x.origen!=='ALTA DEL PANEL')return false;
     return q.every(function(w){return x.texto.indexOf(w)>=0});
   });
 }
-function vListado(A){
-  var items=listadoHerr(A),nombres=allSiglas(),porSigla={},L=bridgeRel();
+
+/* ===== lo que el panel calcula y manda a la planilla ===== */
+var ENVASE_RX=/\b(TACHOS?|BALDES?|BIDON|BIDONES|TAMBOR|TAMBORES|LATAS?)\b/;
+function resumenDatos(){
+  var A=analizar(),filaDe={},ahora={},art={};
+  S.ev.forEach(function(e){if(e.base&&e.filaId)filaDe[e.id]=e.filaId});
+  A.open.forEach(function(l){
+    if(String(l.evId).indexOf('EV-')===0)ahora[l.evId+'|'+(parseInt(String(l.id).slice(String(l.evId).length+1),10)||0)]=1;
+    else if(filaDe[l.evId])ahora[filaDe[l.evId]]=1;
+  });
+  // lo que salió "del stock" ya está en la hoja Stock: no va en "sin código"
+  var delStock={};
+  S.ev.forEach(function(e){(e.items||[]).forEach(function(i){if(i.prodId)delStock[U(i.desc)]=1})});
+  function sumar(desc,tipo,unidad,calle,salio){
+    if(delStock[U(desc)])return;
+    var nombre=tipo==='CONS'?consNombre(desc):U(desc),uni=U(unidad)||'UN',k=nombre+'|'+uni;
+    var x=art[k]=art[k]||{articulo:nombre,tipo:ENVASE_RX.test(nombre)?'ENVASE':tipo==='CONS'?'CONSUMIBLE':'HERRAMIENTA SIN CÓDIGO',unidad:uni,calle:0,salio:0};
+    x.calle+=calle;x.salio+=salio;
+  }
+  A.open.forEach(function(l){if(l.itemTipo!=='COD')sumar(l.desc,l.itemTipo,l.unidad,l.restante,0)});
+  // salidas cargadas en el panel (las devoluciones restan)
+  S.ev.forEach(function(e){
+    if(e.base||A.anul[e.id])return;
+    var signo=TIPOS[e.tipo]&&TIPOS[e.tipo].dir==='out'?1:e.tipo==='DEVUELTO'?-1:0;if(!signo)return;
+    (e.items||[]).forEach(function(i){if(i.itemTipo!=='COD')sumar(i.desc,A.recl[reclClave(i.desc)]||i.itemTipo,i.unidad,0,signo*(Number(i.cant)||0))});
+  });
+  // historial de relevamientos + quienes tienen cosas a cargo y nunca fueron relevados
+  var estado={},rels=[],ultimo={};
+  relevEstado(A).forEach(function(r){estado[r.persona]=r});
+  var evs=S.ev.filter(function(e){return e.tipo==='RELEVAMIENTO'&&!A.anul[e.id]&&e.persona&&e.fecha})
+    .sort(function(a,b){return a.persona<b.persona?-1:a.persona>b.persona?1:a.fecha<b.fecha?1:a.fecha>b.fecha?-1:0});
+  var yaDia={};
+  evs.forEach(function(e){
+    var por=e.user==='relevamiento'?'EXCEL DE RELEVAMIENTO':e.user==='base de datos'?'BASE DE DATOS':'PANEL';
+    var k=e.persona+'|'+e.fecha+'|'+por;if(yaDia[k])return;yaDia[k]=1;
+    var es=estado[e.persona],esUltimo=!ultimo[e.persona];ultimo[e.persona]=1;
+    rels.push([e.fecha,e.persona,por,esUltimo&&es?es.n:'',e.base?'':(e.obs||''),esUltimo&&es?es.due:'']);
+  });
+  Object.keys(estado).sort().forEach(function(p){if(estado[p].estado==='NUNCA')rels.push(['',p,'',estado[p].n,'NUNCA RELEVADO',''])});
+  return{ahora:Object.keys(ahora),sinCodigo:Object.keys(art).sort().map(function(k){return art[k]}),relevamientos:rels};
+}
+var HJ={busy:false,txt:'',err:'',t:null};
+function hojasPuede(){
+  var v=0,leyo=false;try{v=parent.__cxCircVersion();leyo=parent.__cxBaseSoporta()&&parent.__cxRelSoporta()}catch(e){}
+  if(v<5||!leyo)return 'Falta publicar la versión nueva del script (5), o no se pudo leer la planilla.';
+  var L=bridgeRel(),B=bridgeBase();
+  if((L&&L.meta&&L.meta.local)||(B&&B.meta&&B.meta.local))return 'Hay un Excel guardado solo en este navegador: subilo a la planilla.';
+  if(pendientes().length)return 'Hay movimientos sin guardar en la planilla.';
+  return '';
+}
+function hojasLater(){clearTimeout(HJ.t);HJ.t=setTimeout(function(){hojasActualizar()},2500)}
+async function hojasActualizar(){
+  if(HJ.busy){hojasLater();return}
+  HJ.busy=true;HJ.err='';HJ.txt='Actualizando la planilla…';if(TAB==='listado')render();
+  try{
+    await parent.__cxRecargarTodo();load();   // primero se baja lo último, para no escribir con datos viejos
+    var falta=hojasPuede();if(falta){HJ.txt='';HJ.err=falta;return}
+    var envio=resumenDatos();envio.reinicio=(USER&&USER.reinicio)||'';
+    var r=await parent.__cxResumenGuardar(envio);
+    if(!r||!r.ok)throw Error((r&&r.error)||'No se pudo actualizar la planilla.');
+    var d=new Date(),p=function(n){return ('0'+n).slice(-2)};
+    HJ.txt='Planilla actualizada a las '+p(d.getHours())+':'+p(d.getMinutes())+': '+r.ahora+' renglones marcados "la tiene ahora", '+r.sinCodigo+' artículos sin código y '+r.relevamientos+' renglones de relevamientos.';
+  }catch(e){HJ.txt='';HJ.err=e.message}
+  finally{HJ.busy=false;if(TAB==='listado')render()}
+}
+function vListado(){
+  var items=listadoHerr(),nombres=allSiglas(),porSigla={};
   items.forEach(function(x){porSigla[x.sigla]=(porSigla[x.sigla]||0)+1});
-  var h='<div class="sec-head"><h2>Todas las herramientas · '+items.length+' códigos</h2><span class="sp"></span></div>';
-  if(!(L&&L.filas&&L.filas.length))h+='<div class="warnbox">Falta cargar el <b>relevamiento</b> (pestaña "Subir relevamiento"). Hasta entonces puede que no estén todas las herramientas ni el lugar de cada una.</div>';
-  if(!items.length)return h+'<div class="empty">Todavía no hay herramientas cargadas.</div>';
-  h+='<div class="infobox">El nombre sale del <b>Listado de equipos</b>. Dónde está cada una sale del dato <b>más nuevo</b>: la base de datos (o lo cargado en el panel) o el relevamiento.</div>';
+  var h='<div class="sec-head"><h2>Herramientas · '+items.length+'</h2><span class="sp"></span></div>';
   var falta=hojasPuede();
-  h+='<div class="card"><div class="h"><b>Hojas de la planilla</b><span class="sp"></span><button class="btn sm sec" data-act="hojas"'+(HJ.busy?' disabled':'')+'>Actualizar las hojas</button></div>'
-   +'<small><b>CIRC Herramientas</b>: solo qué herramientas existen (sin personas). <b>CIRC Herramientas detalle</b>: además, estado y dónde está cada una. Se actualizan solas al dar de alta, mover o subir un Excel desde este panel.</small>'
+  h+='<div class="card"><div class="h"><b>Planilla</b><span class="sp"></span><button class="btn sm sec" data-act="hojas"'+(HJ.busy?' disabled':'')+'>Actualizar la planilla</button></div>'
+   +'<small>Esta lista es la hoja <b>CIRC Herramientas Stock</b>: sale del Listado de equipos y de las altas. Quién tiene cada cosa está en <b>Por persona</b>.</small>'
    +(HJ.err?'<div class="warnbox">'+esc(HJ.err)+'</div>':HJ.txt?'<div class="infobox keep">'+esc(HJ.txt)+'</div>':falta?'<div class="warnbox">'+esc(falta)+'</div>':'')+'</div>';
-  var base=lsFiltrar(items,false),ver=lsFiltrar(items,true);
-  var cuenta={'':base.length,cargo:0,dep:0,mal:0,rev:0};
-  base.forEach(function(x){if(cuenta[x.grupo]!==undefined)cuenta[x.grupo]++;if(x.mal)cuenta.mal++;if(x.rev)cuenta.rev++});
-  h+='<div class="toolbar"><input type="search" id="fLsQ" placeholder="Buscar código, herramienta, marca, persona…" value="'+esc(FILT.lsq)+'" style="flex:1 1 260px">'
+  if(!items.length)return h+'<div class="empty">Todavía no hay herramientas: subí el Excel en <b>Subir relevamiento</b>.</div>';
+  var ver=lsFiltrar(items),rep=items.filter(function(x){return x.rev}).length,altas=items.filter(function(x){return x.origen==='ALTA DEL PANEL'}).length;
+  h+='<div class="toolbar"><input type="search" id="fLsQ" placeholder="Buscar código, herramienta, marca, serie…" value="'+esc(FILT.lsq)+'" style="flex:1 1 260px">'
    +'<select id="fLsT"><option value="">Todos los tipos</option>'+Object.keys(porSigla).sort().map(function(k){return '<option value="'+esc(k)+'"'+(FILT.lst===k?' selected':'')+'>'+esc(k)+(nombres[k]&&nombres[k]!==k?' · '+esc(nombres[k]):'')+' ('+porSigla[k]+')</option>'}).join('')+'</select>'
    +'<button class="btn sec" data-act="lscsv">Descargar para Excel</button></div>';
-  h+='<div class="chips">'+[['','Todas'],['cargo','A cargo de alguien'],['dep','Depósito u otro lugar'],['mal','No aptas, en reparación o baja'],['rev','Para revisar']].map(function(x){return '<button class="chip'+(FILT.lse===x[0]?' on':'')+'" data-act="lse" data-v="'+x[0]+'">'+x[1]+' ('+cuenta[x[0]]+')</button>'}).join('')+'</div>';
+  h+='<div class="chips">'+[['','Todas',items.length],['rev','Códigos repetidos',rep],['alta','Altas del panel',altas]].map(function(x){return '<button class="chip'+(FILT.lse===x[0]?' on':'')+'" data-act="lse" data-v="'+x[0]+'">'+x[1]+' ('+x[2]+')</button>'}).join('')+'</div>';
   if(!ver.length)return h+'<div class="empty">No hay herramientas con ese filtro.</div>';
-  h+='<div class="card tw"><table><tr><th>Código</th><th>Herramienta</th><th>Estado</th><th>Dónde está</th></tr>'
+  h+='<div class="card tw"><table><tr><th>Código</th><th>Herramienta</th></tr>'
    +ver.slice(0,FILT.lsn).map(function(x){
-      return '<tr><td style="white-space:nowrap"><b>'+esc(x.codigo)+'</b></td><td>'+esc(x.desc)+(x.det?'<br><small>'+esc(x.det)+'</small>':'')+'</td>'
-       +'<td><span class="badge '+(x.estado==='APTO'?'ok':'bad')+'">'+esc(x.estado)+'</span></td>'
-       +'<td>'+esc(x.donde)+(x.sub?'<br><small>'+esc(x.sub)+'</small>':'')+(x.rev?'<br><span class="badge sc">revisar</span> <small>'+esc(x.rev)+'</small>':'')+'</td></tr>';
+      return '<tr><td style="white-space:nowrap"><b>'+esc(x.codigo)+'</b></td><td>'+esc(x.nombre)+(x.det?'<br><small>'+esc(x.det)+'</small>':'')+(x.rev?'<br><span class="badge sc">revisar</span> <small>'+esc(x.rev)+'</small>':'')+'</td></tr>';
     }).join('')+'</table></div>';
   if(ver.length>FILT.lsn)h+='<div style="margin-top:8px"><small>Se ven '+FILT.lsn+' de '+ver.length+'.</small> <button class="btn sm sec" data-act="lsmas">Ver 200 más</button></div>';
   return h;
 }
 function lsCsv(){
-  var rows=[LS_CAB_DET];
-  lsFiltrar(listadoHerr(analizar()),true).forEach(function(x){rows.push(lsFilaDet(x))});
+  var rows=[['CODIGO','HERRAMIENTA','MARCA / MODELO / SERIE','ORIGEN']];
+  lsFiltrar(listadoHerr()).forEach(function(x){rows.push([x.codigo,x.nombre,x.det,x.origen])});
   var t=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/^[=+\-@]+/,'').replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
-  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+t],{type:'text/csv'}));a.download='listado-herramientas.csv';a.click();
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+t],{type:'text/csv'}));a.download='herramientas-stock.csv';a.click();
+}
+
+/* ============================== CORREGIR UNA HERRAMIENTA (solo gerencia) ============================== */
+FILT.coq='';FILT.cov='sc';FILT.con=100;
+var CO={id:'',q:'',err:'',busy:false};
+function esGerencia(){try{return !!parent.__cxEsGerencia()}catch(e){return false}}
+/* todos los renglones de la planilla que se pueden corregir */
+function renglones(){
+  var out=[],B=bridgeBase(),L=bridgeRel(),C=bridgeCirc(),hechas=Object.assign({},(B&&B.corregidas)||{},(L&&L.corregidas)||{},(C&&C.corregidas)||{});
+  function sumar(id,fecha,persona,codigo,nombre,cant,origen,mov){
+    if(!id||!nombre&&!codigo)return;
+    out.push({id:id,fecha:esISO(fecha)?fecha:'',persona:persona||'',codigo:codigo||'',nombre:nombre||'',cant:Number(cant)||1,origen:origen,mov:mov||'',antes:hechas[id]||'',texto:U([codigo,nombre,persona].join(' '))});
+  }
+  if(B&&B.ids)B.filas.forEach(function(r,i){sumar(B.ids[i],r[0],r[6],lsCod(r[1]),U([r[2],r[3]].filter(Boolean).join(' ')),r[5],'Base de datos',U(r[8]))});
+  ((C&&C.eventos)||[]).forEach(function(e){if(TIPOS[e.tipo]&&TIPOS[e.tipo].dir!=='sys')(e.items||[]).forEach(function(it,i){sumar(e.id+'|'+i,e.fecha,e.persona,it.codigo,it.desc,it.cant,'Panel',TIPOS[e.tipo].lbl)})});
+  if(L&&L.ids)L.filas.forEach(function(r,i){sumar(L.ids[i],(L.meta&&L.meta.fechaRelev)||'',U(r[14]),relCodigoOk(r[3])?lsCod(r[3]):'',U([r[4],r[5]].filter(Boolean).join(' ')),1,'Relevamiento','RELEVAMIENTO')});
+  return out.sort(function(a,b){return a.fecha<b.fecha?1:a.fecha>b.fecha?-1:0});
+}
+function vCorregir(){
+  var h='<div class="sec-head"><h2>Corregir herramienta</h2></div>';
+  if(!esGerencia())return h+'<div class="warnbox">Solo la cuenta de Gerencia puede corregir.</div>';
+  var todos=renglones(),q=U(FILT.coq).split(' ').filter(Boolean);
+  var filtros={sc:function(x){return !x.codigo},hechas:function(x){return !!x.antes},todos:function(){return true}};
+  var ver=todos.filter(function(x){return filtros[FILT.cov](x)&&q.every(function(w){return x.texto.indexOf(w)>=0})});
+  h+='<div class="card"><small>Elegí un renglón y buscá cuál herramienta es: toma el código y el nombre de <b>Herramientas</b>. Lo que decía antes queda guardado y se puede deshacer.</small></div>';
+  if(CO.err&&!CO.id)h+='<div class="err">'+esc(CO.err)+'</div>';
+  h+='<div class="toolbar"><input type="search" id="fCoQ" placeholder="Buscar herramienta, código o persona…" value="'+esc(FILT.coq)+'" style="flex:1 1 260px"></div>';
+  h+='<div class="chips">'+[['sc','Sin código'],['hechas','Ya corregidas'],['todos','Todos']].map(function(x){return '<button class="chip'+(FILT.cov===x[0]?' on':'')+'" data-act="cov" data-v="'+x[0]+'">'+x[1]+' ('+todos.filter(filtros[x[0]]).length+')</button>'}).join('')+'</div>';
+  if(!ver.length)return h+'<div class="empty">No hay renglones con ese filtro.</div>';
+  h+='<div class="card tw"><table><tr><th>Fecha</th><th>Persona</th><th>Herramienta</th><th>De dónde</th><th></th></tr>'
+   +ver.slice(0,FILT.con).map(function(x){
+      return '<tr><td>'+fmtF(x.fecha)+'</td><td>'+esc(x.persona)+'</td><td>'+(x.codigo?'<b>'+esc(x.codigo)+'</b> ':'')+esc(x.nombre)+(x.cant>1?' <small>x '+x.cant+'</small>':'')+(x.antes?'<br><small>'+esc(x.antes)+'</small>':'')+'</td><td><small>'+esc(x.origen)+'<br>'+esc(x.mov)+'</small></td>'
+       +'<td><div class="acts">'+(x.cant>1?'<small>varias unidades</small>':'<button class="btn sm sec" data-act="coabrir" data-id="'+esc(x.id)+'">Corregir</button>')+(x.antes?'<button class="btn sm ghost" data-act="coquitar" data-id="'+esc(x.id)+'">Deshacer</button>':'')+'</div></td></tr>';
+    }).join('')+'</table></div>';
+  if(ver.length>FILT.con)h+='<div style="margin-top:8px"><small>Se ven '+FILT.con+' de '+ver.length+'.</small> <button class="btn sm sec" data-act="comas">Ver 100 más</button></div>';
+  return h;
+}
+function coOpciones(){
+  var q=U(CO.q).split(' ').filter(Boolean);
+  var l=listadoHerr().filter(function(x){return q.every(function(w){return x.texto.indexOf(w)>=0})});
+  if(!l.length)return '<div class="empty">No hay ninguna herramienta que coincida.</div>';
+  return '<div class="tw" style="max-height:300px;overflow:auto"><table>'+l.slice(0,40).map(function(x){
+    return '<tr><td style="white-space:nowrap"><b>'+esc(x.codigo)+'</b></td><td>'+esc(x.nombre)+(x.det?'<br><small>'+esc(x.det)+'</small>':'')+'</td><td><button class="btn sm" style="white-space:nowrap" data-act="cousar" data-c="'+esc(x.codigo)+'" data-n="'+esc(x.nombre)+'"'+(CO.busy?' disabled':'')+'>Es esta</button></td></tr>';
+  }).join('')+'</table></div>'+(l.length>40?'<small>Se ven 40 de '+l.length+': escribí algo más para acotar.</small>':'');
+}
+function drawCorregir(){
+  var x=renglones().filter(function(r){return r.id===CO.id})[0];if(!x){CO.id='';$('modal').innerHTML='';return}
+  $('modal').innerHTML='<div class="mback"><div class="modal"><h3>¿Cuál herramienta es?</h3>'
+   +'<div class="box"><b>'+esc(x.nombre)+'</b><br><small>'+esc(x.persona)+' · '+fmtF(x.fecha)+' · '+esc(x.origen)+'</small></div>'
+   +'<input type="search" id="coBusca" placeholder="Buscar por código, nombre, marca o serie…" value="'+esc(CO.q)+'" style="width:100%">'
+   +'<div id="coLista">'+coOpciones()+'</div>'
+   +(CO.err?'<div class="err">'+esc(CO.err)+'</div>':'')
+   +'<div class="foot"><button class="btn ghost" data-act="cocancel">Cancelar</button></div></div></div>';
+}
+function coAbrir(id){
+  var x=renglones().filter(function(r){return r.id===id})[0];if(!x)return;
+  var q=U(x.nombre).split(' ').filter(function(w){return w.length>2&&!/^(JUEGO|KIT|SET|PAR|CAJA|DEL|CON|PARA)$/.test(w)})[0]||'';
+  CO={id:id,q:q,err:'',busy:false};drawCorregir();
+}
+async function coEnviar(datos){
+  if(CO.busy)return;
+  if(pendientes().length){CO.err='Hay movimientos sin guardar en la planilla. Esperá a que se guarden.';if(CO.id)drawCorregir();else render();return}
+  CO.busy=true;CO.err='';toast('Guardando la corrección…');
+  try{
+    var r=await parent.__cxCorregir(datos);
+    if(!r||!r.ok)throw Error((r&&r.error)||'No se pudo corregir.');
+    CO={id:'',q:'',err:'',busy:false};$('modal').innerHTML='';
+    await parent.__cxRecargarTodo();load();render();toast(datos.quitar?'Corrección deshecha':'Corregido');hojasLater();
+  }catch(e){CO.busy=false;CO.err=e.message;if(CO.id)drawCorregir();else render()}
 }
 
 /* ============================== RENDER ============================== */
-var TABS=[['resumen','Resumen'],['listado','Todas las herramientas'],['basedatos','Base de datos (Excel)'],['relevexcel','Subir relevamiento'],['catalogo','Personal y códigos'],['personas','Por persona'],['obras','Por obra'],['obrasfin','Obras terminadas'],['relev','Relevamientos'],['consumibles','Consumibles'],['sincodigo','Sin código'],['remitos','Remitos'],['historial','Historial']];
+var TABS=[['resumen','Resumen'],['listado','Herramientas'],['basedatos','Base de datos (Excel)'],['relevexcel','Subir relevamiento'],['catalogo','Personal y códigos'],['personas','Por persona'],['obras','Por obra'],['obrasfin','Obras terminadas'],['relev','Relevamientos'],['consumibles','Consumibles'],['sincodigo','Sin código'],['remitos','Remitos'],['historial','Historial'],['corregir','Corregir herramienta']];
 function render(){
   var A=analizar();
   var snp=S.ev.filter(function(e){return TIPOS[e.tipo].dir!=='sys'&&!A.anul[e.id]&&remSNpend(e,A)}).length,CT=contadores(A);
-  $('tabs').innerHTML=TABS.map(function(t){return '<button class="tab'+(TAB===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+((function(){var n=t[0]==='remitos'?snp:t[0]==='obrasfin'?CT.obrasfin:t[0]==='relev'?CT.relev+CT.ne:0;return n?'<span class="n">'+n+'</span>':''})())+'</button>'}).join('');
-  var f={resumen:vResumen,listado:vListado,basedatos:vBase,relevexcel:vRelevExcel,catalogo:vCatalogo,personas:vPersonas,obras:vObras,consumibles:vConsumiblesNorm,sincodigo:vSinCodigo,remitos:vRemitos,historial:vHistorial,circuito:vCircuito,obrasfin:vObrasFin,relev:vRelev,integra:vIntegra,hojas:vHojas}[TAB];
+  $('tabs').innerHTML=TABS.filter(function(t){return t[0]!=='corregir'||esGerencia()}).map(function(t){return '<button class="tab'+(TAB===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+((function(){var n=t[0]==='remitos'?snp:t[0]==='obrasfin'?CT.obrasfin:t[0]==='relev'?CT.relev+CT.ne:0;return n?'<span class="n">'+n+'</span>':''})())+'</button>'}).join('');
+  var f={resumen:vResumen,listado:vListado,basedatos:vBase,relevexcel:vRelevExcel,catalogo:vCatalogo,personas:vPersonas,obras:vObras,consumibles:vConsumiblesNorm,sincodigo:vSinCodigo,remitos:vRemitos,historial:vHistorial,circuito:vCircuito,obrasfin:vObrasFin,relev:vRelev,integra:vIntegra,hojas:vHojas,corregir:vCorregir}[TAB];
   setOrigenTxt();
   var ae=document.activeElement,aid=ae&&ae.id,pos=ae&&ae.selectionStart;
   $('main').innerHTML=f(A);
@@ -9277,7 +9323,13 @@ document.addEventListener('click',function(ev){
   else if(a==='lse'){FILT.lse=t.dataset.v;FILT.lsn=200;render()}
   else if(a==='lsmas'){FILT.lsn+=200;render()}
   else if(a==='lscsv')lsCsv();
-  else if(a==='hojas')hojasActualizar(true);
+  else if(a==='hojas')hojasActualizar();
+  else if(a==='cov'){FILT.cov=t.dataset.v;FILT.con=100;render()}
+  else if(a==='comas'){FILT.con+=100;render()}
+  else if(a==='coabrir')coAbrir(t.dataset.id);
+  else if(a==='cocancel'){CO={id:'',q:'',err:'',busy:false};$('modal').innerHTML=''}
+  else if(a==='cousar'){if(confirm('¿Poner '+t.dataset.c+' · '+t.dataset.n+' en este renglón?'))coEnviar({id:CO.id,codigo:t.dataset.c,nombre:t.dataset.n})}
+  else if(a==='coquitar'){if(confirm('¿Deshacer la corrección y volver a lo que decía antes?'))coEnviar({id:t.dataset.id,quitar:true})}
   else if(a==='reinicio')reiniciarPrueba();
   else if(a==='caalta')caAlta();
   else if(a==='caquitar')caQuitar(t.dataset.c);
@@ -9320,6 +9372,8 @@ document.addEventListener('input',function(ev){
   else if(t.id==='fCons'){FILT.cq=t.value;render()}
   else if(t.id==='caDesc'){CA.desc=t.value}
   else if(t.id==='fLsQ'){FILT.lsq=t.value;FILT.lsn=200;render()}
+  else if(t.id==='fCoQ'){FILT.coq=t.value;FILT.con=100;render()}
+  else if(t.id==='coBusca'){CO.q=t.value;$('coLista').innerHTML=coOpciones()}
   else if(t.id==='caPer'){CA.per=t.value;ponerChk('caPerChk',chequeoPersona(t.value))}
   else if(t.id==='caLista'){CA.lista=t.value}
   else if(t.id==='caCod'){CA.cod=t.value;caPintar()}
@@ -9625,9 +9679,9 @@ window.__cxBaseRecargar=async function(){
     var token=encodeURIComponent(await getIdToken());
     var res=await fetch(CONFIG.WEB_APP_URL+'?action=herr-base&token='+token+'&_='+Date.now(),{cache:'no-store'});
     var d=null;try{d=JSON.parse(await res.text())}catch(e){}
-    BASE_SOPORTA=!!(d&&d.ok&&d.soporta&&d.v>=3);
+    BASE_SOPORTA=!!(d&&d.ok&&d.soporta&&d.v>=5);
     if(BASE_SOPORTA){
-      if(d.filas&&d.filas.length){BASE={meta:d.meta||null,cab:d.cab,filas:d.filas};guardarLocal('rpm_circ_base_v4',null)}
+      if(d.filas&&d.filas.length){BASE={meta:d.meta||null,cab:d.cab,filas:d.filas,ids:d.ids||[],corregidas:d.corregidas||{}};guardarLocal('rpm_circ_base_v4',null)}
       else if(!(BASE&&BASE.meta&&BASE.meta.local))BASE=null;
     }
   }catch(e){BASE_SOPORTA=false}
@@ -9694,9 +9748,9 @@ window.__cxRelRecargar=async function(){
     var token=encodeURIComponent(await getIdToken());
     var res=await fetch(CONFIG.WEB_APP_URL+'?action=herr-relev&token='+token+'&_='+Date.now(),{cache:'no-store'});
     var d=null;try{d=JSON.parse(await res.text())}catch(e){}
-    REL_SOPORTA=!!(d&&d.ok&&d.soporta&&d.v>=3);
+    REL_SOPORTA=!!(d&&d.ok&&d.soporta&&d.v>=5);
     if(REL_SOPORTA){
-      if(d.filas&&d.filas.length){REL={meta:d.meta||null,cab:d.cab,filas:d.filas};guardarLocal('rpm_circ_rel_v4',null)}
+      if(d.filas&&d.filas.length){REL={meta:d.meta||null,cab:d.cab,filas:d.filas,ids:d.ids||[],corregidas:d.corregidas||{}};guardarLocal('rpm_circ_rel_v4',null)}
       else if(!(REL&&REL.meta&&REL.meta.local))REL=null;
     }
   }catch(e){REL_SOPORTA=false}
@@ -9714,15 +9768,18 @@ window.__cxRelLocal=function(rev,nombre,fechaRelev){
   pedir();return quedo;
 };
 
-/* ---- MOVIMIENTOS DEL CIRCUITO: libro en la planilla (hoja "CIRC Movimientos") ---- */
+/* ---- MOVIMIENTOS DEL CIRCUITO: hoja "CIRC Herramientas Movimientos" ---- */
 var CIRC=null,CIRC_SOPORTA=null,CIRC_INTENTADA=false,CIRC_ULT=0,CIRC_V=0;
 window.__cxCircVersion=function(){return CIRC_V};
-// rehace las dos hojas de herramientas; solo si el script publicado ya sabe hacerlo (versión 4)
-window.__cxListadoGuardar=async function(x){
-  if(CIRC_V<4)await window.__cxCircRecargar();
-  if(CIRC_V<4)throw Error('El script de la planilla todavía no sabe armar estas hojas (falta la versión 4).');
-  return await apiPostSeguro(Object.assign({accion:'circ-listado'},x));
-};
+// lo que calcula el panel (quién tiene qué, sin código, relevamientos) y las correcciones de gerencia
+async function pedirV5(accion,x){
+  if(CIRC_V<5)await window.__cxCircRecargar();
+  if(CIRC_V<5)throw Error('Falta publicar la versión nueva del script (5).');
+  return await apiPostSeguro(Object.assign({accion:accion},x));
+}
+window.__cxResumenGuardar=function(x){return pedirV5('circ-resumen',x)};
+window.__cxCorregir=function(x){return pedirV5('circ-corregir',x)};
+window.__cxEsGerencia=function(){try{return typeof esGerenciaStock==='function'&&esGerenciaStock()}catch(e){return false}};
 window.__cxCircDatos=function(){return CIRC};
 window.__cxCircSoporta=function(){return CIRC_SOPORTA};
 window.__cxCircRecargar=async function(){
@@ -9731,9 +9788,9 @@ window.__cxCircRecargar=async function(){
     var token=encodeURIComponent(await getIdToken());
     var res=await fetch(CONFIG.WEB_APP_URL+'?action=herr-circuito&token='+token+'&_='+Date.now(),{cache:'no-store'});
     var d=null;try{d=JSON.parse(await res.text())}catch(e){}
-    CIRC_SOPORTA=!!(d&&d.ok&&d.soporta&&d.v>=3); // un script viejo no manda la versión: no tiene las hojas nuevas
+    CIRC_SOPORTA=!!(d&&d.ok&&d.soporta&&d.v>=5); // un script anterior guarda en otras hojas: no se le manda nada
     CIRC_V=CIRC_SOPORTA?Number(d.v):0;
-    if(CIRC_SOPORTA){CIRC={eventos:d.eventos||[],datos:d.datos||{},total:d.total||0,reinicio:d.reinicio||''};catServidor(d.catalogo);catSubir()}
+    if(CIRC_SOPORTA){CIRC={eventos:d.eventos||[],datos:d.datos||{},total:d.total||0,reinicio:d.reinicio||'',corregidas:d.corregidas||{}};catServidor(d.catalogo);catSubir()}
     CIRC_ULT=Date.now();
   }catch(e){ /* sin conexión: no se cambia lo que ya se sabía */ }
   pedir();return CIRC;
@@ -9741,7 +9798,7 @@ window.__cxCircRecargar=async function(){
 // guarda movimientos nuevos (y los ajustes) en la planilla; antes comprueba que el script tenga instalado el guardado
 window.__cxCircReiniciar=async function(){
   await window.__cxCircRecargar();
-  if(CIRC_V<4)throw Error('Falta actualizar el script de la planilla (versión 4) y publicar una nueva versión.');
+  if(CIRC_V<5)throw Error('Falta publicar la versión nueva del script (5).');
   var r=await apiPostSeguro({accion:'circ-reiniciar',confirmar:'REINICIAR'});
   if(!r||!r.ok)throw Error((r&&r.error)||'la planilla no respondió.');
   CIRC={eventos:[],datos:{},total:0,reinicio:r.reinicio};
