@@ -27,11 +27,10 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Herramientas (08/12/2026), antes de seguir con la lista de abajo:**
 
-- **Hojas nuevas (script v5), armadas y probadas en simulación. El panel está subido a GitHub; el script todavía NO está publicado.** Hasta publicarlo, el panel de prueba no puede guardar ni leer las hojas nuevas. Pasos que faltan:
-  1. Pegar `TODO-EN-UNO.gs` (carpeta de pruebas) en Apps Script y publicar **Nueva versión**.
-  2. Comprobar que responde `v:5`.
-  3. Franco borra las hojas viejas del circuito: `CIRC Base de datos`, `CIRC Relevamiento`, `CIRC Herramientas`, `CIRC Herramientas detalle`, `CIRC Ajustes`. Se quedan `CIRC Personal` y `CIRC Referencia`.
-  4. Ctrl+F5, subir de nuevo la base de datos y el relevamiento (fecha 06/10/2026) y tocar "Actualizar la planilla" en la pestaña Herramientas.
+- **Hojas nuevas (v5) publicadas** (comprobado el 08/12/2026): panel subido, script responde `v:5` y las 5 hojas viejas del circuito ya están borradas. Base de datos (2181 filas) y relevamiento del 06/10/2026 (1621 filas) subidos y todas las hojas escritas: 1085 renglones "la tiene ahora", 417 artículos sin código, 54 renglones de relevamientos.
+- La primera vez las hojas de control y sin código no se escribieron solas después de subir los Excel (causa no confirmada); se escribieron con "Actualizar la planilla". Después de cada carga, mirar que aparezca "Planilla actualizada".
+- Para ordenar en los Excel: hay personas escritas de dos formas (figuran como "nunca relevado" aunque se relevaron) y herramientas con el código escrito dentro del nombre (salen como "sin código"; se pueden arreglar con "Corregir herramienta").
+- Vencidos el relevamiento de los dos talleres (herrería y mantenimiento mecánico).
 - El script está todo en un solo archivo (el principal con `script-BaseDatos.gs` al final). No crear además un archivo `BaseDatos`. Tener el cambio en GitHub no alcanza: hay que pegarlo y publicar.
 - Códigos repetidos en el Excel del listado: GRA-009 y HER-319 a HER-328 (herramientas distintas con el mismo código). Corregir en el Excel.
 - La ventana de entrega todavía ofrece también los códigos que solo están en la base de datos.
