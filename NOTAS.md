@@ -4,6 +4,8 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 09/12/2026
 
+**Versión del panel (`panel-stock.html`): v1.0.1** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.0.1 → 1.0.2); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+
 ## Pasos de cada día
 
 **Al empezar**
@@ -118,6 +120,7 @@ Opinión (con el contexto del panel):
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 09/12/2026 | PC principal | **v1.0.1** de `panel-stock.html`: la búsqueda de medidas (ej. 3x35/16) ahora ordena primero los que coinciden igual y después los más parecidos, sin sacar resultados (antes salían cables que no eran). Se agregó el número de versión abajo del menú lateral y las reglas para subirlo. Probado con descripciones reales en un script aparte; falta verlo en el panel con todos los datos. |
 | 09/12/2026 | PC principal | Resumen del circuito más claro: "material" pasó a "herramientas", cada recuadro tiene su explicación (cuándo vence un relevamiento, qué son las no encontradas) y la pestaña "Sin código" pasó a **Por codificar** con el botón **No lleva código** (y deshacer). Probado en simulación con los datos reales. Solo cambia el panel: no hay que tocar el script. Explicaciones y la duda de consumibles anotadas arriba. |
 | 08/12/2026 | PC principal | **Hojas nuevas (v5)**: pocas hojas y sin copias de los Excel, sin `CIRC Ajustes`, control de relevamientos con plazos editables, stock sin código, y "Corregir herramienta" para gerencia. Probado con el script contra una planilla simulada y el panel con los datos reales (entrega, corrección y deshacer, volver al inicio; Stock real sin cambios). **Falta** publicar el script, subir el panel y volver a cargar los dos Excel. |
 | 07/12/2026 | PC principal | Franco pidió **no cruzar** la base de datos con el Listado de equipos: son dos cosas separadas. "Todas las herramientas" y las hojas `CIRC Herramientas` / `detalle` salen solo del relevamiento, más altas y movimientos del panel (1609 en las dos). Se ocultó "Comparar el relevamiento". Sin cambios en el script. Probado en simulación. Relevamiento ya subido a la planilla. **Falta** subir el panel a GitHub y "Actualizar las hojas". Pendiente: 11 códigos repetidos en el Excel (GRA-009, HER-319 a HER-328) y decidir si queda una sola hoja de herramientas. La ventana de entrega todavía ofrece también los códigos que solo están en la base. |

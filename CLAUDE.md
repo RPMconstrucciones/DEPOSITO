@@ -82,4 +82,5 @@ Son acuerdos que quedaron escritos en los documentos del equipo. Quien decide es
 - Los mensajes de commit son cortos y en español, describiendo el cambio.
 - Antes de empezar, leer `NOTAS.md` para saber el estado actual.
 - Al terminar una sesión, actualizar `NOTAS.md` (estado, decisiones, pendientes y una línea en la bitácora con fecha y computadora).
+- Cada cambio en `panel-stock.html` sube la versión que se ve abajo del menú lateral (clase `side-version`) y la de `NOTAS.md`. Formato MAYOR.MENOR.PARCHE: arreglo = parche, función nueva = menor, rediseño grande = mayor.
 - No guardar claves ni datos personales en el repo.
