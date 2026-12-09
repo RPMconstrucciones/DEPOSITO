@@ -7375,6 +7375,7 @@ main{max-width:1150px;margin:0 auto;padding:6px 16px}
 .kpi:hover{border-color:var(--accent)}
 .kpi small{display:block}
 .kpi b{font-size:22px}
+.kpi .kh{display:block;font-size:11px;line-height:1.3;color:var(--txt-dim);margin-top:3px}
 .kpi.alert b{color:var(--bad-fg)}.kpi.amber b{color:var(--amber)}.kpi.blue b{color:var(--blue-fg)}.kpi.vio b{color:var(--vio-fg)}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .toolbar input[type=search]{flex:1 1 220px}
@@ -7474,6 +7475,7 @@ var TIPOS={
   BAJA:{lbl:'Baja / extraviada',dir:'in',cls:'bad'},
   CODIFICA:{lbl:'Codificación',dir:'sys',cls:'dim'},
   RECLASIFICA:{lbl:'Cambio: consumible / herramienta',dir:'sys',cls:'dim'},
+  NO_LLEVA_CODIGO:{lbl:'Se decidió: no lleva código',dir:'sys',cls:'dim'},
   REGULARIZA:{lbl:'Regulariza remito',dir:'sys',cls:'dim'},
   ANULA:{lbl:'Anulación',dir:'sys',cls:'dim'},
   RELEVAMIENTO:{lbl:'Relevamiento',dir:'sys',cls:'co'},
@@ -8029,6 +8031,21 @@ function reclasificar(lineId){
   S.ev.push(reclEvento(l.desc,hacia));
   save();render();toast(haciaCons?'Ahora figura como consumible':'Ahora figura como herramienta');
 }
+/* ----- "No lleva código": se decide que esta herramienta no necesita código. Deja de contar como pendiente; se puede deshacer. ----- */
+function noLlevaCodigo(lineId){
+  var A=analizar(),l=A.byId[lineId];if(!l||l.itemTipo!=='SC'||l.noLleva)return;
+  if(!confirm('¿Marcar "'+l.desc+'" como que NO lleva código?\n\nDeja de contar como pendiente de codificar. Sigue a cargo de '+l.persona+' y se puede devolver igual. Si te arrepentís, queda el botón "Volver a pedir código".'))return;
+  S.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'NO_LLEVA_CODIGO',persona:l.persona,personaDest:'',obra:l.obra||'',remito:'',remSN:false,motivo:'',obs:'Se decidió que no lleva código',items:[{itemTipo:'SC',key:l.key,codigo:'',desc:l.desc,unidad:l.unidad,cant:l.restante,lineId:l.id}],user:'demo'});
+  save();render();toast('Anotada: no lleva código');
+}
+function volverPedirCodigo(lineId){
+  var A=analizar(),l=A.byId[lineId];if(!l||!l.noLleva)return;
+  var evs=S.ev.filter(function(e){return e.tipo==='NO_LLEVA_CODIGO'&&!A.anul[e.id]&&(e.items||[]).some(function(i){return i.lineId===lineId})});
+  if(!evs.length)return;
+  if(!confirm('¿Volver a poner "'+l.desc+'" en la lista de herramientas por codificar?'))return;
+  evs.forEach(function(e){S.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'ANULA',persona:'',obra:'',remito:'',remSN:false,motivo:'',obs:'Se vuelve a pedir código',items:[],refEv:e.id,user:'demo'})});
+  save();render();toast('Volvió a la lista por codificar');
+}
 function toggleItem(i){
   var it=M.items[i];if(!it||it.itemTipo==='COD')return;
   var cons=it.itemTipo!=='CONS';
@@ -8271,7 +8288,7 @@ window.__cxSimulado=function(prodId){   // cantidad ya entregada "del stock" en 
 };
 /* ============================== MOTOR: calcula tenencias ============================== */
 function analizar(){
-  var lines=[],byId={},warns=[],anul={},reg={},obras={},relev={},segs={},ne={},recl={};
+  var lines=[],byId={},warns=[],anul={},reg={},obras={},relev={},segs={},ne={},recl={},nocod={};
   S.ev.forEach(function(e){if(e.tipo==='ANULA')anul[e.refEv]=1});
   var evs=S.ev.slice().sort(function(a,b){return a.ts-b.ts});
   function nl(o){o.restante=o.cant;o.cierres=[];lines.push(o);byId[o.id]=o;return o}
@@ -8294,6 +8311,7 @@ function analizar(){
     if(anul[e.id]||e.tipo==='ANULA')return;
     var d=TIPOS[e.tipo]&&TIPOS[e.tipo].dir;
     if(e.tipo==='RECLASIFICA'){e.items.forEach(function(it){recl[reclClave(it.desc)]=it.itemTipo});return}
+    if(e.tipo==='NO_LLEVA_CODIGO'){(e.items||[]).forEach(function(it){if(it.lineId)nocod[it.lineId]=e.id});return}
     if(e.tipo==='OBRA_FIN'){obras[e.obra]={estado:'TERMINADA',fin:e.fecha,obs:e.obs};return}
     if(e.tipo==='OBRA_REABRE'){obras[e.obra]={estado:'ACTIVA',fin:'',obs:e.obs};return}
     if(e.tipo==='SEGUIMIENTO'){segs[e.obra+'|'+e.persona]=e;return}
@@ -8316,6 +8334,7 @@ function analizar(){
     });
   });
   lines.forEach(function(l){var r=recl[reclClave(l.desc)];if(r&&l.itemTipo!=='COD'&&l.itemTipo!==r){l.itemTipo=r;l.reclas=true}});
+  lines.forEach(function(l){if(nocod[l.id]&&l.itemTipo==='SC')l.noLleva=nocod[l.id]});   // se decidió que esta herramienta no lleva código
   var open=lines.filter(function(l){return l.restante>0});
   open.forEach(function(l){if(ne[l.id])l.noEnc=ne[l.id]});
   return{lines:lines,byId:byId,warns:warns,reg:reg,anul:anul,open:open,obras:obras,relev:relev,segs:segs,recl:recl};
@@ -8331,7 +8350,7 @@ function remEfec(e,A){var r=A.reg[e.id];return r?r.remito:e.remito}
 function remSNpend(e,A){return e.remSN&&!A.reg[e.id]}
 
 /* ============================== VISTAS ============================== */
-function grupoTxt(t){return t==='COD'?'<span class="badge cod">CON CÓDIGO</span>':t==='SC'?'<span class="badge sc">SIN CÓDIGO</span>':'<span class="badge co">CONSUMIBLE</span>'}
+function grupoTxt(t,l){return t==='COD'?'<span class="badge cod">CON CÓDIGO</span>':t==='SC'?(l&&l.noLleva?'<span class="badge dim">NO LLEVA CÓDIGO</span>':'<span class="badge sc">POR CODIFICAR</span>'):'<span class="badge co">CONSUMIBLE</span>'}
 function remTag(r,sn){return '<span class="rem'+(sn?' sn':'')+'">'+esc(r)+'</span>'}
 function edad(f){if(!f)return '<small>s/f</small>';var d=dias(f);return '<span class="age '+(d>45?'old':d>20?'mid':'')+'">'+d+' d</span>'}
 function lineaAcciones(l){
@@ -8339,7 +8358,10 @@ function lineaAcciones(l){
   if(l.itemTipo==='CONS')b+='<button class="btn sm sec" data-act="mov" data-t="CONSUMIDO" data-l="'+esc(l.id)+'">Consumido</button>';
   else b+='<button class="btn sm sec" data-act="mov" data-t="CONSUMIDO" data-l="'+esc(l.id)+'">Consumido</button>';
   b+='<button class="btn sm sec" data-act="mov" data-t="TRASLADO" data-l="'+esc(l.id)+'">Traspasar</button>';
-  if(l.itemTipo==='SC')b+='<button class="btn sm warn" data-act="cod" data-l="'+esc(l.id)+'">Codificar</button><button class="btn sm ghost" data-act="recl" data-l="'+esc(l.id)+'" title="Marcar como consumible (se gasta)">Es consumible</button>';
+  if(l.itemTipo==='SC'){
+    if(l.noLleva)b+='<button class="btn sm ghost" data-act="nocodundo" data-l="'+esc(l.id)+'" title="Volver a ponerla en la lista de pendientes">Volver a pedir código</button>';
+    else b+='<button class="btn sm warn" data-act="cod" data-l="'+esc(l.id)+'">Codificar</button><button class="btn sm sec" data-act="nocod" data-l="'+esc(l.id)+'" title="Esta herramienta no necesita código">No lleva código</button><button class="btn sm ghost" data-act="recl" data-l="'+esc(l.id)+'" title="Marcar como consumible (se gasta)">Es consumible</button>';
+  }
   if(l.itemTipo==='CONS')b+='<button class="btn sm ghost" data-act="recl" data-l="'+esc(l.id)+'" title="No es un consumible: es una herramienta que se devuelve">No es consumible</button>';
   if(l.itemTipo==='COD')b+='<button class="btn sm sec" data-act="mov" data-t="REPARACION" data-l="'+esc(l.id)+'">A reparar</button>';
   return '<div class="acts">'+b+'</div>';
@@ -8348,7 +8370,7 @@ function tablaLineas(ls,mostrar){
   mostrar=mostrar||{};
   var h='<div class="tw"><table><tr><th>Ítem</th><th>Cant.</th>'+(mostrar.persona?'<th>Persona</th>':'')+(mostrar.obra!==false?'<th>Obra / destino</th>':'')+'<th>Remito</th><th>Desde</th><th></th></tr>';
   ls.forEach(function(l){
-    h+='<tr><td>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||(l.itemTipo==='CONS'?consNombre(l.desc):l.desc))+'</b>'+(l.codigo?'<br><small>'+esc(l.desc)+'</small>':(l.itemTipo==='CONS'&&consNombre(l.desc)!==l.desc?'<br><small>'+esc(l.desc)+'</small>':''))+(l.origen?'<br><small>↳ '+esc(l.origen)+'</small>':'')+'</td>'
+    h+='<tr><td>'+grupoTxt(l.itemTipo,l)+' <b>'+esc(l.codigo||(l.itemTipo==='CONS'?consNombre(l.desc):l.desc))+'</b>'+(l.codigo?'<br><small>'+esc(l.desc)+'</small>':(l.itemTipo==='CONS'&&consNombre(l.desc)!==l.desc?'<br><small>'+esc(l.desc)+'</small>':''))+(l.origen?'<br><small>↳ '+esc(l.origen)+'</small>':'')+'</td>'
      +'<td><b>'+l.restante+'</b> '+(l.itemTipo==='CONS'?esc(l.unidad):'')+(l.restante!==l.cant?'<br><small>de '+l.cant+'</small>':'')+'</td>'
      +(mostrar.persona?'<td>'+esc(l.persona)+'</td>':'')
      +(mostrar.obra!==false?'<td>'+(l.obra?esc(l.obra):'<small>— a cargo general —</small>')+'<br><small>'+esc(TIPOS[l.tipoMov].lbl)+'</small></td>':'')
@@ -8359,29 +8381,30 @@ function tablaLineas(ls,mostrar){
   return h+'</table></div>';
 }
 function resumenCuentas(ls){
-  var cod=0,sc=0,co=0;ls.forEach(function(l){if(l.itemTipo==='COD')cod+=l.restante;else if(l.itemTipo==='SC')sc+=l.restante;else co++});
-  return '<span class="badge cod">'+cod+' con código</span> <span class="badge sc">'+sc+' sin código</span> <span class="badge co">'+co+' consumibles</span>';
+  var cod=0,sc=0,nl=0,co=0;ls.forEach(function(l){if(l.itemTipo==='COD')cod+=l.restante;else if(l.itemTipo==='SC'){if(l.noLleva)nl+=l.restante;else sc+=l.restante}else co++});
+  return '<span class="badge cod">'+cod+' con código</span> <span class="badge sc">'+sc+' por codificar</span>'+(nl?' <span class="badge dim">'+nl+' no llevan código</span>':'')+' <span class="badge co">'+co+' consumibles</span>';
 }
 
 function vResumen(A){
   var op=A.open,pers={},obras={},ct=contadores(A);
   op.forEach(function(l){pers[l.persona]=1;if(l.obra)obras[l.obra]=1});
-  var sinC=op.filter(function(l){return l.itemTipo==='SC'}).length;
+  var sinC=0;op.forEach(function(l){if(l.itemTipo==='SC'&&!l.noLleva)sinC+=l.restante});
   var cons=op.filter(function(l){return l.itemTipo==='CONS'}).length;
   var snp=S.ev.filter(function(e){return TIPOS[e.tipo].dir!=='sys'&&!A.anul[e.id]&&remSNpend(e,A)}).length;
   var viejos=op.filter(function(l){return dias(l.fecha)>45}).length;
+  var kpi=function(cls,go,tit,num,hint){return '<div class="kpi '+cls+'" data-go="'+go+'"><small>'+tit+'</small><b>'+num+'</b><span class="kh">'+hint+'</span></div>'};
   var h='<div class="cards">'
-   +'<div class="kpi blue" data-go="personas"><small>Personas con material</small><b>'+Object.keys(pers).length+'</b></div>'
-   +'<div class="kpi blue" data-go="obras"><small>Obras con material</small><b>'+Object.keys(obras).length+'</b></div>'
-   +'<div class="kpi" data-go="personas"><small>Líneas a cargo</small><b>'+op.length+'</b></div>'
-   +'<div class="kpi vio" data-go="consumibles"><small>Consumibles en poder</small><b>'+cons+'</b></div>'
-   +'<div class="kpi amber" data-go="sincodigo"><small>Sin código</small><b>'+sinC+'</b></div>'
-   +'<div class="kpi alert" data-go="remitos"><small>Remitos S/N a regularizar</small><b>'+snp+'</b></div>'
-   +'<div class="kpi alert" data-go="personas"><small>Más de 45 días fuera</small><b>'+viejos+'</b></div>'
-   +'<div class="kpi alert" data-go="obrasfin"><small>Obras terminadas con material</small><b>'+ct.obrasfin+'</b></div>'
-   +'<div class="kpi alert" data-go="relev"><small>Relevamientos vencidos</small><b>'+ct.relev+'</b></div>'
-   +'<div class="kpi amber" data-go="relev"><small>Relevamientos por vencer</small><b>'+ct.relevPor+'</b></div>'
-   +'<div class="kpi alert" data-go="relev"><small>No encontradas</small><b>'+ct.ne+'</b></div>'
+   +kpi('blue','personas','Personas con herramientas',Object.keys(pers).length,'Personas que tienen algo a cargo sin devolver')
+   +kpi('blue','obras','Obras con herramientas',Object.keys(obras).length,'Obras donde hay algo sin devolver')
+   +kpi('','personas','Renglones sin devolver',op.length,'Cada renglón es una cosa entregada en un remito que todavía no volvió (puede ser más de 1 unidad)')
+   +kpi('vio','consumibles','Consumibles en poder',cons,'Consumibles entregados que todavía no se dieron por gastados o devueltos')
+   +kpi('amber','sincodigo','Herramientas por codificar',sinC,'Todavía sin código: entrá y codificalas o marcá "No lleva código"')
+   +kpi('alert','remitos','Remitos S/N a regularizar',snp,'Entregas hechas sin número de remito')
+   +kpi('alert','personas','Más de 45 días fuera',viejos,'Renglones sin devolver desde hace más de 45 días')
+   +kpi('alert','obrasfin','Obras terminadas con herramientas',ct.obrasfin,'Obras ya cerradas que todavía tienen cosas sin devolver')
+   +kpi('alert','relev','Relevamientos vencidos',ct.relev,'Pasaron más de '+S.cfg.relevDias+' días desde el último relevamiento, o nunca se hizo')
+   +kpi('amber','relev','Relevamientos por vencer',ct.relevPor,'Faltan '+S.cfg.avisoDias+' días o menos para que venza (vence a los '+S.cfg.relevDias+' días)')
+   +kpi('alert','relev','No encontradas',ct.ne,'Cosas que en el último control en el lugar no estaban: hay que verificarlas')
    +'</div>';
   var al=alertasLista(A);
   h+='<div class="card"><div class="h"><b>Alertas</b><span class="badge '+(al.length?'bad':'ok')+'">'+al.length+'</span></div>';
@@ -8407,7 +8430,7 @@ function vPersonas(A){
   var nombres=Object.keys(map).filter(function(p){return !FILT.pers||p.indexOf(U(FILT.pers))>=0}).sort();
   var h='<div class="sec-head"><h2>Por persona · lo que tiene a cargo</h2><span class="sp"></span></div>'
    +'<div class="toolbar"><input type="search" id="fPers" placeholder="Buscar persona…" value="'+esc(FILT.pers)+'"></div>';
-  if(!nombres.length)return h+'<div class="empty">No hay personas con material a cargo.</div>';
+  if(!nombres.length)return h+'<div class="empty">No hay personas con herramientas a cargo.</div>';
   nombres.forEach(function(p){
     var ls=map[p],open=OPEN['p:'+p],viejo=ls.some(function(l){return dias(l.fecha)>45}),sn=ls.some(function(l){return l.remSN});
     h+='<div class="card"><div class="h"><div><button class="link" data-act="tog" data-k="p:'+esc(p)+'"><b>'+(open?'▾ ':'▸ ')+esc(p)+'</b></button><div class="pills">'+resumenCuentas(ls)+(viejo?' <span class="badge bad">+45 días</span>':'')+(sn?' <span class="badge bad">remito S/N</span>':'')+'</div></div>'
@@ -8426,7 +8449,7 @@ function vObras(A){
   var nombres=Object.keys(map).filter(function(o){return !FILT.oobra||o.indexOf(U(FILT.oobra))>=0}).sort();
   var h='<div class="sec-head"><h2>Por obra / destino · qué hay y qué se consumió</h2></div>'
    +'<div class="toolbar"><input type="search" id="fOb" placeholder="Buscar obra…" value="'+esc(FILT.oobra)+'"></div>';
-  if(!nombres.length)h+='<div class="empty">Sin material en obras.</div>';
+  if(!nombres.length)h+='<div class="empty">Sin herramientas en obras.</div>';
   nombres.forEach(function(o){
     var ls=map[o],open=OPEN['o:'+o];
     var porP={};ls.forEach(function(l){porP[l.persona]=1});
@@ -8452,11 +8475,17 @@ function vConsumibles(A){
 }
 
 function vSinCodigo(A){
-  var ls=A.open.filter(function(l){return l.itemTipo==='SC'});
-  var h='<div class="sec-head"><h2>Herramientas sin código</h2></div>'
-   +'<div class="infobox">Siguen siendo trazables aunque no tengan código: se registran por descripción con su remito, persona y obra. Podés <b>codificarlas ahora, después, o nunca</b>. Al codificar, la línea conserva el remito y la fecha de salida originales.</div>';
-  if(!ls.length)return h+'<div class="empty">No hay herramientas sin código a cargo.</div>';
-  return h+'<div class="card">'+tablaLineas(ls.sort(function(a,b){return a.fecha<b.fecha?-1:1}),{persona:true})+'</div>';
+  var sc=A.open.filter(function(l){return l.itemTipo==='SC'});
+  var pend=sc.filter(function(l){return !l.noLleva}),dec=sc.filter(function(l){return l.noLleva});
+  var uni=function(ls){return ls.reduce(function(t,l){return t+l.restante},0)};
+  var orden=function(ls){return ls.slice().sort(function(x,y){return x.fecha<y.fecha?-1:1})};
+  var h='<div class="sec-head"><h2>Herramientas por codificar</h2></div>'
+   +'<div class="infobox">Son herramientas que están afuera y <b>todavía no tienen código</b>. Para cada una elegí: <b>Codificar</b> (le ponés su código y deja de estar pendiente) o <b>No lleva código</b> (decidís que no hace falta; deja de contar como pendiente y queda anotada). Cuando decidiste todas, el resumen marca 0. Se pueden devolver o traspasar igual que las demás.</div>';
+  if(!sc.length)return h+'<div class="empty">No hay herramientas sin código a cargo.</div>';
+  h+='<div class="pills" style="margin:8px 0"><span class="badge sc">'+uni(pend)+' por codificar</span> <span class="badge dim">'+uni(dec)+' marcadas "no lleva código"</span></div>';
+  h+=pend.length?'<div class="card">'+tablaLineas(orden(pend),{persona:true})+'</div>':'<div class="empty">Nada por codificar ✓</div>';
+  if(dec.length)h+='<h4>Marcadas "no lleva código"</h4><div class="card">'+tablaLineas(orden(dec),{persona:true})+'</div>';
+  return h;
 }
 
 function vRemitos(A){
@@ -8513,7 +8542,7 @@ function vHistorial(A){
      +'<td>'+esc(e.persona)+(e.personaDest?' → <b>'+esc(e.personaDest)+'</b>':'')+'<br><small>'+esc(e.obra)+'</small></td>'
      +'<td>'+(e.remito?remTag(remEfec(e,A),remSNpend(e,A)):'—')+(e.motivo?'<br><small>'+esc(e.motivo)+'</small>':'')+'</td>'
      +'<td>'+detalleEv(e)+(e.obs?'<br><small>'+esc(e.obs)+'</small>':'')+'</td>'
-     +'<td>'+(((!e.base&&(TIPOS[e.tipo].dir!=='sys'||['RELEVAMIENTO','OBRA_FIN','OBRA_REABRE','SEGUIMIENTO'].indexOf(e.tipo)>=0))&&!an)?'<button class="btn sm ghost" data-act="anul" data-e="'+esc(e.id)+'">Anular</button>':(an?'<span class="badge dim">anulado</span>':''))+'</td></tr>';
+     +'<td>'+(((!e.base&&(TIPOS[e.tipo].dir!=='sys'||['RELEVAMIENTO','OBRA_FIN','OBRA_REABRE','SEGUIMIENTO','NO_LLEVA_CODIGO'].indexOf(e.tipo)>=0))&&!an)?'<button class="btn sm ghost" data-act="anul" data-e="'+esc(e.id)+'">Anular</button>':(an?'<span class="badge dim">anulado</span>':''))+'</td></tr>';
   });
   return h+'</table></div>';
 }
@@ -8522,7 +8551,7 @@ function vHistorial(A){
 function addDias(f,n){var d=new Date(f+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function relevEstado(A){
   var cfg=S.cfg,ps={};
-  A.open.forEach(function(l){var p=ps[l.persona]=ps[l.persona]||{persona:l.persona,n:0,sc:0,ne:0};p.n++;if(l.itemTipo==='SC')p.sc++;if(l.noEnc)p.ne++});
+  A.open.forEach(function(l){var p=ps[l.persona]=ps[l.persona]||{persona:l.persona,n:0,sc:0,ne:0};p.n++;if(l.itemTipo==='SC'&&!l.noLleva)p.sc++;if(l.noEnc)p.ne++});
   var out=Object.keys(ps).map(function(k){
     var p=ps[k],r=A.relev[k];
     p.last=r?r.fecha:'';
@@ -8587,7 +8616,7 @@ function vRelev(A){
   var rs=relevEstado(A),f=FILT.rel,c={VENCIDO:0,NUNCA:0,POR_VENCER:0,AL_DIA:0};
   rs.forEach(function(r){c[r.estado]++});
   var h='<div class="sec-head"><h2>Relevamientos al personal</h2><span class="sp"></span><label style="font-size:13px;color:var(--txt-dim)">Cada <input id="cfgRel" type="number" min="15" max="365" value="'+S.cfg.relevDias+'" style="width:72px;display:inline-block"> días</label></div>'
-   +'<div class="infobox">Cada persona con material a cargo debe ser relevada cada <b>'+S.cfg.relevDias+' días</b>. El sistema calcula la próxima fecha desde el último relevamiento y avisa con '+S.cfg.avisoDias+' días de anticipación. Al relevar se marca cada línea como <b>la tiene</b>, <b>no la encontró</b> o <b>la devolvió ahora</b>, y se puede registrar lo que aparece y no figuraba.</div>';
+   +'<div class="infobox">Cada persona con herramientas a cargo debe ser relevada cada <b>'+S.cfg.relevDias+' días</b>. El sistema calcula la próxima fecha desde el último relevamiento y avisa con '+S.cfg.avisoDias+' días de anticipación. Al relevar se marca cada línea como <b>la tiene</b>, <b>no la encontró</b> o <b>la devolvió ahora</b>, y se puede registrar lo que aparece y no figuraba.</div>';
   h+='<div class="toolbar"><button class="btn sm sec" data-act="relini">Tomar un relevamiento anterior (ej. 06/10/2026) como el primero de todos</button></div>';
   h+='<div class="chips">'+[['todos','Todos ('+rs.length+')'],['VENCIDO','Vencidos ('+c.VENCIDO+')'],['NUNCA','Nunca relevados ('+c.NUNCA+')'],['POR_VENCER','Por vencer ('+c.POR_VENCER+')'],['AL_DIA','Al día ('+c.AL_DIA+')']].map(function(x){return '<button class="chip'+(f===x[0]?' on':'')+'" data-act="relf" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
   var vis=rs.filter(function(r){return f==='todos'||r.estado===f});
@@ -8596,14 +8625,14 @@ function vRelev(A){
     h+='<div class="card tw"><table><tr><th>Persona</th><th>A cargo</th><th>Último relevamiento</th><th>Próximo</th><th>Estado</th><th></th></tr>';
     vis.forEach(function(r){
       var b=r.estado==='VENCIDO'?'<span class="badge bad">VENCIDO hace '+(-r.delta)+' d</span>':r.estado==='NUNCA'?'<span class="badge bad">NUNCA RELEVADO</span>':r.estado==='POR_VENCER'?'<span class="badge sc">Le toca en '+r.delta+' d</span>':'<span class="badge ok">Al día</span>';
-      h+='<tr><td><b>'+esc(r.persona)+'</b>'+(r.ne?'<br><span class="badge bad">'+r.ne+' no encontrada(s)</span>':'')+'</td><td>'+r.n+' líneas'+(r.sc?'<br><small>'+r.sc+' sin código</small>':'')+'</td><td>'+(r.last?fmtF(r.last)+'<br><small>hace '+r.dias+' d</small>':'<small>—</small>')+'</td><td>'+(r.due?fmtF(r.due):'<small>ya</small>')+'</td><td>'+b+'</td><td><button class="btn sm'+(r.estado==='VENCIDO'||r.estado==='NUNCA'?'':' sec')+'" data-act="relev" data-p="'+esc(r.persona)+'">Relevar ahora</button></td></tr>';
+      h+='<tr><td><b>'+esc(r.persona)+'</b>'+(r.ne?'<br><span class="badge bad">'+r.ne+' no encontrada(s)</span>':'')+'</td><td>'+r.n+' líneas'+(r.sc?'<br><small>'+r.sc+' por codificar</small>':'')+'</td><td>'+(r.last?fmtF(r.last)+'<br><small>hace '+r.dias+' d</small>':'<small>—</small>')+'</td><td>'+(r.due?fmtF(r.due):'<small>ya</small>')+'</td><td>'+b+'</td><td><button class="btn sm'+(r.estado==='VENCIDO'||r.estado==='NUNCA'?'':' sec')+'" data-act="relev" data-p="'+esc(r.persona)+'">Relevar ahora</button></td></tr>';
     });
     h+='</table></div>';
   }
   var ne=A.open.filter(function(l){return l.noEnc});
   if(ne.length){
     h+='<h4>No encontradas en el último relevamiento (a verificar)</h4><div class="card tw"><table><tr><th>Ítem</th><th>Persona</th><th>Remito de salida</th><th>Detectado</th><th></th></tr>';
-    ne.forEach(function(l){h+='<tr><td>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||l.desc)+'</b> ×'+l.restante+'</td><td>'+esc(l.persona)+'</td><td>'+remTag(l.remito,l.remSN)+'</td><td>'+fmtF(l.noEnc)+'</td><td><div class="acts"><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-l="'+esc(l.id)+'">Apareció / devolvió</button><button class="btn sm bad" data-act="mov" data-t="BAJA" data-l="'+esc(l.id)+'">Dar de baja</button></div></td></tr>'});
+    ne.forEach(function(l){h+='<tr><td>'+grupoTxt(l.itemTipo,l)+' <b>'+esc(l.codigo||l.desc)+'</b> ×'+l.restante+'</td><td>'+esc(l.persona)+'</td><td>'+remTag(l.remito,l.remSN)+'</td><td>'+fmtF(l.noEnc)+'</td><td><div class="acts"><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-l="'+esc(l.id)+'">Apareció / devolvió</button><button class="btn sm bad" data-act="mov" data-t="BAJA" data-l="'+esc(l.id)+'">Dar de baja</button></div></td></tr>'});
     h+='</table></div>';
   }
   return h;
@@ -8715,7 +8744,7 @@ function vIntegra(){
    +'<div class="step"><b>Alta de los 64 códigos nuevos</b><br>Se cargan en Unidades Herramientas con su sigla, y el próximo HER arranca en 1325.</div>'
    +'<div class="step"><b>Carga inicial como movimientos</b><br>Cada herramienta que el relevamiento ubica en una persona se registra como <i>A CARGO</i> con remito S/N, motivo <b>“CARGA INICIAL DESDE RELEVAMIENTO 06/10/26”</b>, solo si el sistema no coincidía. Los 1.395 casos que coinciden no se tocan.</div>'
    +'<div class="step"><b>Conflictos a revisión</b><br>Los 160 casos con lugar distinto quedan en una lista para el encargado de depósito; se resuelven con devolución, salida o traslado, cada uno con su remito.</div>'
-   +'<div class="step"><b>Arranca el reloj de 90 días</b><br>La fecha del relevamiento (06/10/2026) pasa a ser el <b>primer relevamiento</b> de cada persona con material: el próximo les toca el <b>04/01/2027</b>. A partir de ahí la pestaña <b>Relevamientos</b> avisa a quién le toca.</div>'
+   +'<div class="step"><b>Arranca el reloj de 90 días</b><br>La fecha del relevamiento (06/10/2026) pasa a ser el <b>primer relevamiento</b> de cada persona con herramientas: el próximo les toca el <b>04/01/2027</b>. A partir de ahí la pestaña <b>Relevamientos</b> avisa a quién le toca.</div>'
    +'</div>';
   return h;
 }
@@ -8750,12 +8779,12 @@ function drawRelev(){
   var sc=ls.filter(function(l){return l.itemTipo==='SC'}).length;
   var h='<div class="mback"><div class="modal"><h3>Relevamiento · '+esc(R.persona)+'</h3><small>Marcá qué pasó con cada línea. Queda registrado con fecha y vuelve a contar '+S.cfg.relevDias+' días.</small>';
   h+='<div class="row"><label>Fecha del relevamiento<input type="date" id="r_fecha" value="'+esc(R.fecha)+'"></label><label>Observaciones<input id="r_obs" value="'+esc(R.obs)+'"></label></div>';
-  if(sc)h+='<div class="infobox">Tiene '+sc+' línea(s) sin código: es buen momento para codificarlas (botón en Por persona / Sin código).</div>';
+  if(sc)h+='<div class="infobox">Tiene '+sc+' línea(s) sin código: es buen momento para codificarlas (botón en Por persona / Por codificar).</div>';
   if(!ls.length)h+='<div class="empty">No tiene nada a cargo.</div>';
   else{
     h+='<div class="box">';
     ls.sort(function(a,b){return a.fecha<b.fecha?-1:1}).forEach(function(l){
-      h+='<div class="sel" style="grid-template-columns:1fr 170px"><div>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||l.desc)+'</b> <small>× '+l.restante+(l.itemTipo==='CONS'?' '+esc(l.unidad):'')+'</small><br><small>'+(l.obra?esc(l.obra)+' · ':'')+'rem. '+esc(l.remito)+' · '+fmtF(l.fecha)+'</small></div>'
+      h+='<div class="sel" style="grid-template-columns:1fr 170px"><div>'+grupoTxt(l.itemTipo,l)+' <b>'+esc(l.codigo||l.desc)+'</b> <small>× '+l.restante+(l.itemTipo==='CONS'?' '+esc(l.unidad):'')+'</small><br><small>'+(l.obra?esc(l.obra)+' · ':'')+'rem. '+esc(l.remito)+' · '+fmtF(l.fecha)+'</small></div>'
        +'<select data-act="rres" data-l="'+esc(l.id)+'"><option value="OK"'+(R.res[l.id]==='OK'?' selected':'')+'>✔ Lo tiene</option><option value="NO_ENC"'+(R.res[l.id]==='NO_ENC'?' selected':'')+'>✖ No lo encontró</option><option value="DEV"'+(R.res[l.id]==='DEV'?' selected':'')+'>↩ Lo devolvió ahora</option></select></div>';
     });
     h+='</div>';
@@ -8796,7 +8825,7 @@ function openSeg(obra,persona){G={obra:obra,persona:persona,estado:'AVISADO',fec
 function drawSeg(){
   var A=analizar(),ls=A.open.filter(function(l){return l.persona===G.persona&&l.obra===G.obra});
   var h='<div class="mback"><div class="modal"><h3>Seguimiento de devolución</h3><small>'+esc(G.persona)+' · obra '+esc(G.obra)+' · '+ls.length+' línea(s) sin devolver</small>'
-   +'<div class="box">'+ls.map(function(l){return '<div>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||l.desc)+'</b> <small>× '+l.restante+' · rem. '+esc(l.remito)+'</small></div>'}).join('')+'</div>'
+   +'<div class="box">'+ls.map(function(l){return '<div>'+grupoTxt(l.itemTipo,l)+' <b>'+esc(l.codigo||l.desc)+'</b> <small>× '+l.restante+' · rem. '+esc(l.remito)+'</small></div>'}).join('')+'</div>'
    +'<div class="row"><label>Qué pasó<select id="g_estado">'+[['AVISADO','Se le avisó que debe devolver'],['COMPROMETIO DEVOLUCION','Se comprometió a devolver en una fecha'],['SIN RESPUESTA','No respondió / no se lo encuentra'],['PASA A OTRA OBRA','Las usa en otra obra (hacer cambio de obra)'],['RESUELTO','Resuelto']].map(function(o){return '<option value="'+o[0]+'"'+(G.estado===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'
    +(G.estado==='COMPROMETIO DEVOLUCION'?'<label>Fecha prometida<input type="date" id="g_fecha" value="'+esc(G.fechaComp)+'"></label>':'<span></span>')+'</div>'
    +'<div class="row one"><label>Nota<textarea id="g_obs" rows="2">'+esc(G.obs)+'</textarea></label></div>';
@@ -8830,7 +8859,7 @@ function vCircuito(){
   +'<div class="step"><b>4 · Sin código → con código</b><br>En cualquier momento una herramienta sin código se puede <b>codificar</b>: se le asigna sigla y número, y conserva el remito y la fecha de la salida. Si nunca se codifica, igual queda toda su historia.</div>'
   +'<div class="step"><b>5 · Remito S/N</b><br>Permitido solo con <b>motivo</b>. Queda marcado en rojo y en la lista de pendientes hasta que se cargue el Nº real (<i>Regulariza remito</i>), sin perder el movimiento original.</div>'
   +'<div class="step"><b>6 · Correcciones</b><br>Nada se edita ni se borra. Un error se corrige con <b>Anular</b> (queda tachado en el historial) y se vuelve a cargar bien.</div>'
-  +'<div class="step"><b>7 · Relevamiento cada 90 días</b><br>Cada persona con material se releva cada 90 días (configurable). La pestaña <b>Relevamientos</b> dice a quién le toca, quién está vencido y quién nunca fue relevado. Al relevar se marca cada línea (la tiene / no la encontró / la devolvió ahora) y se registra lo que apareció sin figurar.</div>'
+  +'<div class="step"><b>7 · Relevamiento cada 90 días</b><br>Cada persona con herramientas se releva cada 90 días (configurable). La pestaña <b>Relevamientos</b> dice a quién le toca, quién está vencido y quién nunca fue relevado. Al relevar se marca cada línea (la tiene / no la encontró / la devolvió ahora) y se registra lo que apareció sin figurar.</div>'
   +'<div class="step"><b>8 · Obra terminada</b><br>Al marcar una obra como terminada, todo lo que sigue a cargo del personal en esa obra pasa a <b>Obras terminadas</b> con seguimiento por persona (avisado, comprometió devolución, sin respuesta) y alertas por compromisos vencidos. Desde ahí se devuelve todo o se pasa a otra obra.</div>'
   +'</div>'
   +'<h4>Tipos de movimiento</h4><div class="card tw"><table><tr><th>Tipo</th><th>Qué hace</th><th>Equivale en tu Excel</th></tr>'
@@ -9042,7 +9071,7 @@ async function coEnviar(datos){
 }
 
 /* ============================== RENDER ============================== */
-var TABS=[['resumen','Resumen'],['listado','Herramientas'],['basedatos','Base de datos (Excel)'],['relevexcel','Subir relevamiento'],['catalogo','Personal y códigos'],['personas','Por persona'],['obras','Por obra'],['obrasfin','Obras terminadas'],['relev','Relevamientos'],['consumibles','Consumibles'],['sincodigo','Sin código'],['remitos','Remitos'],['historial','Historial'],['corregir','Corregir herramienta']];
+var TABS=[['resumen','Resumen'],['listado','Herramientas'],['basedatos','Base de datos (Excel)'],['relevexcel','Subir relevamiento'],['catalogo','Personal y códigos'],['personas','Por persona'],['obras','Por obra'],['obrasfin','Obras terminadas'],['relev','Relevamientos'],['consumibles','Consumibles'],['sincodigo','Por codificar'],['remitos','Remitos'],['historial','Historial'],['corregir','Corregir herramienta']];
 function render(){
   var A=analizar();
   var snp=S.ev.filter(function(e){return TIPOS[e.tipo].dir!=='sys'&&!A.anul[e.id]&&remSNpend(e,A)}).length,CT=contadores(A);
@@ -9155,7 +9184,7 @@ function bodyIn(A){
   h+='<div class="box">';
   ls.sort(function(a,b){return a.fecha<b.fecha?-1:1}).forEach(function(l){
     var on=M.sel[l.id]!==undefined;
-    h+='<div class="sel"><input type="checkbox" data-act="selck" data-l="'+esc(l.id)+'"'+(on?' checked':'')+'><div>'+grupoTxt(l.itemTipo)+' <b>'+esc(l.codigo||l.desc)+'</b>'+(l.codigo?' <small>'+esc(l.desc)+'</small>':'')+'<br><small>'+(l.obra?esc(l.obra)+' · ':'')+'rem. '+esc(l.remito)+' · '+fmtF(l.fecha)+' · pendiente '+l.restante+(l.itemTipo==='CONS'?' '+esc(l.unidad):'')+'</small></div>'
+    h+='<div class="sel"><input type="checkbox" data-act="selck" data-l="'+esc(l.id)+'"'+(on?' checked':'')+'><div>'+grupoTxt(l.itemTipo,l)+' <b>'+esc(l.codigo||l.desc)+'</b>'+(l.codigo?' <small>'+esc(l.desc)+'</small>':'')+'<br><small>'+(l.obra?esc(l.obra)+' · ':'')+'rem. '+esc(l.remito)+' · '+fmtF(l.fecha)+' · pendiente '+l.restante+(l.itemTipo==='CONS'?' '+esc(l.unidad):'')+'</small></div>'
      +(l.itemTipo==='COD'?'<small>1 unidad</small>':'<input type="number" min="1" max="'+l.restante+'" data-act="selq" data-l="'+esc(l.id)+'" value="'+(on?M.sel[l.id]:l.restante)+'" '+(on?'':'disabled')+'>')+'</div>';
   });
   h+='</div><small>Podés devolver o consumir solo una parte de la cantidad (ej. 4 de 10 discos).</small>';
@@ -9233,7 +9262,7 @@ function drawCod(){
    +'<div class="row"><label>Sigla<select id="c_sig">'+Object.keys(allSiglas()).map(function(s){return '<option value="'+s+'"'+(M.sigla===s?' selected':'')+'>'+s+' · '+esc(allSiglas()[s])+'</option>'}).join('')+'<option value="__nueva">+ Nueva sigla…</option></select></label>'
    +'<label>Código que se asignará<input value="'+esc(nextCodigo(M.sigla))+'" disabled></label></div>'
    +'<div class="row one"><label>Detalle / marca / modelo<input id="c_desc" value="'+esc(M.desc)+'"></label></div>';
-  if(l.restante>1)h+='<div class="infobox">Esta línea tiene '+l.restante+' unidades. Se codifica <b>una</b> por vez; el resto sigue sin código.</div>';
+  if(l.restante>1)h+='<div class="infobox">Esta línea tiene '+l.restante+' unidades. Se codifica <b>una</b> por vez; el resto sigue por codificar.</div>';
   if(M.err)h+='<div class="err">'+esc(M.err)+'</div>';
   h+='<div class="foot"><button class="btn ghost" data-act="mcancel">Cancelar</button><button class="btn" data-act="codsave">Codificar</button></div></div></div>';
   $('modal').innerHTML=h;
@@ -9282,6 +9311,8 @@ document.addEventListener('click',function(ev){
   else if(a==='mov')openMov({tipo:t.dataset.t,persona:t.dataset.p,obra:(t.dataset.t==='PARA_OBRA'?t.dataset.o:''),filtroObra:t.dataset.fo||(t.dataset.t==='DEVUELTO'?t.dataset.o:''),lineId:t.dataset.l,all:t.dataset.all==='1',same:t.dataset.same==='1'});
   else if(a==='cod')openCod(t.dataset.l);
   else if(a==='recl')reclasificar(t.dataset.l);
+  else if(a==='nocod')noLlevaCodigo(t.dataset.l);
+  else if(a==='nocodundo')volverPedirCodigo(t.dataset.l);
   else if(a==='toggit'){readModal();toggleItem(+t.dataset.i);drawModal()}
   else if(a==='mcancel'){M=null;R=null;G=null;$('modal').innerHTML=''}
   else if(a==='relf'){FILT.rel=t.dataset.v;render()}

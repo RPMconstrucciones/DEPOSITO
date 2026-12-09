@@ -2,7 +2,7 @@
 
 Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trabajar. El manual fijo del proyecto está en `CLAUDE.md`.
 
-**Última actualización:** 08/12/2026
+**Última actualización:** 09/12/2026
 
 ## Pasos de cada día
 
@@ -48,6 +48,53 @@ Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 5. Carga inicial desde el relevamiento del 6-10-26.
 6. Recién al final, ocultar y después sacar las 4 hojas viejas (16 hojas pasan a 12).
 
+## Resumen de Herramientas: qué significa cada recuadro (09/12/2026)
+
+Cada recuadro del Resumen tiene ahora una línea chica que lo explica. Esto es lo que cuenta cada uno:
+
+| Recuadro | Qué cuenta |
+|---|---|
+| Personas con herramientas | Personas que tienen algo a cargo sin devolver |
+| Obras con herramientas | Obras donde hay algo sin devolver |
+| Renglones sin devolver (antes "Líneas a cargo") | Un **renglón** es una cosa entregada en un remito que todavía no volvió. Una entrega de 3 cosas son 3 renglones. Un renglón puede tener más de 1 unidad (ej. 2 destornilladores). Incluye herramientas, consumibles y cosas sin código. Al tocarlo lleva a "Por persona" |
+| Consumibles en poder | Consumibles entregados que todavía no se dieron por gastados ni devueltos |
+| Herramientas por codificar (antes "Sin código") | Herramientas afuera que no tienen código y todavía no se decidió qué hacer. Cuenta **unidades**, no renglones |
+| Remitos S/N a regularizar | Entregas hechas sin número de remito |
+| Más de 45 días fuera | Renglones sin devolver desde hace más de 45 días |
+| Obras terminadas con herramientas | Obras marcadas como terminadas que todavía tienen cosas sin devolver |
+| Relevamientos vencidos | Personas a las que ya pasaron más de 90 días desde el último relevamiento, **o a las que nunca se les hizo** (por eso da un número alto). El 90 se cambia en `CIRC Control relevamientos` |
+| Relevamientos por vencer | Personas a las que **faltan 15 días o menos** para que se cumplan los 90. El 15 también se cambia en esa hoja |
+| No encontradas | Cosas que en el último control en el lugar (columnas VERIFICACION EN SITIO / FECHA 2 de la base de datos, o un relevamiento hecho en el panel) figuran como "no encontradas". Hay que verificarlas: en la pestaña Relevamientos se marcan "Apareció / devolvió" o "Dar de baja". Un relevamiento posterior donde sí estén las saca de la lista |
+
+Cambios de nombre pedidos por Franco: "material" pasó a "herramientas" (personas, obras y obras terminadas) y la pestaña "Sin código" ahora se llama **Por codificar**.
+
+## Herramientas por codificar: cómo funciona (09/12/2026)
+
+Problema: "Sin código" parecía algo incompleto, y no había forma de decir que una herramienta puede quedar sin código.
+
+Ahora, en la pestaña **Por codificar**, cada renglón tiene:
+- **Codificar**: se le pone el código (como antes). Baja 1 del número pendiente.
+- **No lleva código**: se decide que no necesita código. Deja de contar como pendiente, sigue a cargo de la persona (se puede devolver igual) y pasa a la lista de abajo "Marcadas no lleva código".
+- **Volver a pedir código** (en esa lista de abajo): deshace la decisión.
+- Es consumible, Devolver, Consumido, Traspasar: como antes.
+
+Cuando se decidió todo, el recuadro marca 0. La decisión es por renglón (una persona y una herramienta) y queda en el historial como "Se decidió: no lleva código"; también se puede anular desde Historial. En la hoja de movimientos aparece como `NO_LLEVA_CODIGO`.
+
+Pendiente opcional: poner una etiqueta más linda en la hoja (hoy dice `NO_LLEVA_CODIGO`) cambiando `MOV_NOMBRE` en `script-BaseDatos.gs`; obligaría a pegar y publicar el script de nuevo. La hoja `CIRC Stock sin código` sigue juntando en un mismo tipo a las herramientas por codificar y a las que no llevan código.
+
+## Duda de Franco: consumibles, accesorios y herramientas (09/12/2026)
+
+La duda: cómo nombrar y separar lo que se entrega junto con las herramientas (discos, mechas, hojas de sierra, cintas) sin mezclarlo con todos los consumibles del stock general. Algunas cosas pueden volver usadas (un disco poco usado) y otras se gastan.
+
+Franco consultó a otro chat, que propuso: llamar a esa parte "Accesorios e insumos asociados", distinguir cuatro tipos (herramienta, accesorio reutilizable, insumo de reposición y material general como la cinta aisladora) y, en cada entrega, marcar **entregado / devuelto utilizable / consumido / dañado**.
+
+Opinión (con el contexto del panel):
+- La idea de fondo es buena: lo importante no es el nombre del producto sino **cómo vuelve**. Eso el panel ya lo resuelve: **Devolver** (aunque sea una parte) = devuelto utilizable, **Consumido** = se gastó, **Baja** = dañado o perdido. No hace falta agregar estados nuevos.
+- No conviene vincular cada insumo a una herramienta compatible: exige mantener una lista de qué sirve para qué y es mucho trabajo para el beneficio. Se puede evaluar más adelante.
+- La cinta aisladora y todo lo que esté cargado en el **Stock real** no debe vivir en esta pestaña: se entrega con la opción **"Del stock"** (hoy simulada) y descuenta de ahí. La pestaña Consumibles queda solo para lo que todavía no está en el Stock. Por eso la hoja `CIRC Stock sin código` es el paso previo: sirve para cargar esas cosas al Stock real.
+- Para que no se mezcle: la pestaña Consumibles ya agrupa por familia (discos, mechas, etc.). Falta decidir el nombre (¿"Consumibles" o "Consumibles y accesorios"?) cuando Franco pase lo que tiene pensado sobre consumibles.
+- **Pendiente:** Franco va a pasar más material sobre consumibles.
+
 ## Decisiones tomadas
 
 - Un movimiento es un remito con varias líneas. El registro solo agrega filas.
@@ -71,6 +118,7 @@ Según `PLAN-hojas-e-integracion-panel.md` (sección 5):
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 09/12/2026 | PC principal | Resumen del circuito más claro: "material" pasó a "herramientas", cada recuadro tiene su explicación (cuándo vence un relevamiento, qué son las no encontradas) y la pestaña "Sin código" pasó a **Por codificar** con el botón **No lleva código** (y deshacer). Probado en simulación con los datos reales. Solo cambia el panel: no hay que tocar el script. Explicaciones y la duda de consumibles anotadas arriba. |
 | 08/12/2026 | PC principal | **Hojas nuevas (v5)**: pocas hojas y sin copias de los Excel, sin `CIRC Ajustes`, control de relevamientos con plazos editables, stock sin código, y "Corregir herramienta" para gerencia. Probado con el script contra una planilla simulada y el panel con los datos reales (entrega, corrección y deshacer, volver al inicio; Stock real sin cambios). **Falta** publicar el script, subir el panel y volver a cargar los dos Excel. |
 | 07/12/2026 | PC principal | Franco pidió **no cruzar** la base de datos con el Listado de equipos: son dos cosas separadas. "Todas las herramientas" y las hojas `CIRC Herramientas` / `detalle` salen solo del relevamiento, más altas y movimientos del panel (1609 en las dos). Se ocultó "Comparar el relevamiento". Sin cambios en el script. Probado en simulación. Relevamiento ya subido a la planilla. **Falta** subir el panel a GitHub y "Actualizar las hojas". Pendiente: 11 códigos repetidos en el Excel (GRA-009, HER-319 a HER-328) y decidir si queda una sola hoja de herramientas. La ventana de entrega todavía ofrece también los códigos que solo están en la base. |
 | 07/12/2026 | PC principal | Franco publicó el script **v4**. Comprobado en la planilla real: responde v4, 20 personas, 0 movimientos, base 2181 filas y el Stock se lee bien. **Falta** subir el relevamiento (6-10-26) y "Actualizar las hojas"; hasta entonces no existen `CIRC Herramientas` ni `CIRC Herramientas detalle`. |
