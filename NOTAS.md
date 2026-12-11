@@ -4,7 +4,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 11/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.0.1** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.0.1 → 1.0.2); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.1.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Pasos de cada día
 
@@ -97,6 +97,15 @@ Opinión (con el contexto del panel):
 - Para que no se mezcle: la pestaña Consumibles ya agrupa por familia (discos, mechas, etc.). Falta decidir el nombre (¿"Consumibles" o "Consumibles y accesorios"?) cuando Franco pase lo que tiene pensado sobre consumibles.
 - **Pendiente:** Franco va a pasar más material sobre consumibles.
 
+## Metros de bobinas (11/12/2026)
+
+En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice BOBINA en la descripción, familia o unidad) tiene dos campos **opcionales**: **marca al inicio** y **marca al final** (el número de metros marcado en el cable). Se ve la diferencia.
+
+- **No hay columnas nuevas:** se guarda dentro de la **observación del producto** (la misma columna de siempre, acción `actualizar-observacion`) con la forma `[MTS BOBINA: INICIO 500 / FINAL 320]`. Al mostrarla, el panel y el formulario la sacan del texto y la ponen en su propia línea "📏 Bobina: …". No hay que tocar el script.
+- **Panel:** en "Editar ficha" del producto (lápiz), recuadro "Metros de la bobina". En la tabla de stock, debajo de Observaciones.
+- **Formulario de cables:** en la lista de stock, "(Editar)" de la observación y el botón **↕ Movimiento** muestran los dos campos. Al registrar el movimiento, si cambiaron los metros quedan en la observación del envío (historial, ej. `[PROD-0811 MTS BOBINA: INICIO 480 / FINAL 200]`) y se actualiza la observación del producto.
+- **No se puso en la carga por familia** (el formulario largo con las listas): ahí la observación de cada renglón pasa a ser parte del nombre del producto, y los metros cambiarían el producto cada vez.
+
 ## Decisiones tomadas
 
 - Un movimiento es un remito con varias líneas. El registro solo agrega filas.
@@ -120,6 +129,7 @@ Opinión (con el contexto del panel):
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 11/12/2026 | INSPIRON | **v1.1.0** `panel-stock.html` y `4-cables.html`: metros de **inicio y final** en las bobinas (opcionales), guardados en la observación del producto, sin columnas nuevas (ver "Metros de bobinas"). Probado en el navegador con el stock real de cables y el guardado bloqueado (no se escribió nada en la planilla). Sin commit. |
 | 11/12/2026 | INSPIRON | `panel-stock-prueba.html`: **Por persona** sin la columna de botones por renglón (los movimientos se hacen eligiendo con la casilla). En la columna Código, discretos: "Codificar · No lleva" (o "deshacer" si no lleva). Al final de cada renglón un **✎** que abre "Editar": cambiar el nombre (movimiento nuevo **CAMBIO_NOMBRE**, guarda lo que decía antes; no se puede en las que tienen código, su nombre viene del listado) y pasar a consumible / herramienta. **Por obra** igual que Por persona (etiquetas que filtran, buscador, casillas, columna Persona); si se eligen cosas de varias personas avisa que se haga de a una. Botón **🖨 Imprimir** en cada persona y cada obra: hoja con código, ítem, cantidad, remito, desde, columna de control y firmas. **Relevamientos**: al agregar algo encontrado ya no vuelve al principio de la ventana (tampoco en la de movimientos). Script: nombres legibles para NO_LLEVA_CODIGO y CAMBIO_NOMBRE (cambio solo de texto; el archivo para pegar en `claude-base/archivos/` ya lo tiene). Probado con datos de prueba. Sin commit. |
 | 11/12/2026 | INSPIRON | **Script** (`script-BaseDatos.gs`, función `mov_deEvento_` + nueva `mov_estadoRelev_`): en `CIRC Herramientas Movimientos` la columna ESTADO ahora dice NO ENCONTRADO / DEVUELTO EN EL RELEVAMIENTO / SE LO PASÓ A OTRA PERSONA según corresponda; PERSONA DESTINO muestra a quién se lo pasó; OBSERVACIONES suma el **detalle de cada herramienta** en su propio renglón. No cambia CIRC_VERSION (sigue 5). Script completo listo para pegar en `claude-base/archivos/script-completo-11-12-2026.txt` (no se sube). **Falta que Franco lo pegue y publique nueva versión.** Panel: el detalle es ahora un "✎ detalle" discreto en cada renglón (también en "Lo tiene") y se guarda por herramienta (`nota`), no repetido en todo el movimiento. Probado con datos de prueba. Sin commit. |
 | 11/12/2026 | INSPIRON | `panel-stock-prueba.html`, **Relevamientos**: buscador "persona o lugar" (busca por partes, ej. "Ru José") y botones Todos / Personas / Lugares; la tabla tiene líneas verticales. Un nombre es **lugar** si empieza con TALLER, DEPÓSITO, PAÑOL, OBRADOR, OBRA, OFICINA, GALPÓN, SECTOR, CAMIONETA, etc. (lista `LUGAR_RX`); lo demás es persona. **Relevar ahora**: opción nueva "Se lo pasó a otra persona" (pide a quién; se guarda como TRASPASO con remito S/N y motivo "traspaso detectado en relevamiento") y campo **Detalle** en cada renglón que no es "Lo tiene" (va a Observaciones). "Encontró algo que no figuraba": se elige **qué es** (sin código, consumible o con código por sigla) y muestra el **código que le toca** (uno por unidad); queda a cargo con la fecha del relevamiento, remito S/N y motivo "encontrado en relevamiento (no figuraba)". Sin cambios en el script. **Ojo en la planilla:** el script pone "NO ENCONTRADO" en la columna ESTADO para todo renglón del relevamiento que no sea "lo tiene" (también devueltos y traspasados); ya pasaba antes con los devueltos. Arreglado después (ver fila de arriba). Probado en el navegador con datos de prueba. Sin commit. |
