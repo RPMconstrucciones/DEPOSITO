@@ -7454,6 +7454,16 @@ button.badge{border:1px solid transparent;cursor:pointer;font-family:inherit}
 button.badge:hover{filter:brightness(1.2)}
 button.badge.on{border-color:currentColor;box-shadow:0 0 0 1px currentColor}
 .pfil-nota{font-size:12px;color:var(--txt-dim);margin:8px 0 4px}
+.nota.am summary,.cnom{background:var(--amber-soft);color:var(--amber)}
+.cnom{border:0;cursor:pointer;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-weight:700;font-size:12px;font-family:inherit}
+.cnom:hover{filter:brightness(1.25)}
+.tp .ck{width:28px;text-align:center}.tp .ck input{width:17px;height:17px;cursor:pointer}
+.tp tr.on td{background:var(--accent-soft)}
+.pq{margin-top:8px;max-width:280px;padding:5px 10px;font-size:13px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;opacity:.85}
+.pq:focus{opacity:1}
+.selbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0;padding:8px 10px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft)}
+.selbar b{margin-right:6px}
+.modal .foot{position:sticky;bottom:-16px;background:var(--bg-elev);padding:10px 0 4px;border-top:1px solid var(--line)}
 .nota{display:inline-block;vertical-align:middle}
 .nota summary{list-style:none;cursor:pointer;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--bad-bg);color:var(--bad-fg);font-weight:700;font-size:12px;margin-left:4px}
 .nota summary::-webkit-details-marker{display:none}
@@ -8477,7 +8487,7 @@ function vResumen(A){
 }
 
 /* ---- Por persona: filtros por etiqueta y tabla ordenada ---- */
-var PFILT={};
+var PFILT={},PQ={},SEL={};
 var PFIL_NOM={COD:'con código',SC:'por codificar',NL:'no llevan código',CONS:'consumibles',OLD:'más de 45 días',SN:'remito sin número'};
 function pfilPasa(l,f){
   if(!f)return true;
@@ -8504,13 +8514,14 @@ function destinoTxt(l){
 }
 function tablaPersona(ls){
   if(!ls.length)return '<div class="empty">No hay renglones con esa etiqueta.</div>';
-  var h='<div class="tw"><table class="tp"><tr><th>Código</th><th>Ítem</th><th class="num">Cant.</th><th>Destino</th><th>Remito</th><th>Antigüedad</th><th></th></tr>';
+  var h='<div class="tw"><table class="tp"><tr><th class="ck"></th><th>Código</th><th>Ítem</th><th class="num">Cant.</th><th>Destino</th><th>Remito</th><th>Antigüedad</th><th>Movimientos</th></tr>';
   ls.forEach(function(l){
-    var cod=l.codigo?esc(l.codigo):'',enNom='';
-    if(!cod&&l.itemTipo==='SC'){enNom=codigoEnNombre(l.desc);if(enNom)cod=esc(enNom)+'<small title="El código está escrito dentro del nombre en el Excel. Corregilo en el Excel o con &quot;Corregir herramienta&quot;.">en el nombre</small>'}
+    var on=!!SEL[l.id];
+    var cod=l.codigo?esc(l.codigo):'';
+    if(!cod&&l.itemTipo==='SC'&&!l.noLleva&&codigoEnNombre(l.desc))cod='<button type="button" class="cnom" data-act="codnom" data-l="'+esc(l.id)+'" title="Parece que el nombre tiene un código. Tocá para revisarlo y confirmarlo.">!</button>';
     var rem=l.remSN?'<span class="rem sn">S/N</span><details class="nota"><summary title="Ver por qué">!</summary><div>'+esc(l.motivo||'Sin número de remito')+'</div></details>':remTag(l.remito,false);
     var d=dias(l.fecha);
-    h+='<tr><td class="cod">'+(cod||'<small style="color:var(--txt-dim)">—</small>')+'</td>'
+    h+='<tr'+(on?' class="on"':'')+'><td class="ck"><input type="checkbox" data-act="psel" data-l="'+esc(l.id)+'"'+(on?' checked':'')+' title="Seleccionar para un movimiento"></td><td class="cod">'+(cod||'<small style="color:var(--txt-dim)">—</small>')+'</td>'
      +'<td>'+grupoTxt(l.itemTipo,l)+'<span class="itn"><b>'+esc(l.desc)+'</b></span>'+(l.origen?'<small>↳ '+esc(l.origen)+'</small>':'')+'</td>'
      +'<td class="num"><b>'+l.restante+'</b> '+(l.itemTipo==='CONS'?esc(l.unidad):'')+(l.restante!==l.cant?'<br><small>de '+l.cant+'</small>':'')+'</td>'
      +'<td>'+destinoTxt(l)+'</td>'
@@ -8519,6 +8530,43 @@ function tablaPersona(ls){
      +'<td>'+lineaAcciones(l)+'</td></tr>';
   });
   return h+'</table></div>';
+}
+
+function sinCodigoEnNombre(desc,cod){
+  var d=String(desc||''),m=d.toUpperCase().match(/\b([A-Z]{2,4})\s?-\s?(\d{2,4})\b/);
+  if(!m)return d;
+  return (d.slice(0,m.index)+d.slice(m.index+m[0].length)).replace(/\s{2,}/g,' ').replace(/[\s\-\/]+$/,'').trim();
+}
+function openCodNom(lineId){
+  var l=analizar().byId[lineId];if(!l)return;
+  M={codnom:true,lineId:lineId,codigo:codigoEnNombre(l.desc),desc:sinCodigoEnNombre(l.desc),err:'',tipo:'CODIFICA'};
+  drawCodNom();
+}
+function drawCodNom(){
+  var A=analizar(),l=A.byId[M.lineId];
+  var cod=U(M.codigo).replace(/\s/g,''),u=S.units.filter(function(x){return x.codigo===cod})[0];
+  var otro=A.open.filter(function(x){return x.itemTipo==='COD'&&x.codigo===cod&&x.id!==l.id})[0];
+  var h='<div class="mback"><div class="modal"><h3>Confirmar el código de esta herramienta</h3><small>En el Excel el código quedó escrito dentro del nombre. Revisalo, corregí el nombre y tocá <b>Listo</b>: pasa a <b>con código</b>. Queda guardado como movimiento ("se le puso código"); el Excel no se toca.</small>'
+   +'<div class="box"><small>Hoy dice:</small><br><b>'+esc(l.desc)+'</b><br><small>'+esc(l.persona)+' · '+(l.obra?esc(l.obra):'General')+' · remito '+esc(l.remito)+' · '+fmtF(l.fecha)+'</small></div>'
+   +'<div class="row"><label>Código <small>(puede ser este)</small><input id="cn_cod" value="'+esc(M.codigo)+'" placeholder="Ej. HER-116"></label>'
+   +'<label>En el listado de herramientas<div style="margin-top:8px">'+(!cod?'<small>—</small>':u?'<span class="badge ok">Existe</span> <small>'+esc(u.desc)+'</small>':'<span class="badge sc">No figura</span> <small>Se va a dar de alta con este código.</small>')+'</div></label></div>'
+   +'<div class="row one"><label>Nombre (sin el código)<input id="cn_desc" value="'+esc(M.desc)+'"></label></div>';
+  if(otro)h+='<div class="warnbox">Ojo: <b>'+esc(cod)+'</b> ya figura a cargo de <b>'+esc(otro.persona)+'</b>. Revisá que no sea un código repetido antes de seguir.</div>';
+  if(l.restante>1)h+='<div class="infobox">Este renglón tiene '+l.restante+' unidades. El código se le pone a <b>una</b>; el resto sigue por codificar.</div>';
+  if(M.err)h+='<div class="err">'+esc(M.err)+'</div>';
+  h+='<div class="foot"><button class="btn ghost" data-act="mcancel">Cancelar</button><button class="btn" data-act="codnomsave">Listo</button></div></div></div>';
+  $('modal').innerHTML=h;
+}
+function guardarCodNom(){
+  var A=analizar(),l=A.byId[M.lineId];if(!l)return;
+  M.codigo=$('cn_cod').value;M.desc=$('cn_desc').value;
+  var cod=U(M.codigo).replace(/\s/g,''),d=U(M.desc).trim();
+  if(!/^[A-Z]{2,4}-\d{1,4}(-\d{1,3})?$/.test(cod)){M.err='El código tiene que ser como HER-116 (letras, guion y número).';drawCodNom();return}
+  if(!d){M.err='Falta el nombre.';drawCodNom();return}
+  if(codigoEnNombre(d)===cod){M.err='Sacá el código del nombre: ya va en la columna Código.';drawCodNom();return}
+  if(!S.units.some(function(u){return u.codigo===cod}))S.units.push({codigo:cod,desc:d,estado:'APTO',alta:hoy()});
+  S.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'CODIFICA',persona:l.persona,personaDest:'',obra:l.obra,remito:l.remito,remSN:false,motivo:'',obs:'Código que ya tenía (estaba escrito en el nombre: '+l.desc+')',items:[{itemTipo:'SC',key:l.key,codigo:'',desc:l.desc,unidad:l.unidad,cant:1,codigoNuevo:cod,descNueva:d,lineId:l.id,obraOrigen:l.obra}],user:'demo'});
+  save();M=null;$('modal').innerHTML='';render();toast('Listo: '+cod+' · '+d);
 }
 
 function vPersonas(A){
@@ -8532,8 +8580,17 @@ function vPersonas(A){
     h+='<div class="card"><div class="h"><div><button class="link" data-act="tog" data-k="p:'+esc(p)+'"><b>'+(open?'▾ ':'▸ ')+esc(p)+'</b></button><div class="pills">'+pillsPersona(ls,p,f)+'</div></div>'
      +'<div class="acts"><button class="btn sm" data-act="mov" data-t="A_CARGO" data-p="'+esc(p)+'">+ Entregar</button><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-p="'+esc(p)+'">Devolver varios</button></div></div>';
     if(open){
-      var vis=ls.filter(function(l){return pfilPasa(l,f)}).sort(function(a,b){return a.fecha<b.fecha?-1:1});
+      var q=U(PQ[p]||'');
+      var vis=ls.filter(function(l){return pfilPasa(l,f)&&(!q||U((l.codigo||'')+' '+l.desc+' '+codigoEnNombre(l.desc)).indexOf(q)>=0)}).sort(function(a,b){return a.fecha<b.fecha?-1:1});
+      h+='<input type="search" class="pq" id="pq'+hash(p)+'" data-pq="'+esc(p)+'" placeholder="Buscar por nombre o código…" value="'+esc(PQ[p]||'')+'">';
       if(f)h+='<div class="pfil-nota">Mostrando solo: <b>'+esc(PFIL_NOM[f])+'</b> ('+vis.length+' de '+ls.length+' renglones). Tocá la etiqueta de nuevo para ver todo.</div>';
+      var sel=ls.filter(function(l){return SEL[l.id]});
+      if(sel.length)h+='<div class="selbar"><b>'+sel.length+' seleccionado(s)</b>'
+        +'<button class="btn sm okb" data-act="pmov" data-t="DEVUELTO" data-p="'+esc(p)+'">Devolver</button>'
+        +'<button class="btn sm sec" data-act="pmov" data-t="CONSUMIDO" data-p="'+esc(p)+'">Consumido</button>'
+        +'<button class="btn sm sec" data-act="pmov" data-t="TRASLADO" data-p="'+esc(p)+'">Traspasar</button>'
+        +'<button class="btn sm sec" data-act="pmov" data-t="REPARACION" data-p="'+esc(p)+'">A reparar</button>'
+        +'<button class="btn sm ghost" data-act="pselno" data-p="'+esc(p)+'">Quitar selección</button></div>';
       h+=tablaPersona(vis);
     }
     h+='</div>';
@@ -9192,10 +9249,11 @@ function openMov(pref){
   pref=pref||{};
   M={tipo:pref.tipo||'A_CARGO',persona:pref.persona||'',personaDest:'',obra:pref.obra||'',fecha:hoy(),remito:'',sn:false,motivo:MOTIVOS[0],obs:'',items:[],sel:{},addTab:'COD',err:'',warn:'',filtroObra:pref.filtroObra||''};
   if(pref.same)M.personaDest=M.persona;
+  if(pref.ids){M.soloSel=true;var A0=analizar();pref.ids.forEach(function(id){var l=A0.byId[id];if(l){M.sel[id]=l.restante;if(!M.persona)M.persona=l.persona}})}
   if(pref.all){analizar().open.forEach(function(l){if(l.persona===M.persona&&(!M.filtroObra||l.obra===M.filtroObra))M.sel[l.id]=l.restante})}
   if(pref.lineId){
     var A=analizar(),l=A.byId[pref.lineId];
-    if(l){M.persona=l.persona;M.sel[l.id]=l.restante;M.obra=(M.tipo==='CONSUMIDO'||M.tipo==='DEVUELTO'||M.tipo==='TRASLADO')?l.obra:M.obra;M.remito=l.remSN?'':l.remito}
+    if(l){M.soloSel=true;M.persona=l.persona;M.sel[l.id]=l.restante;M.obra=(M.tipo==='CONSUMIDO'||M.tipo==='DEVUELTO'||M.tipo==='TRASLADO')?l.obra:M.obra;M.remito=l.remSN?'':l.remito}
   }
   drawModal();
 }
@@ -9215,8 +9273,9 @@ function drawModal(){
   if(M.sn)h+='<div class="row one"><label>Motivo (obligatorio si es S/N)<select id="m_motivo">'+MOTIVOS.map(function(x){return '<option'+(M.motivo===x?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label></div><div class="warnbox">Quedará marcado en rojo y en "Remitos → pendientes" hasta que se cargue el Nº real.</div>';
   h+='</div>';
   // cuerpo según dirección
-  if(dir==='out')h+=bodyOut(A);else h+=bodyIn(A);
+  if(M.tipo==='DEVUELTO')h+='<div class="row one"><label>Lo trae otra persona <small>(dejalo vacío si lo trae quien lo tiene a cargo)</small><input id="m_trae" list="dlP" value="'+esc(M.trae||'')+'" placeholder="APELLIDO NOMBRE"></label></div>';
   h+='<div class="row one"><label>Observaciones<textarea id="m_obs" rows="2">'+esc(M.obs)+'</textarea></label></div>';
+  if(dir==='out')h+=bodyOut(A);else h+=bodyIn(A);
   if(M.warn)h+='<div class="warnbox">'+esc(M.warn)+'</div>';
   if(M.err)h+='<div class="err">'+esc(M.err)+'</div>';
   h+='<div class="foot"><button class="btn ghost" data-act="mcancel">Cancelar</button><button class="btn" data-act="msave">Guardar movimiento</button></div></div></div>';
@@ -9278,6 +9337,8 @@ function consCat(){var s={};CONS_CAT.forEach(function(c){s[c]=1});S.ev.forEach(f
 
 function bodyIn(A){
   var ls=lineasDe(M.persona,'').filter(function(l){return !M.filtroObra||l.obra===M.filtroObra});
+  var todas=ls.length;
+  if(M.soloSel){M.base=M.base||Object.assign({},M.sel);ls=ls.filter(function(l){return M.base[l.id]!==undefined})}
   var h='<h4>Qué '+(M.tipo==='DEVUELTO'?'devuelve':M.tipo==='CONSUMIDO'?'se consumió':M.tipo==='TRASLADO'?'se traspasa':M.tipo==='REPARACION'?'va a reparación':'se da de baja')+'</h4>';
   if(!M.persona)return h+'<div class="infobox">Elegí primero la persona: se listan solo las líneas que tiene a cargo (con su remito de salida).</div>';
   if(!ls.length)return h+'<div class="empty">'+esc(M.persona)+' no tiene nada a cargo.</div>';
@@ -9288,6 +9349,7 @@ function bodyIn(A){
      +(l.itemTipo==='COD'?'<small>1 unidad</small>':'<input type="number" min="1" max="'+l.restante+'" data-act="selq" data-l="'+esc(l.id)+'" value="'+(on?M.sel[l.id]:l.restante)+'" '+(on?'':'disabled')+'>')+'</div>';
   });
   h+='</div><small>Podés devolver o consumir solo una parte de la cantidad (ej. 4 de 10 discos).</small>';
+  if(M.soloSel&&todas>ls.length)h+=' <button class="btn sm ghost" data-act="mtodo">Ver todo lo que tiene a cargo ('+todas+')</button>';
   return h;
 }
 
@@ -9302,6 +9364,7 @@ function readModal(){
   if((v=g('m_remito'))!==null)M.remito=v.trim();
   if((v=g('m_motivo'))!==null)M.motivo=v;
   if((v=g('m_obs'))!==null)M.obs=v;
+  if((v=g('m_trae'))!==null)M.trae=U(v).trim();
 }
 function guardarMov(){
   readModal();
@@ -9337,8 +9400,11 @@ function guardarMov(){
   // altas de códigos nuevos
   items.forEach(function(it){if(it.nuevoAlta){if(!S.units.some(function(u){return u.codigo===it.codigo}))S.units.push({codigo:it.codigo,desc:it.desc,estado:'APTO',alta:hoy()})}});
   if(dir==='out')M.persona=oficial(M.persona);
-  var e={id:nuevoId(),ts:Date.now(),fecha:M.fecha||hoy(),tipo:M.tipo,persona:M.persona,personaDest:M.tipo==='TRASLADO'?M.personaDest:'',obra:M.obra,remito:M.sn?'S/N':M.remito,remSN:M.sn,motivo:M.sn?M.motivo:'',obs:M.obs,items:items,user:'demo'};
+  var trae=M.tipo==='DEVUELTO'&&M.trae&&kSuave(M.trae)!==kSuave(M.persona)?oficial(M.trae):'';
+  var e={id:nuevoId(),ts:Date.now(),fecha:M.fecha||hoy(),tipo:M.tipo,persona:M.persona,personaDest:M.tipo==='TRASLADO'?M.personaDest:'',obra:M.obra,remito:M.sn?'S/N':M.remito,remSN:M.sn,motivo:M.sn?M.motivo:'',obs:(trae?'LO TRAJO '+trae+(M.obs?'. ':''):'')+M.obs,items:items,user:'demo'};
+  if(trae)e.trae=trae;
   if(dir==='out'){var Ar=analizar();items.forEach(function(it){if(it.itemTipo==='COD')return;var cur=Ar.recl[reclClave(it.desc)];if(cur&&cur!==it.itemTipo)S.ev.push(reclEvento(it.desc,it.itemTipo,'Elegido al cargar el movimiento'))})}
+  items.forEach(function(it){if(it.lineId)delete SEL[it.lineId]});
   S.ev.push(e);save();M=null;$('modal').innerHTML='';render();toast('Movimiento '+e.id+' guardado · remito '+e.remito);
 }
 function nuevoId(){S.seq=(S.seq||S.ev.length)+1;var d=new Date(),p=function(n){return ('0'+n).slice(-2)};return 'EV-'+String(d.getFullYear()).slice(-2)+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
@@ -9406,6 +9472,12 @@ document.addEventListener('click',function(ev){
   if(t.dataset.go){TAB=t.dataset.go;render();return}
   var a=t.dataset.act;
   if(a==='tog'){OPEN[t.dataset.k]=!OPEN[t.dataset.k];render()}
+  else if(a==='psel'){if(t.checked)SEL[t.dataset.l]=1;else delete SEL[t.dataset.l];render()}
+  else if(a==='pselno'){analizar().open.forEach(function(l){if(l.persona===t.dataset.p)delete SEL[l.id]});render()}
+  else if(a==='pmov'){var ids=analizar().open.filter(function(l){return l.persona===t.dataset.p&&SEL[l.id]}).map(function(l){return l.id});openMov({tipo:t.dataset.t,persona:t.dataset.p,ids:ids})}
+  else if(a==='mtodo'){readModal();M.soloSel=false;drawModal()}
+  else if(a==='codnom')openCodNom(t.dataset.l);
+  else if(a==='codnomsave')guardarCodNom();
   else if(a==='pfil'){var pp=t.dataset.p;PFILT[pp]=PFILT[pp]===t.dataset.f?'':t.dataset.f;if(PFILT[pp])OPEN['p:'+pp]=true;render()}
   else if(a==='entrega'){try{window.parent.rnAbrir()}catch(e){openMov({})}}
   else if(a==='nuevo')openMov({});
@@ -9496,6 +9568,7 @@ document.addEventListener('change',function(ev){
 document.addEventListener('input',function(ev){
   var t=ev.target;
   if(t.id==='fPers'){FILT.pers=t.value;render()}
+  else if(t.dataset&&t.dataset.pq!==undefined){PQ[t.dataset.pq]=t.value;render()}
   else if(t.id==='fOb'){FILT.oobra=t.value;render()}
   else if(t.id==='fHist'){FILT.q=t.value;render()}
   else if(t.id==='fRem'){FILT.rq=t.value;render()}
