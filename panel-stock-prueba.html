@@ -7467,6 +7467,12 @@ button.badge.on{border-color:currentColor;box-shadow:0 0 0 1px currentColor}
 .rdet{grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:0 0 4px}
 .rdet.uno{grid-template-columns:1fr}
 .rnuevo-tag{background:var(--ok-bg);color:var(--ok-fg)}
+.cacts{margin-top:3px;font-family:inherit;white-space:nowrap}
+.cacts button{background:none;border:0;padding:0;font-size:11px;color:var(--txt-dim);cursor:pointer;font-family:inherit;text-decoration:underline dotted}
+.cacts button:hover{color:var(--amber)}
+.tp .ed{width:34px;text-align:center}
+.edbtn{background:none;border:1px solid transparent;border-radius:6px;color:var(--txt-dim);cursor:pointer;font-size:14px;padding:2px 6px}
+.edbtn:hover{border-color:var(--line);color:inherit}
 .rnotabtn{font-size:12px;color:var(--txt-dim);opacity:.7;padding:0;justify-self:start}.rnotabtn:hover{opacity:1}
 .selbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0;padding:8px 10px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft)}
 .selbar b{margin-right:6px}
@@ -7545,6 +7551,7 @@ var TIPOS={
   RECLASIFICA:{lbl:'Cambio: consumible / herramienta',dir:'sys',cls:'dim'},
   NO_LLEVA_CODIGO:{lbl:'Se decidió: no lleva código',dir:'sys',cls:'dim'},
   REGULARIZA:{lbl:'Regulariza remito',dir:'sys',cls:'dim'},
+  CAMBIO_NOMBRE:{lbl:'Cambio de nombre',dir:'sys',cls:'dim'},
   ANULA:{lbl:'Anulación',dir:'sys',cls:'dim'},
   RELEVAMIENTO:{lbl:'Relevamiento',dir:'sys',cls:'co'},
   OBRA_FIN:{lbl:'Obra terminada',dir:'sys',cls:'bad'},
@@ -8384,6 +8391,7 @@ function analizar(){
     if(e.tipo==='OBRA_REABRE'){obras[e.obra]={estado:'ACTIVA',fin:'',obs:e.obs};return}
     if(e.tipo==='SEGUIMIENTO'){segs[e.obra+'|'+e.persona]=e;return}
     if(e.tipo==='RELEVAMIENTO'){relev[e.persona]=e;e.items.forEach(function(it){if(it.res==='NO_ENC')ne[it.lineId]=e.fecha;else delete ne[it.lineId]});return}
+    if(e.tipo==='CAMBIO_NOMBRE'){(e.items||[]).forEach(function(it){var l=byId[it.lineId];if(l)l.desc=it.desc});return}
     if(e.tipo==='REGULARIZA'){reg[e.refEv]=e;lines.forEach(function(l){if(l.srcEv===e.refEv){l.remito=e.remito;l.remSN=false;l.regularizado=true}});return}
     e.items.forEach(function(it,i){
       if(d==='out'){
@@ -8509,7 +8517,7 @@ function pfilPasa(l,f){
 function pillsPersona(ls,p,f){
   var cod=0,sc=0,nl=0,co=0,old=0,sn=0;
   ls.forEach(function(l){if(l.itemTipo==='COD')cod+=l.restante;else if(l.itemTipo==='SC'){if(l.noLleva)nl+=l.restante;else sc+=l.restante}else co++;if(dias(l.fecha)>45)old++;if(l.remSN)sn++});
-  var b=function(k,cls,txt,ver){return ver?'<button type="button" class="badge '+cls+(f===k?' on':'')+'" data-act="pfil" data-p="'+esc(p)+'" data-f="'+k+'" title="'+(f===k?'Ver todo':'Ver solo estos')+'">'+txt+'</button> ':''};
+  var b=function(k,cls,txt,ver){return ver?'<button type="button" class="badge '+cls+(f===k?' on':'')+'" data-act="pfil" data-k="'+esc(p)+'" data-f="'+k+'" title="'+(f===k?'Ver todo':'Ver solo estos')+'">'+txt+'</button> ':''};
   return b('COD','cod',cod+' con código',true)+b('SC','sc',sc+' por codificar',true)+b('NL','dim',nl+' no llevan código',nl)+b('CONS','co',co+' consumibles',true)+b('OLD','bad',old+' con +45 días',old)+b('SN','bad',sn+' remito S/N',sn);
 }
 // Código escrito dentro del nombre (ej. "CINTA METRICA X 5 MTS UYUSTOOLS HER-112")
@@ -8519,24 +8527,99 @@ function destinoTxt(l){
   if(l.tipoMov==='TRASLADO'||l.tipoMov==='REPARACION'||l.tipoMov==='PARA_SERVICIO')d+='<br><small>'+esc(TIPOS[l.tipoMov].lbl)+'</small>';
   return d;
 }
-function tablaPersona(ls){
+function codCelda(l){
+  if(l.codigo)return esc(l.codigo);
+  if(l.itemTipo==='SC'&&l.noLleva)return '<small style="color:var(--txt-dim)">No lleva</small><div class="cacts"><button type="button" data-act="nocodundo" data-l="'+esc(l.id)+'" title="Volver a ponerla como pendiente de código">deshacer</button></div>';
+  if(l.itemTipo==='SC')return (codigoEnNombre(l.desc)?'<button type="button" class="cnom" data-act="codnom" data-l="'+esc(l.id)+'" title="Parece que el nombre tiene un código. Tocá para revisarlo y confirmarlo.">!</button>':'<small style="color:var(--txt-dim)">—</small>')
+    +'<div class="cacts"><button type="button" data-act="cod" data-l="'+esc(l.id)+'" title="Darle un código nuevo">Codificar</button> · <button type="button" data-act="nocod" data-l="'+esc(l.id)+'" title="Esta herramienta no necesita código">No lleva</button></div>';
+  return '<small style="color:var(--txt-dim)">—</small>';
+}
+function tablaPersona(ls,opt){
+  opt=opt||{};
   if(!ls.length)return '<div class="empty">No hay renglones con esa etiqueta.</div>';
-  var h='<div class="tw"><table class="tp"><tr><th class="ck"></th><th>Código</th><th>Ítem</th><th class="num">Cant.</th><th>Destino</th><th>Remito</th><th>Antigüedad</th><th>Movimientos</th></tr>';
+  var h='<div class="tw"><table class="tp"><tr><th class="ck"></th><th>Código</th><th>Ítem</th><th class="num">Cant.</th>'+(opt.persona?'<th>Persona</th>':'<th>Destino</th>')+'<th>Remito</th><th>Antigüedad</th><th class="ed"></th></tr>';
   ls.forEach(function(l){
     var on=!!SEL[l.id];
-    var cod=l.codigo?esc(l.codigo):'';
-    if(!cod&&l.itemTipo==='SC'&&!l.noLleva&&codigoEnNombre(l.desc))cod='<button type="button" class="cnom" data-act="codnom" data-l="'+esc(l.id)+'" title="Parece que el nombre tiene un código. Tocá para revisarlo y confirmarlo.">!</button>';
+    var cod=codCelda(l);
     var rem=l.remSN?'<span class="rem sn">S/N</span><details class="nota"><summary title="Ver por qué">!</summary><div>'+esc(l.motivo||'Sin número de remito')+'</div></details>':remTag(l.remito,false);
     var d=dias(l.fecha);
     h+='<tr'+(on?' class="on"':'')+'><td class="ck"><input type="checkbox" data-act="psel" data-l="'+esc(l.id)+'"'+(on?' checked':'')+' title="Seleccionar para un movimiento"></td><td class="cod">'+(cod||'<small style="color:var(--txt-dim)">—</small>')+'</td>'
      +'<td>'+grupoTxt(l.itemTipo,l)+'<span class="itn"><b>'+esc(l.desc)+'</b></span>'+(l.origen?'<small>↳ '+esc(l.origen)+'</small>':'')+'</td>'
      +'<td class="num"><b>'+l.restante+'</b> '+(l.itemTipo==='CONS'?esc(l.unidad):'')+(l.restante!==l.cant?'<br><small>de '+l.cant+'</small>':'')+'</td>'
-     +'<td>'+destinoTxt(l)+'</td>'
+     +'<td>'+(opt.persona?esc(l.persona):destinoTxt(l))+'</td>'
      +'<td class="remc">'+rem+'</td>'
      +'<td>'+(l.fecha?'<span class="age '+(d>45?'old':d>20?'mid':'')+'" title="Desde el '+fmtF(l.fecha)+'">'+d+' días</span><br><small>'+fmtF(l.fecha)+'</small>':'<small>sin fecha</small>')+'</td>'
-     +'<td>'+lineaAcciones(l)+'</td></tr>';
+     +'<td class="ed"><button type="button" class="edbtn" data-act="pedit" data-l="'+esc(l.id)+'" title="Editar nombre o tipo">✎</button></td></tr>';
   });
   return h+'</table></div>';
+}
+
+/* ---- tarjeta de grupo (persona u obra) con filtros, buscador y selección ---- */
+function grupoLineas(k,A){
+  A=A||analizar();var n=k.slice(2);
+  return A.open.filter(function(l){return k.charAt(0)==='p'?l.persona===n:(l.obra||'(sin obra · a cargo general)')===n});
+}
+function grupoCuerpo(k,ls,opt){
+  var f=PFILT[k]||'',q=U(PQ[k]||''),h='';
+  var vis=ls.filter(function(l){return pfilPasa(l,f)&&(!q||U((l.codigo||'')+' '+l.desc+' '+codigoEnNombre(l.desc)+' '+(opt.persona?l.persona:'')).indexOf(q)>=0)}).sort(function(a,b){return a.fecha<b.fecha?-1:1});
+  h+='<input type="search" class="pq" id="pq'+hash(k)+'" data-pq="'+esc(k)+'" placeholder="Buscar por nombre o código'+(opt.persona?' o persona':'')+'…" value="'+esc(PQ[k]||'')+'">';
+  if(f)h+='<div class="pfil-nota">Mostrando solo: <b>'+esc(PFIL_NOM[f])+'</b> ('+vis.length+' de '+ls.length+' renglones). Tocá la etiqueta de nuevo para ver todo.</div>';
+  var sel=ls.filter(function(l){return SEL[l.id]});
+  if(sel.length)h+='<div class="selbar"><b>'+sel.length+' seleccionado(s)</b>'
+    +'<button class="btn sm okb" data-act="pmov" data-t="DEVUELTO" data-k="'+esc(k)+'">Devolver</button>'
+    +'<button class="btn sm sec" data-act="pmov" data-t="CONSUMIDO" data-k="'+esc(k)+'">Consumido</button>'
+    +'<button class="btn sm sec" data-act="pmov" data-t="TRASLADO" data-k="'+esc(k)+'">Traspasar</button>'
+    +'<button class="btn sm sec" data-act="pmov" data-t="REPARACION" data-k="'+esc(k)+'">A reparar</button>'
+    +'<button class="btn sm ghost" data-act="pselno" data-k="'+esc(k)+'">Quitar selección</button></div>';
+  return h+tablaPersona(vis,opt);
+}
+/* ---- editar nombre o tipo de un renglón ---- */
+function openEdit(lineId){
+  var l=analizar().byId[lineId];if(!l)return;
+  M={edit:true,lineId:lineId,desc:l.desc,err:''};drawEdit();
+}
+function drawEdit(){
+  var l=analizar().byId[M.lineId];if(!l){M=null;$('modal').innerHTML='';return}
+  var h='<div class="mback"><div class="modal"><h3>Editar</h3>'
+   +'<div class="box">'+grupoTxt(l.itemTipo,l)+' <b>'+esc(l.codigo||'')+'</b> '+esc(l.desc)+'<br><small>'+esc(l.persona)+' · '+(l.obra?esc(l.obra):'General')+' · remito '+esc(l.remito)+' · '+fmtF(l.fecha)+'</small></div>';
+  if(l.itemTipo==='COD')h+='<div class="infobox">El nombre de una herramienta con código viene del <b>listado de herramientas</b>. Si está mal, corregilo ahí'+(esGerencia()?' o en <b>Corregir herramienta</b>':'')+'.</div>';
+  else{
+    h+='<div class="row one"><label>Nombre<input id="ed_desc" value="'+esc(M.desc)+'"></label></div><small>Queda guardado como movimiento "cambio de nombre" con lo que decía antes.</small>'
+     +'<h4>Tipo</h4><div class="acts">'+(l.itemTipo==='CONS'
+       ?'<button class="btn sm sec" data-act="edrecl" data-l="'+esc(l.id)+'">No es consumible: es una herramienta que se devuelve</button>'
+       :'<button class="btn sm sec" data-act="edrecl" data-l="'+esc(l.id)+'">Es consumible (se gasta)</button>')+'</div>';
+  }
+  if(M.err)h+='<div class="err">'+esc(M.err)+'</div>';
+  h+='<div class="foot"><button class="btn ghost" data-act="mcancel">Cerrar</button>'+(l.itemTipo==='COD'?'':'<button class="btn" data-act="edsave">Guardar nombre</button>')+'</div></div></div>';
+  $('modal').innerHTML=h;
+}
+function guardarEdit(){
+  var l=analizar().byId[M.lineId];if(!l)return;
+  var d=U($('ed_desc').value).trim();
+  if(!d){M.err='Falta el nombre.';M.desc='';drawEdit();return}
+  if(d===l.desc){M=null;$('modal').innerHTML='';return}
+  S.ev.push({id:nuevoId(),ts:Date.now(),fecha:hoy(),tipo:'CAMBIO_NOMBRE',persona:l.persona,personaDest:'',obra:l.obra||'',remito:'',remSN:false,motivo:'',obs:'Antes: '+l.desc,items:[{itemTipo:l.itemTipo,key:l.key,codigo:'',desc:d,descAntes:l.desc,unidad:l.unidad,cant:l.restante,lineId:l.id}],user:'demo'});
+  save();M=null;$('modal').innerHTML='';render();toast('Nombre cambiado');
+}
+/* ---- imprimir lo que tiene a cargo una persona u obra ---- */
+function imprimirGrupo(k){
+  var A=analizar(),ls=grupoLineas(k,A).sort(function(a,b){return (a.codigo||'~')<(b.codigo||'~')?-1:(a.codigo||'~')>(b.codigo||'~')?1:(a.desc<b.desc?-1:1)});
+  var esP=k.charAt(0)==='p',n=k.slice(2);
+  var tipoTxt=function(l){return l.itemTipo==='COD'?'Con código':l.itemTipo==='CONS'?'Consumible':l.noLleva?'No lleva código':'Por codificar'};
+  var filas=ls.map(function(l,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(l.codigo||'')+'</td><td>'+esc(l.desc)+'<div class="t">'+tipoTxt(l)+'</div></td><td class="n">'+l.restante+(l.itemTipo==='CONS'?' '+esc(l.unidad):'')+'</td><td>'+(esP?(l.obra?esc(l.obra):'General'):esc(l.persona))+'</td><td>'+esc(l.remito||'')+'</td><td>'+fmtF(l.fecha)+'</td><td class="ok"></td></tr>'}).join('');
+  var html='<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>'+esc((esP?'A cargo de ':'Obra ')+n)+'</title><style>'
+   +'body{font-family:Arial,sans-serif;color:#111;margin:24px;font-size:12px}h1{font-size:18px;margin:0}.sub{color:#555;margin:4px 0 14px}'
+   +'table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:5px 6px;text-align:left;vertical-align:top}th{background:#eee;font-size:11px}'
+   +'td.n{text-align:right;white-space:nowrap}td.ok{width:50px}.t{font-size:10px;color:#666}.firmas{display:flex;gap:40px;margin-top:50px}.firmas div{flex:1;border-top:1px solid #333;padding-top:4px;text-align:center;font-size:11px}'
+   +'@media print{body{margin:10mm}button{display:none}}</style></head><body>'
+   +'<h1>RPM Construcciones · '+(esP?'Herramientas a cargo de '+esc(n):'Herramientas en '+esc(n))+'</h1>'
+   +'<div class="sub">Impreso el '+fmtF(hoy())+' · '+ls.length+' renglón(es)</div>'
+   +'<table><tr><th>#</th><th>Código</th><th>Herramienta / ítem</th><th>Cant.</th><th>'+(esP?'Obra / destino':'Persona')+'</th><th>Remito</th><th>Desde</th><th>Control</th></tr>'+filas+'</table>'
+   +'<div class="firmas"><div>Firma '+(esP?esc(n):'responsable')+'</div><div>Aclaración</div><div>Fecha</div></div>'
+   +'<p><button onclick="print()">Imprimir</button></p><scr'+'ipt>setTimeout(function(){print()},300)</scr'+'ipt></body></html>';
+  var w=window.open('','_blank');
+  if(!w){toast('El navegador bloqueó la ventana para imprimir: permití ventanas emergentes.');return}
+  w.document.open();w.document.write(html);w.document.close();
 }
 
 function sinCodigoEnNombre(desc,cod){
@@ -8583,23 +8666,10 @@ function vPersonas(A){
    +'<div class="toolbar"><input type="search" id="fPers" placeholder="Buscar persona…" value="'+esc(FILT.pers)+'"></div>';
   if(!nombres.length)return h+'<div class="empty">No hay personas con herramientas a cargo.</div>';
   nombres.forEach(function(p){
-    var ls=map[p],open=OPEN['p:'+p],f=PFILT[p]||'';
-    h+='<div class="card"><div class="h"><div><button class="link" data-act="tog" data-k="p:'+esc(p)+'"><b>'+(open?'▾ ':'▸ ')+esc(p)+'</b></button><div class="pills">'+pillsPersona(ls,p,f)+'</div></div>'
-     +'<div class="acts"><button class="btn sm" data-act="mov" data-t="A_CARGO" data-p="'+esc(p)+'">+ Entregar</button><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-p="'+esc(p)+'">Devolver varios</button></div></div>';
-    if(open){
-      var q=U(PQ[p]||'');
-      var vis=ls.filter(function(l){return pfilPasa(l,f)&&(!q||U((l.codigo||'')+' '+l.desc+' '+codigoEnNombre(l.desc)).indexOf(q)>=0)}).sort(function(a,b){return a.fecha<b.fecha?-1:1});
-      h+='<input type="search" class="pq" id="pq'+hash(p)+'" data-pq="'+esc(p)+'" placeholder="Buscar por nombre o código…" value="'+esc(PQ[p]||'')+'">';
-      if(f)h+='<div class="pfil-nota">Mostrando solo: <b>'+esc(PFIL_NOM[f])+'</b> ('+vis.length+' de '+ls.length+' renglones). Tocá la etiqueta de nuevo para ver todo.</div>';
-      var sel=ls.filter(function(l){return SEL[l.id]});
-      if(sel.length)h+='<div class="selbar"><b>'+sel.length+' seleccionado(s)</b>'
-        +'<button class="btn sm okb" data-act="pmov" data-t="DEVUELTO" data-p="'+esc(p)+'">Devolver</button>'
-        +'<button class="btn sm sec" data-act="pmov" data-t="CONSUMIDO" data-p="'+esc(p)+'">Consumido</button>'
-        +'<button class="btn sm sec" data-act="pmov" data-t="TRASLADO" data-p="'+esc(p)+'">Traspasar</button>'
-        +'<button class="btn sm sec" data-act="pmov" data-t="REPARACION" data-p="'+esc(p)+'">A reparar</button>'
-        +'<button class="btn sm ghost" data-act="pselno" data-p="'+esc(p)+'">Quitar selección</button></div>';
-      h+=tablaPersona(vis);
-    }
+    var k='p:'+p,ls=map[p],open=OPEN[k],f=PFILT[k]||'';
+    h+='<div class="card"><div class="h"><div><button class="link" data-act="tog" data-k="'+esc(k)+'"><b>'+(open?'▾ ':'▸ ')+esc(p)+'</b></button><div class="pills">'+pillsPersona(ls,k,f)+'</div></div>'
+     +'<div class="acts"><button class="btn sm" data-act="mov" data-t="A_CARGO" data-p="'+esc(p)+'">+ Entregar</button><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-p="'+esc(p)+'">Devolver varios</button><button class="btn sm ghost" data-act="pimp" data-k="'+esc(k)+'" title="Imprimir lo que tiene a cargo, con lugar para firmar">🖨 Imprimir</button></div></div>';
+    if(open)h+=grupoCuerpo(k,ls,{});
     h+='</div>';
   });
   return h;
@@ -8615,12 +8685,12 @@ function vObras(A){
    +'<div class="toolbar"><input type="search" id="fOb" placeholder="Buscar obra…" value="'+esc(FILT.oobra)+'"></div>';
   if(!nombres.length)h+='<div class="empty">Sin herramientas en obras.</div>';
   nombres.forEach(function(o){
-    var ls=map[o],open=OPEN['o:'+o];
+    var k='o:'+o,ls=map[o],open=OPEN[k];
     var porP={};ls.forEach(function(l){porP[l.persona]=1});
-    h+='<div class="card"><div class="h"><div><button class="link" data-act="tog" data-k="o:'+esc(o)+'"><b>'+(open?'▾ ':'▸ ')+esc(o)+'</b></button><div class="pills">'+resumenCuentas(ls)+' <span class="badge dim">'+Object.keys(porP).length+' persona(s)</span>'+(A.obras[o]&&A.obras[o].estado==='TERMINADA'?' <span class="badge bad">OBRA TERMINADA '+fmtF(A.obras[o].fin)+'</span>':'')+'</div></div>'
-     +'<div class="acts"><button class="btn sm" data-act="mov" data-t="PARA_OBRA" data-o="'+esc(o)+'">+ Enviar a esta obra</button><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-o="'+esc(o)+'">Cerrar / devolver</button>'+(o.charAt(0)==='('?'':(A.obras[o]&&A.obras[o].estado==='TERMINADA'?'<button class="btn sm ghost" data-act="reabre" data-o="'+esc(o)+'">Reabrir</button>':'<button class="btn sm warn" data-act="fin" data-o="'+esc(o)+'">Marcar terminada</button>'))+'</div></div>';
+    h+='<div class="card"><div class="h"><div><button class="link" data-act="tog" data-k="'+esc(k)+'"><b>'+(open?'▾ ':'▸ ')+esc(o)+'</b></button><div class="pills">'+pillsPersona(ls,k,PFILT[k]||'')+' <span class="badge dim">'+Object.keys(porP).length+' persona(s)</span>'+(A.obras[o]&&A.obras[o].estado==='TERMINADA'?' <span class="badge bad">OBRA TERMINADA '+fmtF(A.obras[o].fin)+'</span>':'')+'</div></div>'
+     +'<div class="acts"><button class="btn sm" data-act="mov" data-t="PARA_OBRA" data-o="'+esc(o)+'">+ Enviar a esta obra</button><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-o="'+esc(o)+'">Cerrar / devolver</button><button class="btn sm ghost" data-act="pimp" data-k="'+esc(k)+'" title="Imprimir lo que hay en esta obra">🖨 Imprimir</button>'+(o.charAt(0)==='('?'':(A.obras[o]&&A.obras[o].estado==='TERMINADA'?'<button class="btn sm ghost" data-act="reabre" data-o="'+esc(o)+'">Reabrir</button>':'<button class="btn sm warn" data-act="fin" data-o="'+esc(o)+'">Marcar terminada</button>'))+'</div></div>';
     if(cons[o]){h+='<div class="pills">'+Object.keys(cons[o]).map(function(k){return '<span class="badge co">Consumido: '+esc(k)+' × '+cons[o][k]+'</span>'}).join('')+'</div>'}
-    if(open)h+=tablaLineas(ls,{persona:true,obra:false});
+    if(open)h+=grupoCuerpo(k,ls,{persona:true});
     h+='</div>';
   });
   var solo=Object.keys(cons).filter(function(o){return !map[o]});
@@ -8942,6 +9012,12 @@ function relInicial(){
 }
 /* ----- Relevar a una persona ----- */
 var R=null,G=null;
+/* redibuja la ventana sin volver arriba de todo */
+function ponerModal(h){
+  var m=$('modal'),v=m.querySelector('.modal'),top=v?v.scrollTop:0;
+  m.innerHTML=h;
+  var v2=m.querySelector('.modal');if(v2&&top)v2.scrollTop=top;
+}
 function openRelev(persona){
   var A=analizar(),ls=A.open.filter(function(l){return l.persona===persona});
   R={persona:persona,fecha:hoy(),res:{},dest:{},nota:{},verNota:{},remito:'',sn:false,motivo:'DEVOLUCIÓN DURANTE RELEVAMIENTO',obs:'',nuevos:[],ntipo:'',ndesc:'',ncant:1,err:''};
@@ -8985,7 +9061,7 @@ function drawRelev(){
   h+='</div>';
   if(R.err)h+='<div class="err">'+esc(R.err)+'</div>';
   h+='<div class="foot"><button class="btn ghost" data-act="mcancel">Cancelar</button><button class="btn" data-act="relsave">Guardar relevamiento</button></div></div></div>';
-  $('modal').innerHTML=h;
+  ponerModal(h);
 }
 function readRelev(){
   var g=function(id){var e=$(id);return e?e.value:null},v;
@@ -9322,7 +9398,7 @@ function drawModal(){
   if(M.warn)h+='<div class="warnbox">'+esc(M.warn)+'</div>';
   if(M.err)h+='<div class="err">'+esc(M.err)+'</div>';
   h+='<div class="foot"><button class="btn ghost" data-act="mcancel">Cancelar</button><button class="btn" data-act="msave">Guardar movimiento</button></div></div></div>';
-  $('modal').innerHTML=h;
+  ponerModal(h);
 }
 /* ----- Personal y códigos (los guarda el panel de afuera: hojas "CIRC Personal" y "CIRC Referencia") ----- */
 function catalogo(){try{return (parent.__cxCatalogo&&parent.__cxCatalogo())||{personas:[],siglas:[]}}catch(e){return{personas:[],siglas:[]}}}
@@ -9516,12 +9592,18 @@ document.addEventListener('click',function(ev){
   var a=t.dataset.act;
   if(a==='tog'){OPEN[t.dataset.k]=!OPEN[t.dataset.k];render()}
   else if(a==='psel'){if(t.checked)SEL[t.dataset.l]=1;else delete SEL[t.dataset.l];render()}
-  else if(a==='pselno'){analizar().open.forEach(function(l){if(l.persona===t.dataset.p)delete SEL[l.id]});render()}
-  else if(a==='pmov'){var ids=analizar().open.filter(function(l){return l.persona===t.dataset.p&&SEL[l.id]}).map(function(l){return l.id});openMov({tipo:t.dataset.t,persona:t.dataset.p,ids:ids})}
+  else if(a==='pselno'){grupoLineas(t.dataset.k).forEach(function(l){delete SEL[l.id]});render()}
+  else if(a==='pmov'){var gl=grupoLineas(t.dataset.k).filter(function(l){return SEL[l.id]}),pp={};gl.forEach(function(l){pp[l.persona]=1});
+    if(Object.keys(pp).length>1)toast('Elegí cosas de una sola persona por vez (hay de '+Object.keys(pp).length+' personas).');
+    else if(gl.length)openMov({tipo:t.dataset.t,persona:gl[0].persona,ids:gl.map(function(l){return l.id})})}
+  else if(a==='pimp')imprimirGrupo(t.dataset.k);
+  else if(a==='pedit')openEdit(t.dataset.l);
+  else if(a==='edsave')guardarEdit();
+  else if(a==='edrecl'){var lid=t.dataset.l;M=null;$('modal').innerHTML='';reclasificar(lid)}
   else if(a==='mtodo'){readModal();M.soloSel=false;drawModal()}
   else if(a==='codnom')openCodNom(t.dataset.l);
   else if(a==='codnomsave')guardarCodNom();
-  else if(a==='pfil'){var pp=t.dataset.p;PFILT[pp]=PFILT[pp]===t.dataset.f?'':t.dataset.f;if(PFILT[pp])OPEN['p:'+pp]=true;render()}
+  else if(a==='pfil'){var pk=t.dataset.k;PFILT[pk]=PFILT[pk]===t.dataset.f?'':t.dataset.f;if(PFILT[pk])OPEN[pk]=true;render()}
   else if(a==='entrega'){try{window.parent.rnAbrir()}catch(e){openMov({})}}
   else if(a==='nuevo')openMov({});
   else if(a==='mov')openMov({tipo:t.dataset.t,persona:t.dataset.p,obra:(t.dataset.t==='PARA_OBRA'?t.dataset.o:''),filtroObra:t.dataset.fo||(t.dataset.t==='DEVUELTO'?t.dataset.o:''),lineId:t.dataset.l,all:t.dataset.all==='1',same:t.dataset.same==='1'});
@@ -9559,7 +9641,7 @@ document.addEventListener('click',function(ev){
       else{var ex=R.nuevos.filter(function(n){return n.codigo}).map(function(n){return n.codigo});for(var k=0;k<nc;k++){var cd=nextCodigo(nt,ex);ex.push(cd);R.nuevos.push({itemTipo:'COD',codigo:cd,desc:nd,cant:1})}}
       R.err='';R.ndesc='';R.ncant=1;
     }
-    drawRelev()}
+    drawRelev();var nd2=$('r_ndesc');if(nd2&&!R.err)nd2.focus({preventScroll:true})}
   else if(a==='rvernota'){readRelev();R.verNota[t.dataset.l]=true;drawRelev();var ni=document.querySelector('[data-rnota="'+t.dataset.l+'"]');if(ni)ni.focus()}
   else if(a==='rdelnuevo'){readRelev();R.nuevos.splice(+t.dataset.i,1);drawRelev()}
   else if(a==='relsave')guardarRelev();
