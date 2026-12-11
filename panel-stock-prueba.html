@@ -3346,6 +3346,37 @@ function imprimirPdfHerramientasActual(){
             return coincidencias.length ? coincidencias : list;
         }
 
+        // Si la búsqueda es una medida (ej: 3x35/16), NO se saca ningún resultado:
+        // se ordenan primero los que más coinciden y después los que más se acercan.
+        // Devuelve 0 si la búsqueda no es una medida (no cambia el orden).
+        function puntajeMedida(item, query, campos) {
+            const q = normalizeText(query).trim();
+            if (!/\d\s*[x×*\/]\s*\d/.test(q)) return 0;
+            const sep = s => s.replace(/(\d)\s*[x×*]\s*(\d)/g, '$1 x $2').replace(/[^a-z0-9]+/g, ' ').trim();
+            const texto = normalizeText(campos.map(f => item[f] || '').join(' '));
+            // 1) Escrita igual (ignorando espacios y símbolos): lo más alto
+            if (texto.replace(/[^a-z0-9]/g, '').includes(q.replace(/[^a-z0-9]/g, ''))) return 1000;
+            const qs = sep(q), ts = ' ' + sep(texto) + ' ';
+            const numeros = qs.split(' ').filter(t => /^\d+$/.test(t));
+            if (!numeros.length) return 0;
+            let puntos = 0, pos = 0, enOrden = true;
+            numeros.forEach(n => {
+                const i = ts.indexOf(' ' + n + ' ', pos);
+                if (i >= 0) { puntos += 10; pos = i + n.length + 1; }
+                else { enOrden = false; if (ts.includes(' ' + n + ' ')) puntos += 5; }
+            });
+            if (enOrden) puntos += 20;
+            // 2) Pares tipo "3x35" juntos y en ese orden
+            (qs.match(/\d+ x \d+/g) || []).forEach(p => { if (ts.includes(' ' + p + ' ')) puntos += 15; });
+            return puntos;
+        }
+
+        function ordenarPorMedida(list, query, campos) {
+            const p = new Map(list.map(it => [it, puntajeMedida(it, query, campos)]));
+            if (![...p.values()].some(v => v > 0)) return list;
+            return list.slice().sort((a, b) => p.get(b) - p.get(a));
+        }
+
         function depOf(x) {
             if (x.stock_actual !== undefined) {               // es un producto de stock
                 return String(x.ubicacion_deposito || '').trim().toUpperCase();
@@ -3380,7 +3411,12 @@ function imprimirPdfHerramientasActual(){
                 list = list.filter(p => matchesSearch(p, ui.search, ['descripcion', 'marca', 'familia', 'id']));
                 list = enfocarFamiliaExacta(list, ui.search);
             }
+            const camposMedida = ['descripcion', 'marca', 'familia', 'id'];
+            const puntosMedida = new Map();
+            if (ui.search) list.forEach(p => puntosMedida.set(p, puntajeMedida(p, ui.search, camposMedida)));
             list = list.slice().sort((a, b) => {
+                const dMedida = (puntosMedida.get(b) || 0) - (puntosMedida.get(a) || 0);
+                if (dMedida) return dMedida; // medida buscada: los más parecidos primero
                 if (ui.sortKey === 'seleccion') {
                     const aSel = state.selectedIds.has(a.id) ? 1 : 0;
                     const bSel = state.selectedIds.has(b.id) ? 1 : 0;
@@ -5614,6 +5650,7 @@ function imprimirPdfHerramientasActual(){
             })
                 .sort((a, b) => a.descripcion.localeCompare(b.descripcion, 'es', { sensitivity: 'base' }));
             lista = enfocarFamiliaExacta(lista, buscar);
+            lista = ordenarPorMedida(lista, buscar, ['familia', 'descripcion', 'marca']);
             reporteSalidaPorId.clear();
             reporteGrupos.clear();
             const body = document.getElementById('reporteBody');

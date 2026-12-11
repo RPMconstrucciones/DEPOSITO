@@ -2,7 +2,7 @@
 
 Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trabajar. El manual fijo del proyecto está en `CLAUDE.md`.
 
-**Última actualización:** 09/12/2026
+**Última actualización:** 11/12/2026
 
 **Versión del panel (`panel-stock.html`): v1.0.1** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.0.1 → 1.0.2); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
@@ -120,6 +120,7 @@ Opinión (con el contexto del panel):
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 11/12/2026 | INSPIRON | `panel-stock-prueba.html`: se pasó la búsqueda por medida del panel oficial (v1.0.1), igual que allá: en la tabla de stock y en "Salidas acumuladas" los que coinciden igual van primero y después los más parecidos. Probado en el navegador con datos de prueba: ordena igual que `panel-stock.html`. `panel-stock-prueba-1.html` no se tocó (Franco pidió solo el de prueba). Sin commit. |
 | 09/12/2026 | PC principal | **v1.0.1** de `panel-stock.html`: la búsqueda de medidas (ej. 3x35/16) ahora ordena primero los que coinciden igual y después los más parecidos, sin sacar resultados (antes salían cables que no eran). Se agregó el número de versión abajo del menú lateral y las reglas para subirlo. Probado con descripciones reales en un script aparte; falta verlo en el panel con todos los datos. |
 | 09/12/2026 | PC principal | Resumen del circuito más claro: "material" pasó a "herramientas", cada recuadro tiene su explicación (cuándo vence un relevamiento, qué son las no encontradas) y la pestaña "Sin código" pasó a **Por codificar** con el botón **No lleva código** (y deshacer). Probado en simulación con los datos reales. Solo cambia el panel: no hay que tocar el script. Explicaciones y la duda de consumibles anotadas arriba. |
 | 08/12/2026 | PC principal | **Hojas nuevas (v5)**: pocas hojas y sin copias de los Excel, sin `CIRC Ajustes`, control de relevamientos con plazos editables, stock sin código, y "Corregir herramienta" para gerencia. Probado con el script contra una planilla simulada y el panel con los datos reales (entrega, corrección y deshacer, volver al inicio; Stock real sin cambios). **Falta** publicar el script, subir el panel y volver a cargar los dos Excel. |
