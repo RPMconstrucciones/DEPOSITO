@@ -7461,6 +7461,13 @@ button.badge.on{border-color:currentColor;box-shadow:0 0 0 1px currentColor}
 .tp tr.on td{background:var(--accent-soft)}
 .pq{margin-top:8px;max-width:280px;padding:5px 10px;font-size:13px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;opacity:.85}
 .pq:focus{opacity:1}
+.vl th,.vl td{border-left:1px solid var(--line)}.vl th:first-child,.vl td:first-child{border-left:0}
+.relbusca{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.relbusca input{max-width:300px}
+.rdet{grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:0 0 4px}
+.rdet.uno{grid-template-columns:1fr}
+.rnuevo-tag{background:var(--ok-bg);color:var(--ok-fg)}
+.rnotabtn{font-size:12px;color:var(--txt-dim);opacity:.7;padding:0;justify-self:start}.rnotabtn:hover{opacity:1}
 .selbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0;padding:8px 10px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft)}
 .selbar b{margin-right:6px}
 .modal .foot{position:sticky;bottom:-16px;background:var(--bg-elev);padding:10px 0 4px;border-top:1px solid var(--line)}
@@ -8769,6 +8776,13 @@ function contadores(A){
 }
 
 /* ----- Vista: Relevamientos ----- */
+// Lugar (taller, depósito, obrador…) o persona. Si el nombre está en el listado de personal es persona.
+var LUGAR_RX=/^(TALLER|DEP[OÓ]SITO|DEPO\b|PA[NÑ]OL|OBRADOR|OBRA\b|OFICINA|GALP[OÓ]N|SECTOR|CAMIONETA|CAMI[OÓ]N|VEH[IÍ]CULO|M[OÓ]VIL|PLANTA|ALMAC[EÉ]N|MANTENIMIENTO|HERRER[IÍ]A|CONTAINER|CONTENEDOR|BAULERA|BASE\b)/;
+function esLugar(n){
+  var u=U(n).trim();if(!u)return false;
+  if(LUGAR_RX.test(u))return true;
+  return false;
+}
 function vRelev(A){
   var rs=relevEstado(A),f=FILT.rel,c={VENCIDO:0,NUNCA:0,POR_VENCER:0,AL_DIA:0};
   rs.forEach(function(r){c[r.estado]++});
@@ -8776,13 +8790,17 @@ function vRelev(A){
    +'<div class="infobox">Cada persona con herramientas a cargo debe ser relevada cada <b>'+S.cfg.relevDias+' días</b>. El sistema calcula la próxima fecha desde el último relevamiento y avisa con '+S.cfg.avisoDias+' días de anticipación. Al relevar se marca cada línea como <b>la tiene</b>, <b>no la encontró</b> o <b>la devolvió ahora</b>, y se puede registrar lo que aparece y no figuraba.</div>';
   h+='<div class="toolbar"><button class="btn sm sec" data-act="relini">Tomar un relevamiento anterior (ej. 06/10/2026) como el primero de todos</button></div>';
   h+='<div class="chips">'+[['todos','Todos ('+rs.length+')'],['VENCIDO','Vencidos ('+c.VENCIDO+')'],['NUNCA','Nunca relevados ('+c.NUNCA+')'],['POR_VENCER','Por vencer ('+c.POR_VENCER+')'],['AL_DIA','Al día ('+c.AL_DIA+')']].map(function(x){return '<button class="chip'+(f===x[0]?' on':'')+'" data-act="relf" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
-  var vis=rs.filter(function(r){return f==='todos'||r.estado===f});
+  var rk=FILT.relk||'',rq=U(FILT.relq||'');
+  var np=rs.filter(function(r){return !esLugar(r.persona)}).length,nlg=rs.length-np;
+  h+='<div class="relbusca"><input type="search" id="fRelQ" placeholder="Buscar persona o lugar…" value="'+esc(FILT.relq||'')+'">'
+   +'<div class="chips" style="margin:0">'+[['','Todos'],['P','Personas ('+np+')'],['L','Lugares ('+nlg+')']].map(function(x){return '<button class="chip'+(rk===x[0]?' on':'')+'" data-act="relk" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div></div>';
+  var vis=rs.filter(function(r){return (f==='todos'||r.estado===f)&&(!rk||(rk==='L')===esLugar(r.persona))&&(!rq||kSuave(r.persona).indexOf(kSuave(rq))>=0||U(r.persona).indexOf(rq)>=0||rq.split(' ').filter(Boolean).every(function(w){return U(r.persona).indexOf(w)>=0}))});
   if(!vis.length)h+='<div class="empty">Nada para mostrar con este filtro.</div>';
   else{
-    h+='<div class="card tw"><table><tr><th>Persona</th><th>A cargo</th><th>Último relevamiento</th><th>Próximo</th><th>Estado</th><th></th></tr>';
+    h+='<div class="card tw"><table class="vl"><tr><th>Persona / lugar</th><th>A cargo</th><th>Último relevamiento</th><th>Próximo</th><th>Estado</th><th></th></tr>';
     vis.forEach(function(r){
       var b=r.estado==='VENCIDO'?'<span class="badge bad">VENCIDO hace '+(-r.delta)+' d</span>':r.estado==='NUNCA'?'<span class="badge bad">NUNCA RELEVADO</span>':r.estado==='POR_VENCER'?'<span class="badge sc">Le toca en '+r.delta+' d</span>':'<span class="badge ok">Al día</span>';
-      h+='<tr><td><b>'+esc(r.persona)+'</b>'+(r.ne?'<br><span class="badge bad">'+r.ne+' no encontrada(s)</span>':'')+'</td><td>'+r.n+' líneas'+(r.sc?'<br><small>'+r.sc+' por codificar</small>':'')+'</td><td>'+(r.last?fmtF(r.last)+'<br><small>hace '+r.dias+' d</small>':'<small>—</small>')+'</td><td>'+(r.due?fmtF(r.due):'<small>ya</small>')+'</td><td>'+b+'</td><td><button class="btn sm'+(r.estado==='VENCIDO'||r.estado==='NUNCA'?'':' sec')+'" data-act="relev" data-p="'+esc(r.persona)+'">Relevar ahora</button></td></tr>';
+      h+='<tr><td><b>'+esc(r.persona)+'</b>'+(esLugar(r.persona)?' <span class="badge dim">lugar</span>':'')+(r.ne?'<br><span class="badge bad">'+r.ne+' no encontrada(s)</span>':'')+'</td><td>'+r.n+' líneas'+(r.sc?'<br><small>'+r.sc+' por codificar</small>':'')+'</td><td>'+(r.last?fmtF(r.last)+'<br><small>hace '+r.dias+' d</small>':'<small>—</small>')+'</td><td>'+(r.due?fmtF(r.due):'<small>ya</small>')+'</td><td>'+b+'</td><td><button class="btn sm'+(r.estado==='VENCIDO'||r.estado==='NUNCA'?'':' sec')+'" data-act="relev" data-p="'+esc(r.persona)+'">Relevar ahora</button></td></tr>';
     });
     h+='</table></div>';
   }
@@ -8906,7 +8924,7 @@ function vIntegra(){
   return h;
 }
 function detalleEv(e){
-  if(e.tipo==='RELEVAMIENTO'){var ok=0,ne=0,dv=0;e.items.forEach(function(i){if(i.res==='NO_ENC')ne++;else if(i.res==='DEV')dv++;else ok++});return e.items.length?esc(ok+' presentes · '+ne+' no encontradas · '+dv+' devueltas'):'Relevamiento registrado'}
+  if(e.tipo==='RELEVAMIENTO'){var ok=0,ne=0,dv=0;var tr=0;e.items.forEach(function(i){if(i.res==='NO_ENC')ne++;else if(i.res==='DEV')dv++;else if(i.res==='TRAS')tr++;else ok++});return e.items.length?esc(ok+' presentes · '+ne+' no encontradas · '+dv+' devueltas'+(tr?' · '+tr+' traspasadas':'')):'Relevamiento registrado'}
   if(e.tipo==='SEGUIMIENTO')return esc(e.estadoSeg)+(e.fechaComp?' · para el '+fmtF(e.fechaComp):'');
   if(e.tipo==='OBRA_FIN'||e.tipo==='OBRA_REABRE')return esc(e.obra);
   return (e.items||[]).map(function(it){return esc(it.codigoNuevo?it.codigo+' → '+it.codigoNuevo:(it.codigo||it.desc))+' ×'+it.cant}).join('<br>');
@@ -8926,7 +8944,7 @@ function relInicial(){
 var R=null,G=null;
 function openRelev(persona){
   var A=analizar(),ls=A.open.filter(function(l){return l.persona===persona});
-  R={persona:persona,fecha:hoy(),res:{},remito:'',sn:false,motivo:'DEVOLUCIÓN DURANTE RELEVAMIENTO',obs:'',nuevos:[],err:''};
+  R={persona:persona,fecha:hoy(),res:{},dest:{},nota:{},verNota:{},remito:'',sn:false,motivo:'DEVOLUCIÓN DURANTE RELEVAMIENTO',obs:'',nuevos:[],ntipo:'',ndesc:'',ncant:1,err:''};
   ls.forEach(function(l){R.res[l.id]='OK'});
   drawRelev();
 }
@@ -8941,17 +8959,29 @@ function drawRelev(){
   else{
     h+='<div class="box">';
     ls.sort(function(a,b){return a.fecha<b.fecha?-1:1}).forEach(function(l){
-      h+='<div class="sel" style="grid-template-columns:1fr 170px"><div>'+grupoTxt(l.itemTipo,l)+' <b>'+esc(l.codigo||l.desc)+'</b> <small>× '+l.restante+(l.itemTipo==='CONS'?' '+esc(l.unidad):'')+'</small><br><small>'+(l.obra?esc(l.obra)+' · ':'')+'rem. '+esc(l.remito)+' · '+fmtF(l.fecha)+'</small></div>'
-       +'<select data-act="rres" data-l="'+esc(l.id)+'"><option value="OK"'+(R.res[l.id]==='OK'?' selected':'')+'>✔ Lo tiene</option><option value="NO_ENC"'+(R.res[l.id]==='NO_ENC'?' selected':'')+'>✖ No lo encontró</option><option value="DEV"'+(R.res[l.id]==='DEV'?' selected':'')+'>↩ Lo devolvió ahora</option></select></div>';
+      h+='<div class="sel" style="grid-template-columns:1fr 240px"><div>'+grupoTxt(l.itemTipo,l)+' <b>'+esc(l.codigo||l.desc)+'</b> <small>× '+l.restante+(l.itemTipo==='CONS'?' '+esc(l.unidad):'')+'</small><br><small>'+(l.obra?esc(l.obra)+' · ':'')+'rem. '+esc(l.remito)+' · '+fmtF(l.fecha)+'</small></div>'
+       +'<select data-act="rres" data-l="'+esc(l.id)+'"><option value="OK"'+(R.res[l.id]==='OK'?' selected':'')+'>✔ Lo tiene</option><option value="NO_ENC"'+(R.res[l.id]==='NO_ENC'?' selected':'')+'>✖ No lo encontró</option><option value="DEV"'+(R.res[l.id]==='DEV'?' selected':'')+'>↩ Lo devolvió ahora</option><option value="TRAS"'+(R.res[l.id]==='TRAS'?' selected':'')+'>⇄ Se lo pasó a otra persona</option></select>';
+      var rr=R.res[l.id]||'OK',verNota=R.verNota[l.id]||R.nota[l.id];
+      if(!verNota)h+='<div class="rdet uno"><button type="button" class="link rnotabtn" data-act="rvernota" data-l="'+esc(l.id)+'">✎ detalle</button></div>';
+      if(rr==='TRAS'||verNota)h+='<div class="rdet'+(rr==='TRAS'&&verNota?'':' uno')+'">'+(rr==='TRAS'?'<label><small>Pasa a (persona o lugar)</small><input data-rdest="'+esc(l.id)+'" list="dlRP" value="'+esc(R.dest[l.id]||'')+'" placeholder="APELLIDO NOMBRE"></label>':'')
+        +(verNota?'<label><small>Detalle</small><input data-rnota="'+esc(l.id)+'" value="'+esc(R.nota[l.id]||'')+'" placeholder="'+(rr==='TRAS'?'Ej. se la dio para la obra X el lunes':rr==='DEV'?'Ej. la trajo en mal estado':rr==='NO_ENC'?'Ej. dice que quedó en la obra X':'Ej. está con el mango flojo')+'"></label>':'')+'</div>';
+      h+='</div>';
     });
-    h+='</div>';
+    h+='</div><datalist id="dlRP">'+personasConocidas().map(function(p){return '<option value="'+esc(p)+'">'}).join('')+'</datalist>';
+    if(ls.some(function(l){return R.res[l.id]==='TRAS'}))h+='<small>Los traspasos quedan registrados con remito S/N y el motivo "traspaso detectado en relevamiento".</small>';
   }
   if(hayDev){
     h+='<div class="box"><b>Remito de la devolución</b><div class="row"><label>Nº de remito<input id="r_remito" value="'+esc(R.remito)+'" '+(R.sn?'disabled':'')+'></label><label>&nbsp;<span style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="r_sn"'+(R.sn?' checked':'')+'> Sin remito (S/N)</span></label></div>'
      +(R.sn?'<div class="warnbox">Quedará como “devolución durante relevamiento · S/N” y pendiente de regularizar.</div>':'')+'</div>';
   }
-  h+='<h4>Encontró algo que no figuraba a su nombre</h4><div class="box"><div class="row three"><label>Descripción<input id="r_ndesc" placeholder="Ej. PALA CORAZON"></label><label>Cantidad<input id="r_ncant" type="number" min="1" value="1"></label><label>&nbsp;<button class="btn sec" style="width:100%;margin-top:4px" data-act="rnuevo">Agregar</button></label></div>';
-  if(R.nuevos.length)h+='<table>'+R.nuevos.map(function(n,i){return '<tr><td>'+esc(n.desc)+' × '+n.cant+'</td><td><button class="btn sm bad" data-act="rdelnuevo" data-i="'+i+'">Quitar</button></td></tr>'}).join('')+'</table><small>Se registran A CARGO con remito S/N y motivo “detectado en relevamiento”; después se pueden codificar.</small>';
+  var sigs=allSiglas(),extra=R.nuevos.filter(function(n){return n.codigo}).map(function(n){return n.codigo});
+  var prox=R.ntipo&&R.ntipo!=='SC'&&R.ntipo!=='CONS'?nextCodigo(R.ntipo,extra):'';
+  h+='<h4>Encontró algo que no figuraba a su nombre</h4><div class="box"><div class="row"><label>Descripción<input id="r_ndesc" value="'+esc(R.ndesc)+'" placeholder="Ej. PALA CORAZON"></label><label>Cantidad<input id="r_ncant" type="number" min="1" value="'+esc(R.ncant)+'"></label></div>'
+   +'<div class="row"><label>Qué es<select id="r_ntipo"><option value="">Elegí…</option><option value="SC"'+(R.ntipo==='SC'?' selected':'')+'>Herramienta sin código (codificar después)</option><option value="CONS"'+(R.ntipo==='CONS'?' selected':'')+'>Consumible (se gasta)</option>'
+   +Object.keys(sigs).map(function(sg){return '<option value="'+sg+'"'+(R.ntipo===sg?' selected':'')+'>Con código · '+sg+' ('+esc(sigs[sg])+')</option>'}).join('')+'</select></label>'
+   +'<label>Código que le toca<div style="margin-top:8px">'+(prox?'<b>'+esc(prox)+'</b>'+(R.ncant>1?' <small>y siguientes (uno por unidad)</small>':''):'<small>'+(R.ntipo==='SC'?'Queda por codificar':R.ntipo==='CONS'?'Los consumibles no llevan código':'—')+'</small>')+'</div></label></div>'
+   +'<button class="btn sec" data-act="rnuevo">Agregar</button>';
+  if(R.nuevos.length)h+='<table class="vl" style="margin-top:8px"><tr><th>Código</th><th>Encontrado hoy</th><th>Cant.</th><th></th></tr>'+R.nuevos.map(function(n,i){return '<tr><td>'+(n.codigo?'<b>'+esc(n.codigo)+'</b>':'<small>—</small>')+'</td><td><span class="badge rnuevo-tag">NUEVO · '+fmtF(R.fecha)+'</span> '+grupoTxt(n.itemTipo)+'<br><b>'+esc(n.desc)+'</b></td><td>'+n.cant+'</td><td><button class="btn sm bad" data-act="rdelnuevo" data-i="'+i+'">Quitar</button></td></tr>'}).join('')+'</table><small>Quedan a cargo de '+esc(R.persona)+' con fecha '+fmtF(R.fecha)+', remito S/N y motivo “encontrado en relevamiento (no figuraba)”.</small>';
   h+='</div>';
   if(R.err)h+='<div class="err">'+esc(R.err)+'</div>';
   h+='<div class="foot"><button class="btn ghost" data-act="mcancel">Cancelar</button><button class="btn" data-act="relsave">Guardar relevamiento</button></div></div></div>';
@@ -8962,16 +8992,29 @@ function readRelev(){
   if((v=g('r_fecha'))!==null)R.fecha=v;
   if((v=g('r_obs'))!==null)R.obs=v;
   if((v=g('r_remito'))!==null)R.remito=v.trim();
+  if((v=g('r_ndesc'))!==null)R.ndesc=v;
+  if((v=g('r_ncant'))!==null)R.ncant=Math.max(1,Math.floor(Number(v))||1);
+  if((v=g('r_ntipo'))!==null)R.ntipo=v;
+  document.querySelectorAll('[data-rnota]').forEach(function(e){R.nota[e.dataset.rnota]=e.value.trim()});
+  document.querySelectorAll('[data-rdest]').forEach(function(e){R.dest[e.dataset.rdest]=U(e.value).trim()});
 }
 function guardarRelev(){
   readRelev();
   var A=analizar(),ls=A.open.filter(function(l){return l.persona===R.persona});
   var dev=ls.filter(function(l){return R.res[l.id]==='DEV'});
   if(dev.length&&!R.sn&&!R.remito){R.err='La devolución necesita Nº de remito, o marcá S/N.';drawRelev();return}
+  var tras=ls.filter(function(l){return R.res[l.id]==='TRAS'});
+  for(var ti=0;ti<tras.length;ti++){var dd=R.dest[tras[ti].id];if(!dd){R.err='Falta a quién se lo pasó: '+(tras[ti].codigo||tras[ti].desc)+'.';drawRelev();return}if(kSuave(dd)===kSuave(R.persona)){R.err='Se lo pasó a otra persona: no puede ser '+R.persona+'.';drawRelev();return}}
+  var conNota=function(it,l){if(R.nota[l.id])it.nota=R.nota[l.id];return it};
   var t=Date.now(),evs=[];
-  if(dev.length)evs.push({id:nuevoId(),ts:t,fecha:R.fecha,tipo:'DEVUELTO',persona:R.persona,personaDest:'',obra:'',remito:R.sn?'S/N':R.remito,remSN:R.sn,motivo:R.sn?R.motivo:'',obs:'Devolución durante relevamiento',items:dev.map(function(l){return{itemTipo:l.itemTipo,key:l.key,codigo:l.codigo,desc:l.desc,unidad:l.unidad,cant:l.restante,lineId:l.id,obraOrigen:l.obra}}),user:'demo'});
-  if(R.nuevos.length)evs.push({id:nuevoId(),ts:t+1,fecha:R.fecha,tipo:'A_CARGO',persona:R.persona,personaDest:'',obra:'',remito:'S/N',remSN:true,motivo:'DETECTADO EN RELEVAMIENTO (NO FIGURABA)',obs:'Aparecido en relevamiento',items:R.nuevos.map(function(n){return{itemTipo:'SC',key:'SC:'+n.desc,codigo:'',desc:n.desc,unidad:'UN',cant:n.cant}}),user:'demo'});
-  evs.push({id:nuevoId(),ts:t+2,fecha:R.fecha,tipo:'RELEVAMIENTO',persona:R.persona,personaDest:'',obra:'',remito:'',remSN:false,motivo:'',obs:R.obs,items:ls.map(function(l){return{itemTipo:l.itemTipo,key:l.key,codigo:l.codigo,desc:l.desc,unidad:l.unidad,cant:l.restante,lineId:l.id,res:R.res[l.id]||'OK'}}),user:'demo'});
+  var porDest={};tras.forEach(function(l){var d=oficial(R.dest[l.id]);(porDest[d]=porDest[d]||[]).push(l)});
+  Object.keys(porDest).forEach(function(d,k){evs.push({id:nuevoId(),ts:t-10+k,fecha:R.fecha,tipo:'TRASLADO',persona:R.persona,personaDest:d,obra:'',remito:'S/N',remSN:true,motivo:'TRASPASO DETECTADO EN RELEVAMIENTO',obs:'Traspaso detectado en relevamiento',items:porDest[d].map(function(l){return conNota({itemTipo:l.itemTipo,key:l.key,codigo:l.codigo,desc:l.desc,unidad:l.unidad,cant:l.restante,lineId:l.id,obraOrigen:l.obra},l)}),user:'demo'})});
+  if(dev.length)evs.push({id:nuevoId(),ts:t,fecha:R.fecha,tipo:'DEVUELTO',persona:R.persona,personaDest:'',obra:'',remito:R.sn?'S/N':R.remito,remSN:R.sn,motivo:R.sn?R.motivo:'',obs:'Devolución durante relevamiento',items:dev.map(function(l){return conNota({itemTipo:l.itemTipo,key:l.key,codigo:l.codigo,desc:l.desc,unidad:l.unidad,cant:l.restante,lineId:l.id,obraOrigen:l.obra},l)}),user:'demo'});
+  if(R.nuevos.length){
+    R.nuevos.forEach(function(n){if(n.codigo&&!S.units.some(function(u){return u.codigo===n.codigo}))S.units.push({codigo:n.codigo,desc:n.desc,estado:'APTO',alta:R.fecha})});
+    evs.push({id:nuevoId(),ts:t+1,fecha:R.fecha,tipo:'A_CARGO',persona:R.persona,personaDest:'',obra:'',remito:'S/N',remSN:true,motivo:'ENCONTRADO EN RELEVAMIENTO (NO FIGURABA)',obs:'Encontrado en el relevamiento del '+fmtF(R.fecha),items:R.nuevos.map(function(n){return n.itemTipo==='COD'?{itemTipo:'COD',key:n.codigo,codigo:n.codigo,desc:n.desc,unidad:'UN',cant:1,nuevoAlta:true}:{itemTipo:n.itemTipo,key:(n.itemTipo==='CONS'?'CO:':'SC:')+n.desc,codigo:'',desc:n.desc,unidad:'UN',cant:n.cant}}),user:'demo'});
+  }
+  evs.push({id:nuevoId(),ts:t+2,fecha:R.fecha,tipo:'RELEVAMIENTO',persona:R.persona,personaDest:'',obra:'',remito:'',remSN:false,motivo:'',obs:R.obs,items:ls.map(function(l){var it={itemTipo:l.itemTipo,key:l.key,codigo:l.codigo,desc:l.desc,unidad:l.unidad,cant:l.restante,lineId:l.id,res:R.res[l.id]||'OK'};if(R.nota[l.id])it.nota=R.nota[l.id];if(it.res==='TRAS')it.dest=oficial(R.dest[l.id]);return it}),user:'demo'});
   evs.forEach(function(e){S.ev.push(e)});save();
   var ne=ls.filter(function(l){return R.res[l.id]==='NO_ENC'}).length;
   var p=R.persona;R=null;$('modal').innerHTML='';render();toast('Relevamiento de '+p+' guardado · próximo en '+S.cfg.relevDias+' días'+(ne?' · '+ne+' a verificar':''));
@@ -9489,6 +9532,7 @@ document.addEventListener('click',function(ev){
   else if(a==='toggit'){readModal();toggleItem(+t.dataset.i);drawModal()}
   else if(a==='mcancel'){M=null;R=null;G=null;$('modal').innerHTML=''}
   else if(a==='relf'){FILT.rel=t.dataset.v;render()}
+  else if(a==='relk'){FILT.relk=t.dataset.v;render()}
   else if(a==='relini')relInicial();
   else if(a==='bdrev')bdRevisar();
   else if(a==='bdsub')bdSubir();
@@ -9507,7 +9551,16 @@ document.addEventListener('click',function(ev){
   else if(a==='cfam'){FILT.cf=t.dataset.v;render()}
   else if(a==='cvista'){FILT.cv=t.dataset.v;render()}
   else if(a==='relev')openRelev(t.dataset.p);
-  else if(a==='rnuevo'){readRelev();var nd=U($('r_ndesc').value),nc=Math.floor(Number($('r_ncant').value));if(!nd||!(nc>=1)){R.err='Completá descripción y cantidad.'}else{R.nuevos.push({desc:nd,cant:nc});R.err=''}drawRelev()}
+  else if(a==='rnuevo'){readRelev();var nd=U(R.ndesc).trim(),nc=R.ncant,nt=R.ntipo;
+    if(!nd||!(nc>=1))R.err='Completá descripción y cantidad.';
+    else if(!nt)R.err='Elegí qué es (herramienta, consumible o con código).';
+    else{
+      if(nt==='SC'||nt==='CONS')R.nuevos.push({itemTipo:nt,desc:nd,cant:nc});
+      else{var ex=R.nuevos.filter(function(n){return n.codigo}).map(function(n){return n.codigo});for(var k=0;k<nc;k++){var cd=nextCodigo(nt,ex);ex.push(cd);R.nuevos.push({itemTipo:'COD',codigo:cd,desc:nd,cant:1})}}
+      R.err='';R.ndesc='';R.ncant=1;
+    }
+    drawRelev()}
+  else if(a==='rvernota'){readRelev();R.verNota[t.dataset.l]=true;drawRelev();var ni=document.querySelector('[data-rnota="'+t.dataset.l+'"]');if(ni)ni.focus()}
   else if(a==='rdelnuevo'){readRelev();R.nuevos.splice(+t.dataset.i,1);drawRelev()}
   else if(a==='relsave')guardarRelev();
   else if(a==='seg')openSeg(t.dataset.o,t.dataset.p);
@@ -9548,6 +9601,7 @@ document.addEventListener('change',function(ev){
   if(t.id==='m_tipo'){readModal();M.sel={};M.items=[];M.err='';M.warn='';M._okdup=false;drawModal()}
   else if(t.id==='m_persona'){readModal();M.sel={};drawModal()}
   else if(t.dataset&&t.dataset.act==='rres'){readRelev();R.res[t.dataset.l]=t.value;drawRelev()}
+  else if(t.id==='r_ntipo'){readRelev();drawRelev()}
   else if(t.id==='r_sn'){readRelev();R.sn=t.checked;if(R.sn)R.remito='';drawRelev()}
   else if(t.id==='g_estado'){var go=$('g_obs');if(go)G.obs=go.value;G.estado=t.value;drawSeg()}
   else if(t.id==='cfgRel'){var nn=Math.floor(Number(t.value));if(nn>=15&&nn<=365){S.cfg.relevDias=nn;save();render()}}
@@ -9570,6 +9624,7 @@ document.addEventListener('input',function(ev){
   if(t.id==='fPers'){FILT.pers=t.value;render()}
   else if(t.dataset&&t.dataset.pq!==undefined){PQ[t.dataset.pq]=t.value;render()}
   else if(t.id==='fOb'){FILT.oobra=t.value;render()}
+  else if(t.id==='fRelQ'){FILT.relq=t.value;render()}
   else if(t.id==='fHist'){FILT.q=t.value;render()}
   else if(t.id==='fRem'){FILT.rq=t.value;render()}
   else if(t.id==='fBd'){FILT.bq=t.value;render()}

@@ -697,6 +697,13 @@ function circ_validar_(e) {
   if ((e.items || []).length > 300) return 'demasiados ítems';
   return '';
 }
+/* qué pasó con cada herramienta en un relevamiento (columna ESTADO) */
+function mov_estadoRelev_(i_) {
+  if (i_.res === 'NO_ENC') return 'NO ENCONTRADO';
+  if (i_.res === 'DEV') return 'DEVUELTO EN EL RELEVAMIENTO';
+  if (i_.res === 'TRAS') return 'SE LO PASÓ A OTRA PERSONA';
+  return '';
+}
 /* un renglón por cada cosa del movimiento; el dato completo va en el primero */
 function mov_deEvento_(e, usuario, cuando, tz, json) {
   const tipo = String(e.tipo).toUpperCase();
@@ -707,9 +714,9 @@ function mov_deEvento_(e, usuario, cuando, tz, json) {
     return mov_fila_({
       fecha: e.fecha ? base_aFecha_(e.fecha, tz) : '', codigo: codifica ? i_.codigoNuevo : i_.codigo,
       nombre: codifica ? (i_.descNueva || i_.desc) : i_.desc, mov: MOV_NOMBRE[tipo] || tipo,
-      persona: e.persona, destino: e.personaDest, obra: e.obra, cantidad: it ? Number(i_.cant) || '' : '',
-      remito: e.remSN ? 'S/N' : e.remito, estado: i_.res && i_.res !== 'OK' ? 'NO ENCONTRADO' : '',
-      obs: [e.motivo, e.obs, e.refEv ? 'SOBRE ' + e.refEv : ''].filter(Boolean).join(' · '),
+      persona: e.persona, destino: e.personaDest || i_.dest || '', obra: e.obra, cantidad: it ? Number(i_.cant) || '' : '',
+      remito: e.remSN ? 'S/N' : e.remito, estado: mov_estadoRelev_(i_),
+      obs: [e.motivo, e.obs, i_.nota, e.refEv ? 'SOBRE ' + e.refEv : ''].filter(Boolean).join(' · '),
       origen: ORIG_PANEL, por: (e.user && e.user !== 'demo' ? e.user : usuario) + ' · ' + cuando,
       id: String(e.id).trim() + '|' + i, datos: i === 0 ? json : ''
     });
