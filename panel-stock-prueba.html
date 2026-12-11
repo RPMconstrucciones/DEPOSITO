@@ -7444,6 +7444,20 @@ th{color:var(--txt-dim);font-weight:500;font-size:13px}
 .age.old{color:var(--bad-fg);font-weight:600}.age.mid{color:var(--amber)}
 .rem{font-family:ui-monospace,Consolas,monospace;background:var(--bg-elev);border:1px solid var(--line);border-radius:6px;padding:0 6px}
 .rem.sn{background:var(--bad-bg);border-color:#6b2222;color:var(--bad-fg)}
+/* Por persona: tabla con columnas separadas y filtros por etiqueta */
+.tp th,.tp td{border-left:1px solid var(--line)}.tp th:first-child,.tp td:first-child{border-left:0}
+.tp .cod{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+.tp .cod small{display:block;font-family:inherit;color:var(--amber);font-size:11px}
+.tp .itn{display:block;margin-top:3px}
+.tp .num{text-align:right;white-space:nowrap}
+button.badge{border:1px solid transparent;cursor:pointer;font-family:inherit}
+button.badge:hover{filter:brightness(1.2)}
+button.badge.on{border-color:currentColor;box-shadow:0 0 0 1px currentColor}
+.pfil-nota{font-size:12px;color:var(--txt-dim);margin:8px 0 4px}
+.nota{display:inline-block;vertical-align:middle}
+.nota summary{list-style:none;cursor:pointer;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--bad-bg);color:var(--bad-fg);font-weight:700;font-size:12px;margin-left:4px}
+.nota summary::-webkit-details-marker{display:none}
+.tp .remc{white-space:nowrap}.nota{position:relative}.nota[open] div{position:absolute;z-index:5;left:0;top:24px;width:210px;white-space:normal;font-size:12px;color:var(--txt);background:var(--bg-elev);border:1px solid var(--line);border-radius:8px;padding:6px 8px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 .mback{position:fixed;inset:0;background:rgba(3,7,15,.72);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 @media(min-width:700px){.mback{align-items:center}}
 .modal{background:var(--bg-elev);border:1px solid var(--line);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
@@ -8462,6 +8476,51 @@ function vResumen(A){
   return h;
 }
 
+/* ---- Por persona: filtros por etiqueta y tabla ordenada ---- */
+var PFILT={};
+var PFIL_NOM={COD:'con código',SC:'por codificar',NL:'no llevan código',CONS:'consumibles',OLD:'más de 45 días',SN:'remito sin número'};
+function pfilPasa(l,f){
+  if(!f)return true;
+  if(f==='COD')return l.itemTipo==='COD';
+  if(f==='SC')return l.itemTipo==='SC'&&!l.noLleva;
+  if(f==='NL')return l.itemTipo==='SC'&&l.noLleva;
+  if(f==='CONS')return l.itemTipo==='CONS';
+  if(f==='OLD')return dias(l.fecha)>45;
+  if(f==='SN')return !!l.remSN;
+  return true;
+}
+function pillsPersona(ls,p,f){
+  var cod=0,sc=0,nl=0,co=0,old=0,sn=0;
+  ls.forEach(function(l){if(l.itemTipo==='COD')cod+=l.restante;else if(l.itemTipo==='SC'){if(l.noLleva)nl+=l.restante;else sc+=l.restante}else co++;if(dias(l.fecha)>45)old++;if(l.remSN)sn++});
+  var b=function(k,cls,txt,ver){return ver?'<button type="button" class="badge '+cls+(f===k?' on':'')+'" data-act="pfil" data-p="'+esc(p)+'" data-f="'+k+'" title="'+(f===k?'Ver todo':'Ver solo estos')+'">'+txt+'</button> ':''};
+  return b('COD','cod',cod+' con código',true)+b('SC','sc',sc+' por codificar',true)+b('NL','dim',nl+' no llevan código',nl)+b('CONS','co',co+' consumibles',true)+b('OLD','bad',old+' con +45 días',old)+b('SN','bad',sn+' remito S/N',sn);
+}
+// Código escrito dentro del nombre (ej. "CINTA METRICA X 5 MTS UYUSTOOLS HER-112")
+function codigoEnNombre(desc){var m=String(desc||'').toUpperCase().match(/\b([A-Z]{2,4})\s?-\s?(\d{2,4})\b/);return m?m[1]+'-'+m[2]:''}
+function destinoTxt(l){
+  var d=l.obra?esc(l.obra):'General';
+  if(l.tipoMov==='TRASLADO'||l.tipoMov==='REPARACION'||l.tipoMov==='PARA_SERVICIO')d+='<br><small>'+esc(TIPOS[l.tipoMov].lbl)+'</small>';
+  return d;
+}
+function tablaPersona(ls){
+  if(!ls.length)return '<div class="empty">No hay renglones con esa etiqueta.</div>';
+  var h='<div class="tw"><table class="tp"><tr><th>Código</th><th>Ítem</th><th class="num">Cant.</th><th>Destino</th><th>Remito</th><th>Antigüedad</th><th></th></tr>';
+  ls.forEach(function(l){
+    var cod=l.codigo?esc(l.codigo):'',enNom='';
+    if(!cod&&l.itemTipo==='SC'){enNom=codigoEnNombre(l.desc);if(enNom)cod=esc(enNom)+'<small title="El código está escrito dentro del nombre en el Excel. Corregilo en el Excel o con &quot;Corregir herramienta&quot;.">en el nombre</small>'}
+    var rem=l.remSN?'<span class="rem sn">S/N</span><details class="nota"><summary title="Ver por qué">!</summary><div>'+esc(l.motivo||'Sin número de remito')+'</div></details>':remTag(l.remito,false);
+    var d=dias(l.fecha);
+    h+='<tr><td class="cod">'+(cod||'<small style="color:var(--txt-dim)">—</small>')+'</td>'
+     +'<td>'+grupoTxt(l.itemTipo,l)+'<span class="itn"><b>'+esc(l.desc)+'</b></span>'+(l.origen?'<small>↳ '+esc(l.origen)+'</small>':'')+'</td>'
+     +'<td class="num"><b>'+l.restante+'</b> '+(l.itemTipo==='CONS'?esc(l.unidad):'')+(l.restante!==l.cant?'<br><small>de '+l.cant+'</small>':'')+'</td>'
+     +'<td>'+destinoTxt(l)+'</td>'
+     +'<td class="remc">'+rem+'</td>'
+     +'<td>'+(l.fecha?'<span class="age '+(d>45?'old':d>20?'mid':'')+'" title="Desde el '+fmtF(l.fecha)+'">'+d+' días</span><br><small>'+fmtF(l.fecha)+'</small>':'<small>sin fecha</small>')+'</td>'
+     +'<td>'+lineaAcciones(l)+'</td></tr>';
+  });
+  return h+'</table></div>';
+}
+
 function vPersonas(A){
   var map={};A.open.forEach(function(l){(map[l.persona]=map[l.persona]||[]).push(l)});
   var nombres=Object.keys(map).filter(function(p){return !FILT.pers||p.indexOf(U(FILT.pers))>=0}).sort();
@@ -8469,10 +8528,14 @@ function vPersonas(A){
    +'<div class="toolbar"><input type="search" id="fPers" placeholder="Buscar persona…" value="'+esc(FILT.pers)+'"></div>';
   if(!nombres.length)return h+'<div class="empty">No hay personas con herramientas a cargo.</div>';
   nombres.forEach(function(p){
-    var ls=map[p],open=OPEN['p:'+p],viejo=ls.some(function(l){return dias(l.fecha)>45}),sn=ls.some(function(l){return l.remSN});
-    h+='<div class="card"><div class="h"><div><button class="link" data-act="tog" data-k="p:'+esc(p)+'"><b>'+(open?'▾ ':'▸ ')+esc(p)+'</b></button><div class="pills">'+resumenCuentas(ls)+(viejo?' <span class="badge bad">+45 días</span>':'')+(sn?' <span class="badge bad">remito S/N</span>':'')+'</div></div>'
+    var ls=map[p],open=OPEN['p:'+p],f=PFILT[p]||'';
+    h+='<div class="card"><div class="h"><div><button class="link" data-act="tog" data-k="p:'+esc(p)+'"><b>'+(open?'▾ ':'▸ ')+esc(p)+'</b></button><div class="pills">'+pillsPersona(ls,p,f)+'</div></div>'
      +'<div class="acts"><button class="btn sm" data-act="mov" data-t="A_CARGO" data-p="'+esc(p)+'">+ Entregar</button><button class="btn sm okb" data-act="mov" data-t="DEVUELTO" data-p="'+esc(p)+'">Devolver varios</button></div></div>';
-    if(open)h+=tablaLineas(ls.slice().sort(function(a,b){return a.fecha<b.fecha?-1:1}),{obra:true});
+    if(open){
+      var vis=ls.filter(function(l){return pfilPasa(l,f)}).sort(function(a,b){return a.fecha<b.fecha?-1:1});
+      if(f)h+='<div class="pfil-nota">Mostrando solo: <b>'+esc(PFIL_NOM[f])+'</b> ('+vis.length+' de '+ls.length+' renglones). Tocá la etiqueta de nuevo para ver todo.</div>';
+      h+=tablaPersona(vis);
+    }
     h+='</div>';
   });
   return h;
@@ -9343,6 +9406,7 @@ document.addEventListener('click',function(ev){
   if(t.dataset.go){TAB=t.dataset.go;render();return}
   var a=t.dataset.act;
   if(a==='tog'){OPEN[t.dataset.k]=!OPEN[t.dataset.k];render()}
+  else if(a==='pfil'){var pp=t.dataset.p;PFILT[pp]=PFILT[pp]===t.dataset.f?'':t.dataset.f;if(PFILT[pp])OPEN['p:'+pp]=true;render()}
   else if(a==='entrega'){try{window.parent.rnAbrir()}catch(e){openMov({})}}
   else if(a==='nuevo')openMov({});
   else if(a==='mov')openMov({tipo:t.dataset.t,persona:t.dataset.p,obra:(t.dataset.t==='PARA_OBRA'?t.dataset.o:''),filtroObra:t.dataset.fo||(t.dataset.t==='DEVUELTO'?t.dataset.o:''),lineId:t.dataset.l,all:t.dataset.all==='1',same:t.dataset.same==='1'});
