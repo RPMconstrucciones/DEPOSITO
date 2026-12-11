@@ -6,6 +6,14 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Versión del panel (`panel-stock.html`): v1.1.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
+## Esperando respuesta
+
+- Qué se hacía: buscar por qué 3 entradas de filtros del 11/12 (11:30 y 11:43) quedaron sumadas en Stock pero sin renglón en Movimientos (ya se agregaron a mano: ING-916 e ING-917).
+- Conclusión: el script (`procesarDeposito`) escribe **primero** en Movimientos y **después** en Stock, así que los renglones se escribieron y **desaparecieron después** (SAL-701 de las 11:34 quedó justo debajo del ajuste de las 11:14). Ninguna función del script borra renglones de Movimientos: lo más probable es un borrado a mano en la planilla. Falta confirmarlo en Historial de versiones (11:30 a 11:45) y en Ejecuciones de Apps Script.
+- Soluciones propuestas: (1) proteger la hoja Movimientos para que solo el dueño del script pueda editarla; (2) en `5B-filtros.html` (y los otros formularios) dejar de enviar "a ciegas" (`no-cors`) y mostrar el error si el script falla; (3) un control que compare Stock con Movimientos y avise diferencias.
+- Nada cambiado todavía.
+- Pregunta sin contestar: "¿Por cuál solución empezamos?"
+
 ## Pasos de cada día
 
 **Al empezar**
@@ -129,6 +137,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 11/12/2026 | INSPIRON | `5B-filtros.html`: **"Filtro de gasoil 2° y 3°" separado en dos ítems** ("Filtro de gasoil 2°" y "Filtro de gasoil 3°", con las mismas marcas y códigos) en Cargadora CAT 938H, Retro 320 CAT y Rodillo Compactador CAT (este decía "2°-3°"). El script no cambia: los productos nuevos se crean solos. Ojo: en Stock ya existe **PROD-0194** (CARGADORA CAT 938H \| FILTRO DE GASOIL 2° Y 3°, CAT 2998-229, stock 1), que queda aparte de los nuevos; Franco se encarga de él. |
 | 11/12/2026 | INSPIRON | **Planilla, hoja Movimientos (filas 2486 a 2488)**: se agregaron a mano 3 entradas de filtros que estaban sumadas en Stock pero sin registro: ING-916 / ENV-006 (11:30, PROD-1421 Volvo 1 y PROD-1422 Volvo 2, TURBO TB 167I, 1 c/u) e ING-917 / ENV-008 (11:43, PROD-1423 Retro 320, CPT 670X, 2). Mismo formato que las demás (hora exacta en minutos; los segundos se desconocen). Stock no se tocó. Causa no confirmada: el formulario de filtros envía sin esperar respuesta (`no-cors`) y dice "registrada" aunque algo falle. |
 | 11/12/2026 | INSPIRON | **v1.1.0** `panel-stock.html` y `4-cables.html`: metros de **inicio y final** en las bobinas (opcionales), guardados en la observación del producto, sin columnas nuevas (ver "Metros de bobinas"). Probado en el navegador con el stock real de cables y el guardado bloqueado (no se escribió nada en la planilla). Sin commit. |
 | 11/12/2026 | INSPIRON | `panel-stock-prueba.html`: **Por persona** sin la columna de botones por renglón (los movimientos se hacen eligiendo con la casilla). En la columna Código, discretos: "Codificar · No lleva" (o "deshacer" si no lleva). Al final de cada renglón un **✎** que abre "Editar": cambiar el nombre (movimiento nuevo **CAMBIO_NOMBRE**, guarda lo que decía antes; no se puede en las que tienen código, su nombre viene del listado) y pasar a consumible / herramienta. **Por obra** igual que Por persona (etiquetas que filtran, buscador, casillas, columna Persona); si se eligen cosas de varias personas avisa que se haga de a una. Botón **🖨 Imprimir** en cada persona y cada obra: hoja con código, ítem, cantidad, remito, desde, columna de control y firmas. **Relevamientos**: al agregar algo encontrado ya no vuelve al principio de la ventana (tampoco en la de movimientos). Script: nombres legibles para NO_LLEVA_CODIGO y CAMBIO_NOMBRE (cambio solo de texto; el archivo para pegar en `claude-base/archivos/` ya lo tiene). Probado con datos de prueba. Sin commit. |
