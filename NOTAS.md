@@ -14,6 +14,12 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Nada cambiado todavía.
 - Pregunta sin contestar: "¿Por cuál solución empezamos?"
 
+## Minicargadoras 1 a 5: qué falta (12/12/2026)
+
+- Hecho: en `5B-filtros.html` están las 5 por separado y se sacó "MINI CAT" de la lista. El script no cambia.
+- Falta (lo decide Franco, más adelante): borrar del Stock los productos "MINI CAT" (PROD-0163 a 0176). Antes de borrarlos, cargar esas cantidades en las minicargadoras nuevas, que arrancan en cero.
+- Acoples 1938334 y 1938335: la planilla de Drive los pone en la Nº1 ("SOLO PARA LA 1") y en la Nº3; quedaron en las dos. El Stock los da como compatibles con 1-2-3.
+
 ## Pasos de cada día
 
 **Al empezar**
@@ -141,6 +147,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 | 12/12/2026 | PC principal | **v1.0.2** `panel-stock.html`: "Imprimir historial" muestra solicitante, quién retira, kilometraje y equipo en **todo** Lubricantes y Fluidos (antes solo si el nombre decía aceite; faltaban grasas y refrigerante). El título de la hoja ahora es el tipo de producto y el nombre (ej. GRASA — GRA-01 \| MULTIS EP 2), para todos los depósitos. Probado con las salidas reales, solo lectura. |
 | 12/12/2026 | PC principal | `aceites-combustibles.html`: en las salidas el **kilometraje / horómetro es obligatorio** (un número o NO TIENE); si hay grasa, también quién la lleva y para qué máquina. |
 | 12/12/2026 | PC principal | **Script publicado (versión 193, misma URL)**: `guardarFirmaSalida_` guarda el kilometraje en `Firmas Salidas` y la ficha ya lee los datos guardados en mayúsculas. Se completaron los kilometrajes viejos que estaban en Movimientos. Falta confirmarlo con una salida real. |
+| 12/12/2026 | INSPIRON | `5B-filtros.html`: agregadas las 5 minicargadoras por separado (nombre = MINICARGADORA + modelo + número), con filtros según la planilla de Drive. Se sacó "MINI CAT" de la lista (su stock se borra más adelante). Probadas las 42 combinaciones de filtro y marca en el formulario, sin enviar nada. El script no cambia. |
 | 11/12/2026 | INSPIRON | `5B-filtros.html`: **"Filtro de gasoil 2° y 3°" separado en dos ítems** ("Filtro de gasoil 2°" y "Filtro de gasoil 3°", con las mismas marcas y códigos) en Cargadora CAT 938H, Retro 320 CAT y Rodillo Compactador CAT (este decía "2°-3°"). El script no cambia: los productos nuevos se crean solos. Ojo: en Stock ya existe **PROD-0194** (CARGADORA CAT 938H \| FILTRO DE GASOIL 2° Y 3°, CAT 2998-229, stock 1), que queda aparte de los nuevos; Franco se encarga de él. |
 | 11/12/2026 | INSPIRON | **Planilla, hoja Movimientos (filas 2486 a 2488)**: se agregaron a mano 3 entradas de filtros que estaban sumadas en Stock pero sin registro: ING-916 / ENV-006 (11:30, PROD-1421 Volvo 1 y PROD-1422 Volvo 2, TURBO TB 167I, 1 c/u) e ING-917 / ENV-008 (11:43, PROD-1423 Retro 320, CPT 670X, 2). Mismo formato que las demás (hora exacta en minutos; los segundos se desconocen). Stock no se tocó. Causa no confirmada: el formulario de filtros envía sin esperar respuesta (`no-cors`) y dice "registrada" aunque algo falle. |
 | 11/12/2026 | INSPIRON | **v1.1.0** `panel-stock.html` y `4-cables.html`: metros de **inicio y final** en las bobinas (opcionales), guardados en la observación del producto, sin columnas nuevas (ver "Metros de bobinas"). Probado en el navegador con el stock real de cables y el guardado bloqueado (no se escribió nada en la planilla). Sin commit. |
