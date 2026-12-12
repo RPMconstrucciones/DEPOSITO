@@ -8,13 +8,6 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 ## Esperando respuesta
 
-### Corregir dos cargas de la minicargadora Nº1 (12/12/2026)
-
-- El formulario ya está publicado con "Filtro de aire motor 1°/2°" en las 5 minicargadoras. Falta la planilla (nada tocado todavía).
-- PROD-1432 (DONALDSON | P-828889) pasa a "MINICARGADORA CAT 252B Nº1 | FILTRO DE AIRE MOTOR 1°" y PROD-1433 (BALDWIN | RS-3545) a "... | FILTRO DE AIRE MOTOR 2°", con familia "FILTRO DE AIRE" en vez de "FILTRO DE ACEITE". En Stock y en Movimientos (ING-921, 12/12 10:45).
-- Ojo: las otras máquinas tienen 52 productos en el Stock como "FILTRO DE AIRE"; si algún día se agrega "motor" a todas, hay que renombrarlos también.
-- Pregunta sin contestar: "¿Corrijo ahora esas dos cargas en la planilla?"
-
 - Qué se hacía: buscar por qué 3 entradas de filtros del 11/12 (11:30 y 11:43) quedaron sumadas en Stock pero sin renglón en Movimientos (ya se agregaron a mano: ING-916 e ING-917).
 - Conclusión: el script (`procesarDeposito`) escribe **primero** en Movimientos y **después** en Stock, así que los renglones se escribieron y **desaparecieron después** (SAL-701 de las 11:34 quedó justo debajo del ajuste de las 11:14). Ninguna función del script borra renglones de Movimientos: lo más probable es un borrado a mano en la planilla. Falta confirmarlo en Historial de versiones (11:30 a 11:45) y en Ejecuciones de Apps Script.
 - Soluciones propuestas: (1) proteger la hoja Movimientos para que solo el dueño del script pueda editarla; (2) en `5B-filtros.html` (y los otros formularios) dejar de enviar "a ciegas" (`no-cors`) y mostrar el error si el script falla; (3) un control que compare Stock con Movimientos y avise diferencias.
@@ -152,6 +145,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 12/12/2026 | INSPIRON | Planilla (pedido de Franco): PROD-1432 y PROD-1433 (minicargadora Nº1) pasaron de "FILTRO DE ACEITE DE MOTOR 1°/2°" a "FILTRO DE AIRE MOTOR 1°/2°" y de familia FILTRO DE ACEITE a FILTRO DE AIRE, en Stock y en Movimientos (ING-921). Cantidades sin cambios. Ojo: las otras máquinas tienen 52 productos como "FILTRO DE AIRE"; si se agrega "motor" a todas, renombrarlos también. |
 | 12/12/2026 | INSPIRON | `5B-filtros.html`: en las 5 minicargadoras los filtros de aire son "Filtro de aire motor 1°" y "2°" (como en el Excel de filtros); en la Nº1, Nº2 y Nº3 se volvió a un solo "Filtro de aceite de motor" (el 1° y 2° era para los de aire). Las demás máquinas siguen con "Filtro de aire". |
 | 12/12/2026 | INSPIRON | `5B-filtros.html`: en las minicargadoras Nº1, Nº2 y Nº3, "Filtro de aceite de motor" se separó en 1° y 2° (pedido de Franco). El stock viejo no se renombra: Franco lo va a eliminar. El script no cambia. |
 | 12/12/2026 | INSPIRON | `5B-filtros.html`: en las minicargadoras Nº1, Nº2 y Nº3, "Filtro aceite hidráulico sellado" ahora es "Filtro aceite hidráulico 1°" (pedido de Franco). El script no cambia. |
