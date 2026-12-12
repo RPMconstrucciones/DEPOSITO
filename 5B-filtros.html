@@ -429,9 +429,9 @@ input:disabled, select:disabled { background: #e5e7eb; color: #9ca3af; cursor: n
 /* ── Especialidades Filtros ── */
 .nota-equiv { font-size: 11px; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 6px 10px; margin-top: -10px; margin-bottom: 10px; border-left: 3px solid #f59e0b; display: none; }
 .nota-equiv.show { display: block; }
-.codigo-check { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; margin-top: 2px; }
-.codigo-check input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: #2563eb; }
-.codigo-check label { margin: 0; font-size: 12px; text-transform: none; letter-spacing: 0; color: #475569; font-weight: 600; cursor: pointer; }
+.codigo-sugeridos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -8px; margin-bottom: 14px; font-size: 12px; color: #475569; }
+.codigo-sugeridos:empty { display: none; }
+.codigo-sugeridos button { min-height: 32px; padding: 4px 10px; border: 1px solid #bfdbfe; border-radius: 8px; background: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 700; cursor: pointer; }
 .badge-new { display: inline-block; background: #dbeafe; color: #1d4ed8; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .3px; }
 
 /* ============================================================
@@ -1147,18 +1147,38 @@ function limpiarObsDeCompat(obs) {
   return limpio.replace(/^[\s.,—-]+|[\s.,—-]+$/g, "").trim();
 }
 
-function extraerCompat(obs) {
-  if (!obs) return null;
-  const partes = [];
-  for (const patron of PATRONES_COMPAT) {
-    const re = new RegExp(patron.source, "gi");
-    let m;
-    while ((m = re.exec(obs)) !== null) {
-      const txt = m[0].trim();
-      if (txt && !partes.includes(txt)) partes.push(txt);
-    }
-  }
-  return partes.length ? partes.join(" — ") : null;
+// La compatibilidad ya no se pide en el formulario. Estos productos del Stock la tienen
+// como parte del nombre: se sigue mandando para que sumen/descuenten del mismo producto
+// y no se cree uno repetido. Si se les cambia el nombre en el Stock, sacarlos de acá.
+// Clave: MÁQUINA|TIPO|MARCA|CÓDIGO
+const COMPAT_EN_STOCK = {
+  "RETRO CAT 416|FILTRO DE AIRE 1°|CAT|2934053": "COMPATIBLE CON Nº 1-2-3-4",
+  "RETRO CAT 416|FILTRO DE AIRE 1°|DONALDSON|P608766": "COMPATIBLE CON Nº 1-2-3-4",
+  "RETRO CAT 416|FILTRO DE AIRE 2°|CPT|2277449": "COMPATIBLE CON Nº 1-2-3-4",
+  "RETRO CAT 416|FILTRO DE ACEITE DE MOTOR|LD|7W2326": "COMPATIBLE CON Nº 1-2-3-4 — MISMO FILTRO QUE RODILLO COMPACTADOR CAT",
+  "RETRO CAT 416|FILTRO DE ACEITE DE MOTOR|HDQP|7W2326HD": "COMPATIBLE CON Nº 1-2-3-4 — MISMO FILTRO QUE RODILLO COMPACTADOR CAT",
+  "RETRO CAT 416|FILTRO ACEITE CONVERTIDOR|BALDWIN|BT8417": "COMPATIBLE CON Nº 1-2-3-4",
+  "RETRO CAT 416|FILTRO DE GASOIL 1°|DONALDSON|P551433": "COMPATIBLE CON Nº 3 Y 4",
+  "RETRO CAT 416|FILTRO DE GASOIL 1°|DONALDSON|P550588": "COMPATIBLE CON Nº 3 Y 4",
+  "RETRO CAT 416|FILTRO DE GASOIL 1°|BOSH|0986450732DB0732": "COMPATIBLE CON Nº 3 Y 4",
+  "RETRO CAT 416|CÁMARA PARA GOMAS DELANTERAS|UNIMAX|12.5/80-18X": "COMPATIBLE CON Nº 1-2-3-4",
+  "VOLQUETES 1317 Nº1-2-3-4-9-12 (CARGADORES Nº2-3)|FILTRO DE GASOIL 3°|FLEETGUARD|FF5018": "COMPATIBLE PARA CARGADORES Nº2-3",
+  "VOLQUETES 1317 Nº1-2-3-4-9-12 (CARGADORES Nº2-3)|FILTRO DE GASOIL 3°|WEGA|FCD 2039": "COMPATIBLE PARA CARGADORES Nº2-3",
+  "VOLQUETES 1317 Nº1-2-3-4-9-12 (CARGADORES Nº2-3)|FILTRO DE GASOIL 3°|BOSCH|DB0519": "COMPATIBLE PARA CARGADORES Nº2-3",
+  "VOLQUETES 1317 Nº1-2-3-4-9-12 (CARGADORES Nº2-3)|FILTRO DE GASOIL 3°|MAHLE|KC24": "COMPATIBLE PARA CARGADORES Nº2-3",
+  "CAMIÓN 1317 Nº1-2-6-7-10|FILTRO DE AIRE 1°|WEGA|WAP 102": "COMPATIBLE CON TRACTOR Nº5-8-14-15-18-19-20-21"
+};
+
+function compatEnStock(maquina, tipo, marca, codigo) {
+  const clave = [maquina, tipo, marca, codigo].map(x => String(x || "").trim().toUpperCase()).join("|");
+  return COMPAT_EN_STOCK[clave] || "No especificado";
+}
+
+function leerMarcaItem(n) {
+  const idx = document.getElementById(`sel_marca_${n}`).value;
+  if (idx === "") return "";
+  if (idx === "OTRA") return document.getElementById(`marca_otra_${n}`).value.trim();
+  return MAQUINAS[document.getElementById(`sel_maquina_${n}`).value]?.filtros[document.getElementById(`sel_tipo_${n}`).value]?.[idx]?.marca || "";
 }
 
 // ============================================================
@@ -2204,12 +2224,11 @@ function aplicarUbicacionItem(n, ubicacion) {
 function armarDescripcionFiltroDesdeBloque(n) {
   const maquina = document.getElementById(`sel_maquina_${n}`)?.value;
   const tipo = document.getElementById(`sel_tipo_${n}`)?.value;
-  const compatSel = document.getElementById(`sel_compat_${n}`)?.value;
-  let compat = compatSel;
-  if(compat === 'OTRO') compat = "Nº " + document.getElementById(`compat_otro_${n}`)?.value.trim();
-  
+  if (!maquina || !tipo) return "";
+  const compat = compatEnStock(maquina, tipo, leerMarcaItem(n), document.getElementById(`input_codigo_${n}`).value);
+
   const partes = [maquina, tipo].filter(Boolean);
-  if (compat && compat.trim() !== "" && compat.trim().toLowerCase() !== "no especificado") partes.push(compat.trim());
+  if (compat !== "No especificado") partes.push(compat);
   return partes.join(" | ");
 }
 
@@ -2341,24 +2360,10 @@ function addItem(fam) {
       <div class="nota-equiv" id="nota_obs_${n}"></div>
     </div>
 
-    <div id="wrap_compat_${n}" style="display:none">
-      ${lbl('compatibilidad', 'Compatibilidad', false)}
-      <select name="filtros_compatibilidad_${n}" id="sel_compat_${n}" onchange="actualizarCompatOtro(${n})"></select>
-      <input type="number" name="filtros_compat_otro_${n}" id="compat_otro_${n}" class="campo-otro-item" style="display:none; margin-bottom:14px;" placeholder="Nº de unidad/máquina compatible" inputmode="numeric">
-    </div>
-
     <div id="wrap_codigo_${n}" style="display:none">
       ${lbl('codigo', 'Código', true)}
-      <div id="codigo_select_wrap_${n}" style="display:none">
-        <select name="filtros_codigo_sel_${n}" id="select_codigo_${n}"></select>
-      </div>
-      <div id="codigo_input_wrap_${n}">
-        <input type="text" name="filtros_codigo_${n}" id="input_codigo_${n}" placeholder="Se autocompleta según la marca" disabled>
-      </div>
-      <div class="codigo-check" id="chk_codigo_wrap_${n}">
-        <input type="checkbox" name="filtros_chk_codigo_${n}" id="chk_codigo_${n}" onchange="toggleCodigoManual(${n})">
-        <label for="chk_codigo_${n}">Código descontinuado / cambiar código</label>
-      </div>
+      <input type="text" name="filtros_codigo_${n}" id="input_codigo_${n}" placeholder="Escribí el código" autocomplete="off">
+      <div class="codigo-sugeridos" id="codigos_sugeridos_${n}"></div>
     </div>
 
     ${lbl('cantidad', 'Cantidad', true)}
@@ -2382,9 +2387,10 @@ function addItem(fam) {
   const inputCodigo = document.getElementById(`input_codigo_${n}`);
   if(inputCodigo) {
       inputCodigo.addEventListener('input', function() { forzarCodigo(this); });
+      inputCodigo.addEventListener('change', () => buscarUbicacionSiCorresponde(n));
   }
 
-  ['sel_maquina', 'sel_tipo', 'sel_compat', 'compat_otro'].forEach(prefix => {
+  ['sel_maquina', 'sel_tipo'].forEach(prefix => {
       const el = document.getElementById(`${prefix}_${n}`);
       if(el) el.addEventListener('change', () => buscarUbicacionSiCorresponde(n));
   });
@@ -2405,11 +2411,9 @@ function actualizarMaquina(n){
   const tipoSel = document.getElementById("sel_tipo_"+n);
   const wrapMarca = document.getElementById("wrap_marca_"+n);
   const wrapCodigo = document.getElementById("wrap_codigo_"+n);
-  const wrapCompat = document.getElementById("wrap_compat_"+n);
 
   wrapMarca.style.display="none";
   wrapCodigo.style.display="none";
-  wrapCompat.style.display="none";
   document.getElementById("nota_obs_"+n).classList.remove("show");
 
   if(!maquina){wrapTipo.style.display="none";return;}
@@ -2429,10 +2433,8 @@ function actualizarTipo(n){
   const marcaSel = document.getElementById("sel_marca_"+n);
   const wrapCodigo = document.getElementById("wrap_codigo_"+n);
   const notaObs = document.getElementById("nota_obs_"+n);
-  const wrapCompat = document.getElementById("wrap_compat_"+n);
 
   wrapCodigo.style.display="none";
-  wrapCompat.style.display="none";
   notaObs.classList.remove("show");
 
   if(!tipo){wrapMarca.style.display="none";return;}
@@ -2459,151 +2461,50 @@ function actualizarMarca(n){
   const idx = document.getElementById("sel_marca_"+n).value;
   const wrapCodigo = document.getElementById("wrap_codigo_"+n);
   const inputCodigo = document.getElementById("input_codigo_"+n);
-  const selectCodigo = document.getElementById("select_codigo_"+n);
-  const codigoInputWrap = document.getElementById("codigo_input_wrap_"+n);
-  const codigoSelectWrap = document.getElementById("codigo_select_wrap_"+n);
-  const chk = document.getElementById("chk_codigo_"+n);
   const marcaOtra = document.getElementById("marca_otra_"+n);
   const notaObs = document.getElementById("nota_obs_"+n);
-  const wrapCompat = document.getElementById("wrap_compat_"+n);
 
-  if(idx===""){wrapCodigo.style.display="none";marcaOtra.style.display="none";wrapCompat.style.display="none";return;}
-
-  if(idx==="OTRA"){
-    marcaOtra.style.display="block";
-    wrapCodigo.style.display="block";
-    codigoSelectWrap.style.display="none";
-    codigoInputWrap.style.display="block";
-    inputCodigo.value="";
-    inputCodigo.placeholder="Escribí el código nuevo";
-    inputCodigo.disabled=false;
-    chk.checked=false;
-    document.getElementById("chk_codigo_wrap_"+n).style.display="none";
-    notaObs.classList.remove("show");
-    wrapCompat.style.display="none";
-    return;
-  }
-
-  marcaOtra.style.display="none";
-  marcaOtra.value="";
+  notaObs.classList.remove("show");
+  marcaOtra.style.display = idx==="OTRA" ? "block" : "none";
+  if(idx!=="OTRA") marcaOtra.value="";
   marcaOtra.classList.remove("err");
-  document.getElementById("sel_marca_"+n).classList.remove("err");
-  document.getElementById("chk_codigo_wrap_"+n).style.display="flex";
+  inputCodigo.classList.remove("err");
+  inputCodigo.value="";
+  mostrarCodigosSugeridos(n, []);
 
-  const opciones = MAQUINAS[maquina].filtros[tipo];
-  const marcaSeleccionada = opciones[Number(idx)].marca;
-  const opcionesMarca = opciones.filter(o=>o.marca===marcaSeleccionada);
-  const codigos = [...new Set(opcionesMarca.map(o=>o.codigo).filter(Boolean))];
+  if(idx===""){wrapCodigo.style.display="none";return;}
   wrapCodigo.style.display="block";
+  document.getElementById("sel_marca_"+n).classList.remove("err");
 
-  if(codigos.length>1){
-    codigoSelectWrap.style.display="block";
-    codigoInputWrap.style.display="none";
-    selectCodigo.innerHTML=codigos.map(c=>`<option value="${c}">${c}</option>`).join("");
-    selectCodigo.value=codigos[0];
-    selectCodigo.onchange=function(){ actualizarNotaYCompat(n); };
-    inputCodigo.value="";
-    inputCodigo.disabled=true;
-  } else {
-    codigoSelectWrap.style.display="none";
-    codigoInputWrap.style.display="block";
-    const codigoOriginal = codigos[0]||"";
-    inputCodigo.dataset.original=codigoOriginal;
-    inputCodigo.value=codigoOriginal;
-    inputCodigo.placeholder=codigoOriginal?"":"Sin código registrado — ingresá manualmente";
-    chk.checked=false;
-    inputCodigo.disabled=!!codigoOriginal;
+  if(idx!=="OTRA"){
+    const opciones = MAQUINAS[maquina].filtros[tipo];
+    const opcionesMarca = opciones.filter(o=>o.marca===opciones[Number(idx)].marca);
+    const textoObs = limpiarObsDeCompat(opcionesMarca[0].obs);
+    if(textoObs){notaObs.textContent="⚠ "+textoObs;notaObs.classList.add("show");}
+    mostrarCodigosSugeridos(n, [...new Set(opcionesMarca.map(o=>o.codigo).filter(Boolean))]);
   }
 
-  actualizarNotaYCompat(n);
-}
-
-function actualizarNotaYCompat(n){
-  const maquina = document.getElementById("sel_maquina_"+n).value;
-  const tipo = document.getElementById("sel_tipo_"+n).value;
-  const idx = document.getElementById("sel_marca_"+n).value;
-  const notaObs = document.getElementById("nota_obs_"+n);
-  const wrapCompat = document.getElementById("wrap_compat_"+n);
-  const selCompat = document.getElementById("sel_compat_"+n);
-  const compatOtro = document.getElementById("compat_otro_"+n);
-
-  if(idx===""||idx==="OTRA"||!tipo){ wrapCompat.style.display="none"; return; }
-
-  const opciones = MAQUINAS[maquina].filtros[tipo];
-  const marcaSeleccionada = opciones[Number(idx)].marca;
-  const opcionesMarca = opciones.filter(o=>o.marca===marcaSeleccionada);
-
-  const usaSelectCodigo = document.getElementById("codigo_select_wrap_"+n).style.display!=="none";
-  const codigoActual = usaSelectCodigo
-    ? document.getElementById("select_codigo_"+n).value
-    : (document.getElementById("input_codigo_"+n).dataset.original||"");
-
-  const opcion = opcionesMarca.find(o=>o.codigo===codigoActual) || opcionesMarca[0];
-
-  const textoObs = opcion && opcion.obs ? limpiarObsDeCompat(opcion.obs) : "";
-  if(textoObs){notaObs.textContent="⚠ "+textoObs;notaObs.classList.add("show");}
-  else{notaObs.classList.remove("show");}
-
-  wrapCompat.style.display="block";
-  compatOtro.style.display="none";
-  compatOtro.value="";
-  const compat = opcion && opcion.obs ? extraerCompat(opcion.obs) : null;
-  let opts="";
-  if(compat) opts+=`<option value="${compat.replace(/"/g,"&quot;")}">${compat}</option>`;
-  opts+="<option value=\"No especificado\""+(!compat?" selected":"")+">No especificado</option>";
-  opts+="<option value=\"OTRO\">Otro (especificar número)</option>";
-  selCompat.innerHTML=opts;
-  
   buscarUbicacionSiCorresponde(n);
 }
 
-function toggleCodigoManual(n){
-  const chk = document.getElementById("chk_codigo_"+n);
-  const input = document.getElementById("input_codigo_"+n);
-  const select = document.getElementById("select_codigo_"+n);
-  const inputWrap = document.getElementById("codigo_input_wrap_"+n);
-  const selectWrap = document.getElementById("codigo_select_wrap_"+n);
-  
-  if(chk.checked){
-    if(select && selectWrap.style.display !== "none") {
-      input.dataset.lastSelect = select.value;
-    }
-    if(select){selectWrap.style.display="none";}
-    inputWrap.style.display="block";
-    input.disabled=false;
-    input.value="";
-    input.placeholder="Escribí el código nuevo";
-    input.focus();
-  } else {
-    if(select && select.options.length>1){
-      selectWrap.style.display="block";
-      inputWrap.style.display="none";
-      select.value = input.dataset.lastSelect || select.options[0].value;
-    } else {
-      if(select){selectWrap.style.display="none";}
-      inputWrap.style.display="block";
-      const original = input.dataset.original||"";
-      input.value=original;
-      input.placeholder=original?"":"Sin código registrado — ingresá manualmente";
-      input.disabled=!!original;
-      input.classList.remove('err');
-    }
-  }
-  actualizarNotaYCompat(n);
-}
-
-function actualizarCompatOtro(n){
-  const sel = document.getElementById("sel_compat_"+n);
-  const otro = document.getElementById("compat_otro_"+n);
-  if(sel.value==="OTRO"){
-    otro.style.display="block";
-    otro.value="";
-    otro.focus();
-  } else {
-    otro.style.display="none";
-    otro.value="";
-  }
-  buscarUbicacionSiCorresponde(n);
+// El código se escribe libremente. Los que ya conocemos de esa marca quedan como botones para no tipearlos.
+function mostrarCodigosSugeridos(n, codigos){
+  const cont = document.getElementById("codigos_sugeridos_"+n);
+  cont.innerHTML = "";
+  if(!codigos.length) return;
+  cont.append("Registrado:");
+  codigos.forEach(c=>{
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = c;
+    btn.onclick = () => {
+      const input = document.getElementById("input_codigo_"+n);
+      input.value = c;
+      input.classList.remove("err");
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    cont.appendChild(btn);
+  });
 }
 
 // ===================== VALIDACIÓN, BORRADOR Y ENVÍO =====================
@@ -2657,13 +2558,7 @@ function validateBlock(fam, block) {
   // Codigo
   const wrapCodigo = document.getElementById(`wrap_codigo_${n}`);
   if(wrapCodigo.style.display !== 'none') {
-    const usaSelect = document.getElementById(`codigo_select_wrap_${n}`).style.display !== 'none';
-    if(usaSelect) {
-       checkField('codigo', !document.getElementById(`select_codigo_${n}`).value, 'Código');
-    } else {
-       const val = document.getElementById(`input_codigo_${n}`).value.trim();
-       checkField('codigo', !val, 'Código');
-    }
+    checkField('codigo', !document.getElementById(`input_codigo_${n}`).value.trim(), 'Código');
   }
 
   // Cantidad
@@ -2707,21 +2602,13 @@ function collectItems(fam) {
     const maquina = document.getElementById(`sel_maquina_${n}`).value;
     const tipo = document.getElementById(`sel_tipo_${n}`).value;
     const marcaIdx = document.getElementById(`sel_marca_${n}`).value;
-    let marca = ""; let marcaEsNueva = false;
-    if(marcaIdx === "OTRA") { marca = document.getElementById(`marca_otra_${n}`).value.trim(); marcaEsNueva = true; }
-    else if(marcaIdx !== "") { marca = MAQUINAS[maquina].filtros[tipo][marcaIdx].marca; }
-    
-    const usaSelectCodigo = document.getElementById(`codigo_select_wrap_${n}`) && document.getElementById(`codigo_select_wrap_${n}`).style.display !== "none";
-    const codigo = usaSelectCodigo ? document.getElementById(`select_codigo_${n}`).value : document.getElementById(`input_codigo_${n}`).value.trim();
-    const codigoEditado = document.getElementById(`chk_codigo_${n}`).checked || marcaEsNueva;
-    
-    const selCompat = document.getElementById(`sel_compat_${n}`);
-    let compatibilidad = selCompat ? selCompat.value : "No especificado";
-    if(compatibilidad === "OTRO"){
-      const numOtro = document.getElementById(`compat_otro_${n}`) ? document.getElementById(`compat_otro_${n}`).value.trim() : "";
-      compatibilidad = numOtro ? `Nº ${numOtro}` : "No especificado";
-    }
-    
+    const marca = leerMarcaItem(n);
+    const marcaEsNueva = marcaIdx === "OTRA";
+    const codigo = document.getElementById(`input_codigo_${n}`).value.trim();
+    const registrados = maquina && tipo ? MAQUINAS[maquina].filtros[tipo].filter(o => o.marca === marca).map(o => o.codigo) : [];
+    const codigoEditado = marcaEsNueva || !registrados.includes(codigo);
+    const compatibilidad = compatEnStock(maquina, tipo, marca, codigo);
+
     const cantidad = document.querySelector(`[name="filtros_cantidad_${n}"]`).value;
     const unidad = document.querySelector(`[name="filtros_unidad_${n}"]`).value;
     
@@ -2859,28 +2746,19 @@ function restaurarBorrador() {
       actualizarMarca(n);
     }
     
-    if(item[`filtros_chk_codigo_${n}`] === true) {
-      document.getElementById(`chk_codigo_${n}`).checked = true;
-      toggleCodigoManual(n);
-    }
-
     Object.entries(item).forEach(([name, value]) => {
       if(name.startsWith('filtros_maquina_') || name.startsWith('filtros_tipo_') || name.startsWith('filtros_marca_')) return;
-      if(name.startsWith('filtros_chk_codigo_')) return;
       const campo = bloque.querySelector(`[name="${name}"]`);
       if (!campo) return;
       campo.value = value;
     });
 
-    ['sel_estante_','sel_columna_','sel_fila_','sel_compat_'].forEach(prefix => {
+    ['sel_estante_','sel_columna_','sel_fila_'].forEach(prefix => {
        const selectEl = document.getElementById(`${prefix}${n}`);
        if(selectEl && selectEl.value === 'OTRO') {
-           if(prefix === 'sel_compat_') actualizarCompatOtro(n);
-           else {
-               const part = prefix.split('_')[1];
-               const otro = document.getElementById(`${part}_otro_${n}`);
-               if(otro) otro.style.display = 'block';
-           }
+           const part = prefix.split('_')[1];
+           const otro = document.getElementById(`${part}_otro_${n}`);
+           if(otro) otro.style.display = 'block';
        }
     });
     if(document.getElementById(`sel_marca_${n}`).value === 'OTRA') {
