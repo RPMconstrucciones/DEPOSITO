@@ -143,6 +143,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 12/12/2026 | INSPIRON | `5B-filtros.html`: en las minicargadoras Nº1, Nº2 y Nº3, "Filtro aceite hidráulico sellado" ahora es "Filtro aceite hidráulico 1°" (pedido de Franco). El script no cambia. |
 | 12/12/2026 | INSPIRON | `5B-filtros.html` (pedido de Franco): se sacó el campo **Compatibilidad** y el **código es libre** en todas las máquinas; los códigos registrados de la marca aparecen como botones. Hay 15 productos del Stock con la compatibilidad en el nombre (RETRO CAT 416, VOLQUETES 1317, CAMIÓN 1317): la lista `COMPAT_EN_STOCK` se la sigue agregando sola para no crear repetidos. Si se les cambia el nombre en el Stock, borrarlos de esa lista. El script no cambia. |
 | 12/12/2026 | INSPIRON | **v1.1.2** `panel-stock.html`: se unió la v1.0.4 de la PC principal (historial impreso más simple en lubricantes) con la v1.1.1 publicada. |
 | 12/12/2026 | INSPIRON | **v1.1.1** `panel-stock.html`: se unieron la v1.1.0 (metros de bobinas) y la v1.0.3 (historial impreso). `4-cables.html` queda con los metros de bobinas. Solo chocaba el número de versión. |
