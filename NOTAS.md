@@ -4,7 +4,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 12/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.0.2** (la v1.1.0, con metros de bobinas, sigue sin traer a `main`: está en la rama `respaldo-desktop-nh6h7hs`; al unirla, pasar a v1.1.1) — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.0.3** (la v1.1.0, con metros de bobinas, sigue sin traer a `main`: está en la rama `respaldo-desktop-nh6h7hs`; al unirla, pasar a v1.1.1) — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Esperando respuesta
 
@@ -137,6 +137,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 12/12/2026 | PC principal | **v1.0.3** `panel-stock.html`: al imprimir (historial y ficha) ya no sale el código SAL. El historial tiene dos tablas iguales: **Ingreso al depósito** (fecha, estado nuevo/usado, presentación del envase, cantidad que ingresó de verdad, observaciones; ej. GRA-01: USADO, envase de 180 KG, ingresaron 12 KG) y **Salidas del depósito**. Letra más grande en papel. Debajo de quien retira va la observación de la salida. Las salidas ahora salen ordenadas por fecha. |
 | 12/12/2026 | PC principal | **v1.0.2** `panel-stock.html`: "Imprimir historial" muestra solicitante, quién retira, kilometraje y equipo en **todo** Lubricantes y Fluidos (antes solo si el nombre decía aceite; faltaban grasas y refrigerante). El título de la hoja ahora es el tipo de producto y el nombre (ej. GRASA — GRA-01 \| MULTIS EP 2), para todos los depósitos. Probado con las salidas reales, solo lectura. |
 | 12/12/2026 | PC principal | `aceites-combustibles.html`: en las salidas el **kilometraje / horómetro es obligatorio** (un número o NO TIENE); si hay grasa, también quién la lleva y para qué máquina. |
 | 12/12/2026 | PC principal | **Script publicado (versión 193, misma URL)**: `guardarFirmaSalida_` guarda el kilometraje en `Firmas Salidas` y la ficha ya lee los datos guardados en mayúsculas. Se completaron los kilometrajes viejos que estaban en Movimientos. Falta confirmarlo con una salida real. |

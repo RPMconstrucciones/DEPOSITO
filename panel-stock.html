@@ -1367,6 +1367,20 @@
         .historial-registros-tabla tbody tr { break-inside: avoid; page-break-inside: avoid; }
         .historial-registros-tabla .historial-celda-cantidad { text-align: center; font-weight: 800; white-space: nowrap; }
         .historial-registros-tabla .historial-celda-firma { text-align: center; }
+        .historial-seccion { margin: 14px 0 6px; padding-left: 8px; border-left: 4px solid #2563eb; color: #0f172a; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; break-after: avoid; page-break-after: avoid; }
+        .historial-seccion + .historial-registros-tabla { margin-top: 0; }
+        .historial-resumen > div:first-child { flex: 2; }
+        /* Vista previa en pantalla: ancha como la hoja apaisada, con las firmas del mismo tamaño que en papel */
+        @media screen {
+            #fichaOverlay .modal:has(#fichaPrintArea.historial-impresion) { width: 96vw !important; max-width: 1180px !important; }
+            #fichaPrintArea.historial-impresion { min-width: 1060px; box-sizing: border-box; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla { min-width: 0 !important; margin-top: 0; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla th { font-size: 10px; padding: 7px 6px; vertical-align: middle; overflow-wrap: normal; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla td { font-size: 12px; padding: 5px 6px; vertical-align: middle; border-bottom: 1px solid #cbd5e1; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla .historial-firma { display: block; width: 90px; max-width: 100%; height: 42px; margin: 0 auto; object-fit: contain; }
+            #fichaPrintArea.historial-impresion .historial-resumen small { font-size: 9px; }
+            #fichaPrintArea.historial-impresion .historial-resumen strong { font-size: 13px; }
+        }
         #fichaPrintArea.historial-impresion { background: #fff; color: #111827; padding: 14px; border-radius: 8px; }
         #fichaPrintArea.historial-impresion .historial-titulo,
         #fichaPrintArea.historial-impresion .historial-descripcion,
@@ -1410,6 +1424,32 @@
             #fichaPrintArea.historial-impresion .historial-registros-tabla th { color: #000 !important; background: #e5e7eb !important; font-family: Arial, sans-serif !important; font-size: 8px !important; padding: 5px 4px; }
             #fichaPrintArea.historial-impresion .historial-registros-tabla td { font-size: 9px !important; padding: 5px 4px; white-space: normal !important; overflow-wrap: anywhere; word-break: normal; }
             #fichaPrintArea.historial-impresion .historial-registros-tabla th { white-space: normal !important; overflow-wrap: anywhere; word-break: normal; }
+            #fichaPrintArea.historial-impresion .historial-resumen small { font-size: 9px; }
+            #fichaPrintArea.historial-impresion .historial-resumen strong { font-size: 12.5px !important; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla { margin-top: 0; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla th { font-size: 9px !important; vertical-align: middle; overflow-wrap: normal; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla td { font-size: 11px !important; padding: 6px 5px; vertical-align: middle; }
+            #fichaPrintArea.historial-impresion .historial-seccion { margin: 10px 0 5px; font-size: 12.5px; font-weight: 700; border-left-color: #2563eb !important; }
+            /* Papel limpio: sin sombra ni fondo de color del panel, y con todos los bordes de las tablas */
+            html::before, html::after, body::before, body::after { display: none !important; }
+            html, #fichaOverlay .modal { background: #fff !important; box-shadow: none !important; border-radius: 0 !important; }
+            #fichaPrintArea.historial-impresion { box-shadow: none !important; border-radius: 0 !important; padding: 1px !important; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla { width: calc(100% - 2px) !important; margin-left: 1px; border: 1px solid #999 !important; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla th,
+            #fichaPrintArea.historial-impresion .historial-registros-tabla td { border: 1px solid #999 !important; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla .historial-celda-cantidad,
+            #fichaPrintArea.historial-impresion .historial-registros-tabla th,
+            #fichaPrintArea.historial-impresion .historial-resumen small,
+            #fichaPrintArea.historial-impresion .historial-kicker,
+            #fichaPrintArea.historial-impresion .historial-titulo { font-family: Arial, sans-serif !important; font-weight: 700 !important; }
+            #fichaPrintArea.historial-impresion .historial-cabecera { border-top-color: #2563eb !important; padding: 7px 12px; margin-bottom: 7px; }
+            #fichaPrintArea.historial-impresion .historial-membrete { margin-bottom: 6px; padding-bottom: 5px; }
+            #fichaPrintArea.historial-impresion .historial-logo { width: 125px; }
+            #fichaPrintArea.historial-impresion .historial-resumen { margin: 6px 0; }
+            #fichaPrintArea.historial-impresion .historial-resumen > div { padding: 5px 8px; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla td { padding: 3px 5px; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla td small { font-size: 9.5px; line-height: 1.25; }
+            #fichaPrintArea.historial-impresion .historial-registros-tabla .historial-firma { display: block; width: 100%; height: 40px; margin: 0 auto; object-position: center; }
             #fichaPrintArea.historial-impresion .historial-registros-tabla .historial-celda-cantidad { white-space: normal; }
             #fichaPrintArea.historial-impresion .historial-registros-tabla .historial-firma { display: block; width: 75px; max-width: 100%; height: 38px; object-fit: contain; object-position: center; margin: 0 auto; }
         }
@@ -1969,7 +2009,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             <div class="side-footer">
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.0.2 · 12/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.0.3 · 12/12/2026</div>
             </div>
         </aside>
 
@@ -6529,21 +6569,48 @@ function detalleCompletoInformeTool(h) {
                 || g.movimientos.some(m => /lubricante/.test(normStockKey(m.zona)));
             area.innerHTML = `<div class="ficha-title">RPM Construcciones — Historial acumulado de salidas</div><div class="ficha-sub">${escapeHtml(g.descripcion)}${g.marca ? ' · ' + escapeHtml(g.marca) : ''} · Total retirado: ${escapeHtml(String(Math.round(g.cantidad * 1000) / 1000))} ${escapeHtml(g.unidad)} · ${unicas.size} salidas</div><div class="ficha-firma">Preparando historial y firmas…</div>`;
             try {
+                // Lo que realmente ingresó (un tacho usado puede traer menos que la presentación del envase)
+                const filtrarIngresos = lista => lista.filter(m => /^(entrada|ingreso)/.test(normStockKey(m.tipo))
+                    && ['descripcion', 'marca', 'familia'].every(c => normStockKey(m[c]) === normStockKey(g[c])));
+                const sumarCantidad = lista => lista.reduce((n, m) => n + (Number(m.cantidad) || 0), 0);
+                let ingresos = filtrarIngresos(state.mov);
+                // Si lo ya cargado no explica el total de entradas, buscar los ingresos viejos en la planilla
+                if (stockItem && Math.abs(sumarCantidad(ingresos) - (Number(stockItem.entradas) || 0)) > 0.001) {
+                    try { ingresos = filtrarIngresos((await apiBuscarMovimientos(g.descripcion, 'ENTRADA')).movimientos || []); }
+                    catch (e) { console.warn('Ingresos: se usan los movimientos ya cargados', e); }
+                }
+                const totalIngresado = stockItem ? Number(stockItem.entradas) || 0 : sumarCantidad(ingresos);
+                const claveFechaTexto = f => String(f || '').replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/, (_, d, mes, a) => `${a}-${mes.padStart(2, '0')}-${d.padStart(2, '0')}`);
+                const fechaCorta = f => escapeHtml(String(f || '—').replace(/^(\S+ \d{1,2}:\d{2}):\d{2}$/, '$1'));
+                // Presentación del envase: el tramo de la descripción que es solo una medida (ej. "180 KG")
+                const presentacion = String(g.descripcion || '').split('|').map(x => x.trim()).find(x => /^\d+([.,]\d+)?\s*(L|LT|LTS|KG|GR|ML|CC)\.?$/i.test(x)) || '—';
+                const filasIngreso = ingresos.slice()
+                    .sort((a, b) => claveFechaTexto(a.fecha).localeCompare(claveFechaTexto(b.fecha)))
+                    .map(m => {
+                        const partes = [m.obs_item, m.obs_general].join('|').split('|').map(x => x.trim()).filter(Boolean);
+                        const estado = partes.find(x => /^(nuevo|usado)$/i.test(x)) || '';
+                        const obs = partes.filter(x => x !== estado).join(' · ') || '—';
+                        return `<tr><td>${fechaCorta(m.fecha)}</td>${mostrarDatosAceites ? `<td>${escapeHtml(estado || '—')}</td><td>${escapeHtml(presentacion)}</td>` : ''}<td class="historial-celda-cantidad">${escapeHtml(String(m.cantidad ?? ''))} ${escapeHtml(m.unidad || g.unidad)}</td><td>${escapeHtml(m.responsable || '—')}</td><td>${escapeHtml(m.remito || 'S/N')}</td><td>${escapeHtml(obs)}</td></tr>`;
+                    }).join('') || `<tr><td colspan="${mostrarDatosAceites ? 7 : 5}">No hay un ingreso registrado en Movimientos para este producto.</td></tr>`;
+                const tablaIngreso = `<table class="historial-registros-tabla"><colgroup>${mostrarDatosAceites
+                    ? '<col style="width:13%"><col style="width:10%"><col style="width:14%"><col style="width:13%"><col style="width:14%"><col style="width:10%"><col style="width:26%">'
+                    : '<col style="width:15%"><col style="width:15%"><col style="width:20%"><col style="width:15%"><col style="width:35%">'}</colgroup><thead><tr><th>Fecha</th>${mostrarDatosAceites ? '<th>Estado</th><th>Presentación<br>del envase</th>' : ''}<th>Cantidad<br>que ingresó</th><th>Encargado<br>que recibe</th><th>N.º de remito</th><th>Observaciones</th></tr></thead><tbody>${filasIngreso}</tbody></table>`;
                 const fichas = await Promise.all(Array.from(unicas.entries()).map(async ([id, m]) => ({ id, m, ficha: await apiGetFichaSalida(id) })));
-                fichas.sort((a, b) => String(a.ficha.fecha || a.m.fecha || '').localeCompare(String(b.ficha.fecha || b.m.fecha || '')));
+                const claveFecha = x => claveFechaTexto(x.ficha.fecha || x.m.fecha);
+                fichas.sort((a, b) => claveFecha(a).localeCompare(claveFecha(b)));
                 const registros = fichas.map(({ id, m, ficha }) => {
                     const relacionados = (ficha.items || []).filter(x => String(x.descripcion || '').trim().toLowerCase() === String(g.descripcion || '').trim().toLowerCase() && String(x.marca || '').trim().toLowerCase() === String(g.marca || '').trim().toLowerCase());
                     const cantidad = relacionados.length ? relacionados.reduce((s, x) => s + (Number(x.cantidad) || 0), 0) : (Number(m.cantidad) || 0);
                     return { id, m, ficha, cantidad };
                 });
-                const filas = registros.map(({ id, m, ficha, cantidad }) => `<tr><td>${escapeHtml(ficha.fecha || m.fecha || '')}<br><b>${escapeHtml(id)}</b></td>${mostrarDatosAceites ? `<td>${escapeHtml(ficha.solicitante || '—')}</td><td>${escapeHtml(ficha.firmante || '—')}${String(ficha.dni || '').trim() ? `<br>DNI ${escapeHtml(ficha.dni)}` : ''}</td>` : ''}<td>${escapeHtml(ficha.responsable || m.responsable || '—')}</td><td class="historial-celda-cantidad">${escapeHtml(String(cantidad))} ${escapeHtml(g.unidad)}</td><td>${escapeHtml(ficha.obra || m.obra || '—')}</td><td>${escapeHtml(ficha.remito || ficha.numero_remito || ficha.nro_remito || ficha.remito_numero || ficha.num_remito || ficha['N° REMITO'] || ficha['Nº REMITO'] || m.remito || m.numero_remito || m.nro_remito || m.remito_numero || m.num_remito || m['N° REMITO'] || m['Nº REMITO'] || 'S/N')}</td>${mostrarDatosAceites ? `<td>${escapeHtml(ficha.km_hs || m.km_hs || '—')}</td><td>${escapeHtml(ficha.equipo || '—')}</td>` : ''}<td class="historial-celda-firma">${ficha.firma_img ? `<img class="historial-firma" src="${ficha.firma_img}" alt="Firma de ${escapeHtml(ficha.firmante || 'quien retira')}">` : '—'}</td></tr>`).join('');
+                const filas = registros.map(({ m, ficha, cantidad }) => `<tr><td>${fechaCorta(ficha.fecha || m.fecha)}</td>${mostrarDatosAceites ? `<td>${escapeHtml(ficha.solicitante || '—')}</td><td>${escapeHtml(ficha.firmante || '—')}${String(ficha.dni || '').trim() ? `<br>DNI ${escapeHtml(ficha.dni)}` : ''}${String(ficha.obs_general || '').trim() ? `<br><small>Obs.: ${escapeHtml(ficha.obs_general)}</small>` : ''}</td>` : ''}<td>${escapeHtml(ficha.responsable || m.responsable || '—')}</td><td class="historial-celda-cantidad">${escapeHtml(String(cantidad))} ${escapeHtml(g.unidad)}</td><td>${escapeHtml(ficha.obra || m.obra || '—')}</td><td>${escapeHtml(ficha.remito || ficha.numero_remito || ficha.nro_remito || ficha.remito_numero || ficha.num_remito || ficha['N° REMITO'] || ficha['Nº REMITO'] || m.remito || m.numero_remito || m.nro_remito || m.remito_numero || m.num_remito || m['N° REMITO'] || m['Nº REMITO'] || 'S/N')}</td>${mostrarDatosAceites ? `<td>${escapeHtml(ficha.km_hs || m.km_hs || '—')}</td><td>${escapeHtml(ficha.equipo || '—')}</td>` : ''}<td class="historial-celda-firma">${ficha.firma_img ? `<img class="historial-firma" src="${ficha.firma_img}" alt="Firma de ${escapeHtml(ficha.firmante || 'quien retira')}">` : '—'}</td></tr>`).join('');
                 const columnasHistorial = mostrarDatosAceites
-                    ? '<col style="width:8%"><col style="width:11%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:13%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:11%">'
+                    ? '<col style="width:8%"><col style="width:10%"><col style="width:19%"><col style="width:8%"><col style="width:7%"><col style="width:12%"><col style="width:6%"><col style="width:9.5%"><col style="width:10.5%"><col style="width:10%">'
                     : '<col style="width:12%"><col style="width:18%"><col style="width:12%"><col style="width:20%"><col style="width:18%"><col style="width:20%">';
                 const encabezadosHistorial = mostrarDatosAceites
-                    ? '<th>Fecha / envío</th><th>Solicitante</th><th>Retira</th><th>Encargado<br>que entrega</th><th>Cantidad</th><th>Obra / destino</th><th>N.º de remito</th><th>Kilometraje /<br>horómetro</th><th>Equipo</th><th>Firma</th>'
-                    : '<th>Fecha / envío</th><th>Encargado<br>que entrega</th><th>Cantidad</th><th>Obra / destino</th><th>N.º de remito</th><th>Firma</th>';
-                area.innerHTML = `<div class="historial-membrete"><img class="historial-logo" src="${RPM_LOGO_DATA}" alt="RPM Construcciones"></div><div class="historial-cabecera"><div class="historial-kicker">Control de depósito · Historial de salidas</div><div class="historial-titulo">${escapeHtml(tituloHistorial)}</div><div class="historial-descripcion">Cada fila corresponde a una salida del producto.</div></div><div class="historial-resumen"><div><small>Producto / descripción</small><strong>${escapeHtml(g.descripcion)}${g.marca ? ' · ' + escapeHtml(g.marca) : ''}</strong></div><div><small>Total retirado</small><strong>${escapeHtml(String(Math.round(g.cantidad * 1000) / 1000))} ${escapeHtml(g.unidad)}</strong></div><div><small>Stock actual</small><strong>${escapeHtml(stockActual)}</strong></div><div><small>Cantidad de salidas</small><strong>${fichas.length}</strong></div></div><table class="historial-registros-tabla"><colgroup>${columnasHistorial}</colgroup><thead><tr>${encabezadosHistorial}</tr></thead><tbody>${filas}</tbody></table>`;
+                    ? '<th>Fecha</th><th>Solicitante</th><th>Retira</th><th>Encargado<br>que entrega</th><th>Cantidad</th><th>Obra / destino</th><th>N.º de remito</th><th>Kilometraje /<br>horómetro</th><th>Equipo</th><th>Firma</th>'
+                    : '<th>Fecha</th><th>Encargado<br>que entrega</th><th>Cantidad</th><th>Obra / destino</th><th>N.º de remito</th><th>Firma</th>';
+                area.innerHTML = `<div class="historial-membrete"><img class="historial-logo" src="${RPM_LOGO_DATA}" alt="RPM Construcciones"></div><div class="historial-cabecera"><div class="historial-kicker">Control de depósito · Historial de salidas</div><div class="historial-titulo">${escapeHtml(tituloHistorial)}</div></div><div class="historial-resumen"><div><small>Producto / descripción</small><strong>${escapeHtml(g.descripcion)}${g.marca ? ' · ' + escapeHtml(g.marca) : ''}</strong></div><div><small>Ingresó al depósito</small><strong>${escapeHtml(String(Math.round(totalIngresado * 1000) / 1000))} ${escapeHtml(g.unidad)}</strong></div><div><small>Total retirado</small><strong>${escapeHtml(String(Math.round(g.cantidad * 1000) / 1000))} ${escapeHtml(g.unidad)}</strong></div><div><small>Stock actual</small><strong>${escapeHtml(stockActual)}</strong></div><div><small>Cantidad de salidas</small><strong>${fichas.length}</strong></div></div><div class="historial-seccion">Ingreso al depósito</div>${tablaIngreso}<div class="historial-seccion">Salidas del depósito</div><table class="historial-registros-tabla"><colgroup>${columnasHistorial}</colgroup><thead><tr>${encabezadosHistorial}</tr></thead><tbody>${filas}</tbody></table>`;
             } catch (e) {
                 area.innerHTML = `<div class="ficha-title">No se pudo preparar el historial</div><div class="ficha-firma">${escapeHtml(e.message || 'Error al cargar las fichas.')}</div>`;
             }
@@ -6592,7 +6659,7 @@ function detalleCompletoInformeTool(h) {
                     : (ficha.firmado ? 'La salida está firmada, pero no se pudo cargar la imagen.' : 'Sin firma registrada');
                 document.getElementById('fichaPrintArea').innerHTML = `
                     <div class="ficha-title">RPM Construcciones — Ficha de salida</div>
-                    <div class="ficha-sub">${escapeHtml(ficha.fecha || '')}${ficha.zona ? ' · ' + escapeHtml(ficha.zona) : ''} · ${escapeHtml(idPedido)}</div>
+                    <div class="ficha-sub">${escapeHtml(ficha.fecha || '')}${ficha.zona ? ' · ' + escapeHtml(ficha.zona) : ''}<span class="ficha-noprint"> · ${escapeHtml(idPedido)}</span></div>
                     <div class="ficha-h">Datos de la salida</div>
                     <table class="ficha-tbl">
                         ${fila('N.º de envío', ficha.envio)}
