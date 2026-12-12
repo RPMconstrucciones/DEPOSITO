@@ -2,9 +2,9 @@
 
 Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trabajar. El manual fijo del proyecto está en `CLAUDE.md`.
 
-**Última actualización:** 11/12/2026
+**Última actualización:** 12/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.1.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.0.2** (la v1.1.0, con metros de bobinas, sigue sin traer a `main`: está en la rama `respaldo-desktop-nh6h7hs`; al unirla, pasar a v1.1.1) — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Esperando respuesta
 
@@ -137,6 +137,9 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 12/12/2026 | PC principal | **v1.0.2** `panel-stock.html`: "Imprimir historial" muestra solicitante, quién retira, kilometraje y equipo en **todo** Lubricantes y Fluidos (antes solo si el nombre decía aceite; faltaban grasas y refrigerante). El título de la hoja ahora es el tipo de producto y el nombre (ej. GRASA — GRA-01 \| MULTIS EP 2), para todos los depósitos. Probado con las salidas reales, solo lectura. |
+| 12/12/2026 | PC principal | `aceites-combustibles.html`: en las salidas el **kilometraje / horómetro es obligatorio** (un número o NO TIENE); si hay grasa, también quién la lleva y para qué máquina. |
+| 12/12/2026 | PC principal | **Script publicado (versión 193, misma URL)**: `guardarFirmaSalida_` guarda el kilometraje en `Firmas Salidas` y la ficha ya lee los datos guardados en mayúsculas. Se completaron los kilometrajes viejos que estaban en Movimientos. Falta confirmarlo con una salida real. |
 | 11/12/2026 | INSPIRON | `5B-filtros.html`: **"Filtro de gasoil 2° y 3°" separado en dos ítems** ("Filtro de gasoil 2°" y "Filtro de gasoil 3°", con las mismas marcas y códigos) en Cargadora CAT 938H, Retro 320 CAT y Rodillo Compactador CAT (este decía "2°-3°"). El script no cambia: los productos nuevos se crean solos. Ojo: en Stock ya existe **PROD-0194** (CARGADORA CAT 938H \| FILTRO DE GASOIL 2° Y 3°, CAT 2998-229, stock 1), que queda aparte de los nuevos; Franco se encarga de él. |
 | 11/12/2026 | INSPIRON | **Planilla, hoja Movimientos (filas 2486 a 2488)**: se agregaron a mano 3 entradas de filtros que estaban sumadas en Stock pero sin registro: ING-916 / ENV-006 (11:30, PROD-1421 Volvo 1 y PROD-1422 Volvo 2, TURBO TB 167I, 1 c/u) e ING-917 / ENV-008 (11:43, PROD-1423 Retro 320, CPT 670X, 2). Mismo formato que las demás (hora exacta en minutos; los segundos se desconocen). Stock no se tocó. Causa no confirmada: el formulario de filtros envía sin esperar respuesta (`no-cors`) y dice "registrada" aunque algo falle. |
 | 11/12/2026 | INSPIRON | **v1.1.0** `panel-stock.html` y `4-cables.html`: metros de **inicio y final** en las bobinas (opcionales), guardados en la observación del producto, sin columnas nuevas (ver "Metros de bobinas"). Probado en el navegador con el stock real de cables y el guardado bloqueado (no se escribió nada en la planilla). Sin commit. |

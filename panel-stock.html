@@ -1969,7 +1969,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             <div class="side-footer">
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.0.1 · 09/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.0.2 · 12/12/2026</div>
             </div>
         </aside>
 
@@ -6519,7 +6519,14 @@ function detalleCompletoInformeTool(h) {
             const stockItem = state.stock.find(p => normStockKey(p.descripcion) === normStockKey(g.descripcion) && normStockKey(p.marca) === normStockKey(g.marca) && normStockKey(p.familia) === normStockKey(g.familia) && normStockKey(p.unidad) === normStockKey(g.unidad));
             const stockActual = stockItem ? `${escapeHtml(String(stockItem.stock_actual ?? 0))} ${escapeHtml(stockItem.unidad || g.unidad)}` : 'No disponible';
             const categoriaHistorial = normStockKey(`${g.familia || ''} ${g.descripcion || ''}`);
-            const mostrarDatosAceites = /aceite|lubricante/.test(categoriaHistorial);
+            // Título: tipo de producto (familia) y nombre, ej. "GRASA — GRA-01 | MULTIS EP 2". El detalle completo va en el resumen
+            const nombreCorto = String(g.descripcion || '').split('|').map(x => x.trim()).filter(Boolean).slice(0, 2).join(' | ');
+            const familiaTitulo = String(g.familia || '').trim();
+            const tituloHistorial = familiaTitulo && !normStockKey(nombreCorto).startsWith(normStockKey(familiaTitulo))
+                ? `${familiaTitulo.toLocaleUpperCase('es')} — ${nombreCorto}` : nombreCorto;
+            // Todo el depósito de Lubricantes y Fluidos (aceites, grasas, refrigerante) lleva quién retira, equipo y kilometraje
+            const mostrarDatosAceites = /aceite|lubricante|grasa|refrigerante/.test(categoriaHistorial)
+                || g.movimientos.some(m => /lubricante/.test(normStockKey(m.zona)));
             area.innerHTML = `<div class="ficha-title">RPM Construcciones — Historial acumulado de salidas</div><div class="ficha-sub">${escapeHtml(g.descripcion)}${g.marca ? ' · ' + escapeHtml(g.marca) : ''} · Total retirado: ${escapeHtml(String(Math.round(g.cantidad * 1000) / 1000))} ${escapeHtml(g.unidad)} · ${unicas.size} salidas</div><div class="ficha-firma">Preparando historial y firmas…</div>`;
             try {
                 const fichas = await Promise.all(Array.from(unicas.entries()).map(async ([id, m]) => ({ id, m, ficha: await apiGetFichaSalida(id) })));
@@ -6536,7 +6543,7 @@ function detalleCompletoInformeTool(h) {
                 const encabezadosHistorial = mostrarDatosAceites
                     ? '<th>Fecha / envío</th><th>Solicitante</th><th>Retira</th><th>Encargado<br>que entrega</th><th>Cantidad</th><th>Obra / destino</th><th>N.º de remito</th><th>Kilometraje /<br>horómetro</th><th>Equipo</th><th>Firma</th>'
                     : '<th>Fecha / envío</th><th>Encargado<br>que entrega</th><th>Cantidad</th><th>Obra / destino</th><th>N.º de remito</th><th>Firma</th>';
-                area.innerHTML = `<div class="historial-membrete"><img class="historial-logo" src="${RPM_LOGO_DATA}" alt="RPM Construcciones"></div><div class="historial-cabecera"><div class="historial-kicker">Control de depósito</div><div class="historial-titulo">Historial de salidas</div><div class="historial-descripcion">Cada fila corresponde a una salida del producto.</div></div><div class="historial-resumen"><div><small>Producto / descripción</small><strong>${escapeHtml(g.descripcion)}${g.marca ? ' · ' + escapeHtml(g.marca) : ''}</strong></div><div><small>Total retirado</small><strong>${escapeHtml(String(Math.round(g.cantidad * 1000) / 1000))} ${escapeHtml(g.unidad)}</strong></div><div><small>Stock actual</small><strong>${escapeHtml(stockActual)}</strong></div><div><small>Cantidad de salidas</small><strong>${fichas.length}</strong></div></div><table class="historial-registros-tabla"><colgroup>${columnasHistorial}</colgroup><thead><tr>${encabezadosHistorial}</tr></thead><tbody>${filas}</tbody></table>`;
+                area.innerHTML = `<div class="historial-membrete"><img class="historial-logo" src="${RPM_LOGO_DATA}" alt="RPM Construcciones"></div><div class="historial-cabecera"><div class="historial-kicker">Control de depósito · Historial de salidas</div><div class="historial-titulo">${escapeHtml(tituloHistorial)}</div><div class="historial-descripcion">Cada fila corresponde a una salida del producto.</div></div><div class="historial-resumen"><div><small>Producto / descripción</small><strong>${escapeHtml(g.descripcion)}${g.marca ? ' · ' + escapeHtml(g.marca) : ''}</strong></div><div><small>Total retirado</small><strong>${escapeHtml(String(Math.round(g.cantidad * 1000) / 1000))} ${escapeHtml(g.unidad)}</strong></div><div><small>Stock actual</small><strong>${escapeHtml(stockActual)}</strong></div><div><small>Cantidad de salidas</small><strong>${fichas.length}</strong></div></div><table class="historial-registros-tabla"><colgroup>${columnasHistorial}</colgroup><thead><tr>${encabezadosHistorial}</tr></thead><tbody>${filas}</tbody></table>`;
             } catch (e) {
                 area.innerHTML = `<div class="ficha-title">No se pudo preparar el historial</div><div class="ficha-firma">${escapeHtml(e.message || 'Error al cargar las fichas.')}</div>`;
             }
