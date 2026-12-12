@@ -1837,6 +1837,7 @@ function abrirModalConfirmarCarrito(){
   ).join("");
   const optsResp = CONFIG.responsables.map(r=>'<option>' + r + '</option>').join('') + '<option value="OTRO">Otro...</option>';
   const optsObra = CONFIG.obras.map(o=>'<option>' + o + '</option>').join('') + '<option value="OTRO">Otra obra...</option>';
+  const llevaGrasa = salidaLlevaGrasa();
   overlay.innerHTML=
     '<div class="modal-box" style="max-width:360px;">' +
       '<p>Confirmar ' + carritoRapido.tipo + ' (' + carritoRapido.items.length + ' producto' + (carritoRapido.items.length!==1?"s":"") + ')</p>' +
@@ -1856,10 +1857,10 @@ function abrirModalConfirmarCarrito(){
       (carritoRapido.tipo === 'SALIDA'
                 ? '<div style="border-top:1.5px solid #334155;margin:4px 0 12px;"></div>' +
           '<div style="text-align:left;font-size:11px;font-weight:800;color:#93c5fd;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Datos de la salida</div>' +
-          '<label style="display:block;text-align:left;font-size:11px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">Solicitante <span style="font-weight:400;color:#64748b;">(opcional)</span></label>' +
-          '<input type="text" id="carrito_solicitante" placeholder="Quién pide el material" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:10px;background:#0f172a;color:#f8fafc;">' +
-          '<label style="display:block;text-align:left;font-size:11px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">Equipo / vehículo <span style="font-weight:400;color:#64748b;">(opcional)</span></label>' +
-          '<input type="text" id="carrito_equipo" placeholder="Ej: Camión 03" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:10px;background:#0f172a;color:#f8fafc;">' +
+          '<label style="display:block;text-align:left;font-size:11px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">' + (llevaGrasa ? 'Personal que lleva la grasa <span style="color:#f87171;">*</span>' : 'Solicitante <span style="font-weight:400;color:#64748b;">(opcional)</span>') + '</label>' +
+          '<input type="text" id="carrito_solicitante" placeholder="' + (llevaGrasa ? 'Nombre y apellido' : 'Quién pide el material') + '" oninput="marcarErrorCampo(this,false)" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:10px;background:#0f172a;color:#f8fafc;">' +
+          '<label style="display:block;text-align:left;font-size:11px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">' + (llevaGrasa ? 'Para qué máquina es <span style="color:#f87171;">*</span>' : 'Equipo / vehículo <span style="font-weight:400;color:#64748b;">(opcional)</span>') + '</label>' +
+          '<input type="text" id="carrito_equipo" placeholder="Ej: Camión 03" oninput="marcarErrorCampo(this,false)" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:10px;background:#0f172a;color:#f8fafc;">' +
           '<label style="display:block;text-align:left;font-size:11px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">Tipo de servicio <span style="font-weight:400;color:#64748b;">(opcional)</span></label>' +
           '<select id="carrito_servicio" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:10px;background:#0f172a;color:#f8fafc;">' +
             '<option value="">— Sin especificar —</option><option>Preventivo</option><option>Correctivo</option>' +
@@ -1982,6 +1983,10 @@ function mostrarEstadoFirma(titulo, detalle) {
   box.append(h, p, b); ov.appendChild(box); document.body.appendChild(ov);
 }
 
+// En las salidas de grasa es obligatorio quién la lleva (solicitante) y para qué máquina (equipo)
+function salidaLlevaGrasa(){ return carritoRapido.tipo==="SALIDA" && carritoRapido.items.some(it=>/GRASA/i.test(it.familia||"")); }
+function marcarErrorCampo(campo,hayError){ campo.style.borderColor=hayError?"#ef4444":"#334155"; }
+
 // Kilometraje / horómetro obligatorio en las salidas: un número, o NO TIENE si el equipo no lleva
 function kmHsValido(v){ return /\d/.test(v) || /^no tiene$/i.test(v.trim()); }
 function marcarErrorKmHs(hayError){
@@ -2001,6 +2006,17 @@ async function enviarCarritoRapido(overlay){
   }
   const obsGeneral=document.getElementById("carrito_obs_general").value.trim();
   if(!responsable||!obra){toastDep("⚠ Completá Responsable y Obra","error");return;}
+  if(salidaLlevaGrasa()){
+    const faltan=[["carrito_solicitante","quién lleva la grasa"],["carrito_equipo","para qué máquina es"]]
+      .map(([id,texto])=>({campo:document.getElementById(id),texto}))
+      .filter(x=>x.campo && !/[A-ZÁÉÍÓÚÑ0-9]/i.test(x.campo.value));
+    if(faltan.length){
+      faltan.forEach(x=>marcarErrorCampo(x.campo,true));
+      toastDep("⚠ Falta "+faltan.map(x=>x.texto).join(" y "),"error");
+      faltan[0].campo.focus();
+      return;
+    }
+  }
   const campoKm=document.getElementById("carrito_km_hs");
   if(carritoRapido.tipo==="SALIDA" && campoKm && !kmHsValido(campoKm.value)){
     marcarErrorKmHs(true);
