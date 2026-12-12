@@ -1864,8 +1864,9 @@ function abrirModalConfirmarCarrito(){
           '<select id="carrito_servicio" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:10px;background:#0f172a;color:#f8fafc;">' +
             '<option value="">— Sin especificar —</option><option>Preventivo</option><option>Correctivo</option>' +
           '</select>' +
-          '<label style="display:block;text-align:left;font-size:11px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">Kilometraje / horómetro <span style="font-weight:400;color:#64748b;">(opcional)</span></label>' +
-          '<input type="text" id="carrito_km_hs" placeholder="Ej: 12500 km o 3400 hs" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:14px;background:#0f172a;color:#f8fafc;">'
+          '<label style="display:block;text-align:left;font-size:11px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">Kilometraje / horómetro <span style="color:#f87171;">*</span></label>' +
+          '<input type="text" id="carrito_km_hs" placeholder="Ej: 12500 km o 3400 hs" oninput="marcarErrorKmHs(false)" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:4px;background:#0f172a;color:#f8fafc;">' +
+          '<div id="carrito_km_hs_ayuda" style="text-align:left;font-size:11px;color:#94a3b8;margin-bottom:14px;">Obligatorio. Si el equipo no tiene, escribí NO TIENE.</div>'
         : '') +
 '<button class="modal-btn primary" id="btn_confirmar_carrito">' + (carritoRapido.tipo === 'SALIDA' ? 'Continuar a firma ✍️' : 'Registrar movimiento') + '</button>' +
       '<button class="modal-btn cancel" id="btn_cancelar_carrito">Cancelar</button>' +
@@ -1981,6 +1982,14 @@ function mostrarEstadoFirma(titulo, detalle) {
   box.append(h, p, b); ov.appendChild(box); document.body.appendChild(ov);
 }
 
+// Kilometraje / horómetro obligatorio en las salidas: un número, o NO TIENE si el equipo no lleva
+function kmHsValido(v){ return /\d/.test(v) || /^no tiene$/i.test(v.trim()); }
+function marcarErrorKmHs(hayError){
+  const campo=document.getElementById("carrito_km_hs"), ayuda=document.getElementById("carrito_km_hs_ayuda");
+  if(campo)campo.style.borderColor=hayError?"#ef4444":"#334155";
+  if(ayuda)ayuda.style.color=hayError?"#f87171":"#94a3b8";
+}
+
 async function enviarCarritoRapido(overlay){
   let responsable=document.getElementById("carrito_responsable").value;
   if(responsable==="OTRO")responsable=document.getElementById("carrito_responsable_otro").value.trim();
@@ -1992,6 +2001,13 @@ async function enviarCarritoRapido(overlay){
   }
   const obsGeneral=document.getElementById("carrito_obs_general").value.trim();
   if(!responsable||!obra){toastDep("⚠ Completá Responsable y Obra","error");return;}
+  const campoKm=document.getElementById("carrito_km_hs");
+  if(carritoRapido.tipo==="SALIDA" && campoKm && !kmHsValido(campoKm.value)){
+    marcarErrorKmHs(true);
+    toastDep("⚠ Falta el kilometraje / horómetro","error");
+    campoKm.focus();
+    return;
+  }
   if(carritoRapido.tipo==="SALIDA" && !carritoRapido._firma){ abrirPantallaFirma(overlay); return; }
   const btn=overlay.querySelector("#btn_confirmar_carrito");
   btn.disabled=true;btn.textContent="Enviando...";
