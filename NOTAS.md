@@ -4,7 +4,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 12/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.1.1** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.1.2** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Esperando respuesta
 
@@ -143,7 +143,9 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 12/12/2026 | INSPIRON | **v1.1.2** `panel-stock.html`: se unió la v1.0.4 de la PC principal (historial impreso más simple en lubricantes) con la v1.1.1 publicada. |
 | 12/12/2026 | INSPIRON | **v1.1.1** `panel-stock.html`: se unieron la v1.1.0 (metros de bobinas) y la v1.0.3 (historial impreso). `4-cables.html` queda con los metros de bobinas. Solo chocaba el número de versión. |
+| 12/12/2026 | PC principal | **v1.0.4** `panel-stock.html`: historial impreso más simple en **Lubricantes y Fluidos** (pedido de Franco): título solo con tipo y código (GRASA — GRA-01), el ingreso va en el cuadrito (cantidad, "Stock inicial" y fecha) sin tabla, y no se imprimen las observaciones de las salidas. Los otros depósitos siguen con la tabla de ingreso. |
 | 12/12/2026 | PC principal | **v1.0.3** `panel-stock.html`: al imprimir (historial y ficha) ya no sale el código SAL. El historial tiene dos tablas iguales: **Ingreso al depósito** (fecha, estado nuevo/usado, presentación del envase, cantidad que ingresó de verdad, observaciones; ej. GRA-01: USADO, envase de 180 KG, ingresaron 12 KG) y **Salidas del depósito**. Letra más grande en papel. Debajo de quien retira va la observación de la salida. Las salidas ahora salen ordenadas por fecha. |
 | 12/12/2026 | PC principal | **v1.0.2** `panel-stock.html`: "Imprimir historial" muestra solicitante, quién retira, kilometraje y equipo en **todo** Lubricantes y Fluidos (antes solo si el nombre decía aceite; faltaban grasas y refrigerante). El título de la hoja ahora es el tipo de producto y el nombre (ej. GRASA — GRA-01 \| MULTIS EP 2), para todos los depósitos. Probado con las salidas reales, solo lectura. |
 | 12/12/2026 | PC principal | `aceites-combustibles.html`: en las salidas el **kilometraje / horómetro es obligatorio** (un número o NO TIENE); si hay grasa, también quién la lleva y para qué máquina. |
