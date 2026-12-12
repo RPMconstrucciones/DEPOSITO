@@ -2009,7 +2009,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             <div class="side-footer">
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.0.3 · 12/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.1.1 · 12/12/2026</div>
             </div>
         </aside>
 
@@ -2570,6 +2570,15 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                     <label>Stock actual</label>
                     <div style="display:flex;gap:12px;align-items:center"><strong id="editProdStockActual"></strong>
                     <button type="button" class="btn" id="editProdAdjust" style="display:none" onclick="abrirAjusteGerencia()">Ajustar stock</button></div>
+                </div><div class="field" id="editProdBobinaBox" style="display:none; background: var(--bg-card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;">
+                    <label>📏 Metros de la bobina <span style="font-weight:400; color: var(--txt-faint); text-transform:none;">(opcional; el número marcado en el cable)</span></label>
+                    <div style="display:flex; gap:10px;">
+                        <div style="flex:1;"><label style="font-size:10.5px; color: var(--txt-faint);">Marca al inicio (m)</label>
+                            <input type="number" id="editProdMtsIni" min="0" step="0.1" inputmode="decimal" placeholder="Ej: 500"></div>
+                        <div style="flex:1;"><label style="font-size:10.5px; color: var(--txt-faint);">Marca al final (m)</label>
+                            <input type="number" id="editProdMtsFin" min="0" step="0.1" inputmode="decimal" placeholder="Ej: 320"></div>
+                    </div>
+                    <div id="editProdMtsInfo" style="font-size:11px; color: var(--txt-faint); margin-top:6px;"></div>
                 </div><div class="field">
                     <label>Observaciones</label>
                     <input type="text" id="editProdObs" placeholder="Observaciones…">
@@ -4541,6 +4550,9 @@ function detalleCompletoInformeTool(h) {
                 : `<div class="thumb-empty">—</div>`;
             const estadoClass = p.estado === 'REPONER' ? 'reponer' : 'ok';
             const className = isSel ? 'row-selected' : '';
+            const mtsFila = leerMetrosBobina(p.ult_obs);
+            const obsSinMetros = mtsFila.resto;
+            const textoMts = textoMetrosBobina(mtsFila.inicio, mtsFila.final);
             const innerHtml = `
         <td style="text-align:center;"><input type="checkbox" class="select-cb" data-id="${escapeAttr(p.id)}" ${isSel ? 'checked' : ''}></td>
         <td style="text-align:center;">${imgHtml}</td>
@@ -4549,8 +4561,9 @@ function detalleCompletoInformeTool(h) {
             <div style="font-weight: 600; margin-bottom: 2px;">${escapeHtml(p.descripcion)}</div>
             <div class="id-tag" style="margin-bottom: 4px;">ID: ${escapeHtml(p.id)}</div>
             <div class="obs-tag" style="margin-bottom: 4px;">
-                ${p.ult_obs ? `Observaciones: ${escapeHtml(p.ult_obs)}` : '<span class="obs-vacia">Sin observaciones</span>'}
+                ${obsSinMetros ? `Observaciones: ${escapeHtml(obsSinMetros)}` : '<span class="obs-vacia">Sin observaciones</span>'}
             </div>
+            ${textoMts ? `<div class="obs-tag" style="margin-bottom: 4px; font-weight: 600;">📏 Bobina: ${escapeHtml(textoMts)}</div>` : ''}
             <div>
                 ${isSel ? '<span class="pin-badge">📌 Fijo</span>' : ''}
             </div>
@@ -4738,6 +4751,59 @@ function detalleCompletoInformeTool(h) {
             el.style.height = el.scrollHeight + 'px';
         }
 
+        // ============================================================
+        // METROS DE BOBINA (marca al inicio y al final)
+        // Se guardan dentro de la observación del producto (columna que ya
+        // existe en la planilla), con la forma:
+        //   [MTS BOBINA: INICIO 500 / FINAL 320]
+        // Así no hace falta agregar columnas. El formulario 4-cables usa lo mismo.
+        // ============================================================
+        function mtsBobinaRx() { return /\s*\[MTS BOBINA:([^\]]*)\]\s*/i; }
+        function esBobina(p) {
+            if (!p) return false;
+            const txt = [p.descripcion, p.familia, p.unidad].join(' ');
+            return /BOBINA/i.test(txt) || mtsBobinaRx().test(p.ult_obs || '');
+        }
+        function leerMetrosBobina(obs) {
+            obs = String(obs || '');
+            const m = obs.match(mtsBobinaRx());
+            let inicio = '', final = '';
+            if (m) {
+                const a = m[1].match(/INICIO\s*([\d.,]+)/i);
+                const b = m[1].match(/FINAL\s*([\d.,]+)/i);
+                inicio = a ? a[1].replace(',', '.') : '';
+                final = b ? b[1].replace(',', '.') : '';
+            }
+            return { inicio, final, resto: obs.replace(mtsBobinaRx(), ' ').replace(/\s{2,}/g, ' ').trim() };
+        }
+        function armarObsBobina(resto, inicio, final) {
+            inicio = String(inicio || '').trim();
+            final = String(final || '').trim();
+            const partes = [];
+            if (inicio) partes.push('INICIO ' + inicio);
+            if (final) partes.push('FINAL ' + final);
+            const tag = partes.length ? `[MTS BOBINA: ${partes.join(' / ')}]` : '';
+            return [String(resto || '').trim(), tag].filter(Boolean).join(' ');
+        }
+        function textoMetrosBobina(inicio, final) {
+            const partes = [];
+            if (inicio !== '') partes.push(`inicio ${inicio} m`);
+            if (final !== '') partes.push(`final ${final} m`);
+            const a = parseFloat(inicio), b = parseFloat(final);
+            if (!isNaN(a) && !isNaN(b)) partes.push(`diferencia ${Math.round(Math.abs(a - b) * 10) / 10} m`);
+            return partes.join(' · ');
+        }
+        function actualizarInfoMetrosEdit() {
+            const info = document.getElementById('editProdMtsInfo');
+            if (!info) return;
+            const t = textoMetrosBobina(document.getElementById('editProdMtsIni').value.trim(),
+                                        document.getElementById('editProdMtsFin').value.trim());
+            info.textContent = t ? 'Queda: ' + t : 'Si la bobina tiene el metraje marcado, anotá el número del principio y el del final.';
+        }
+        document.addEventListener('input', (e) => {
+            if (e.target && (e.target.id === 'editProdMtsIni' || e.target.id === 'editProdMtsFin')) actualizarInfoMetrosEdit();
+        });
+
         function openEditProductModal(id) {
             const p = state.stock.find(x => x.id === id);
             if (!p) return;
@@ -4768,7 +4834,14 @@ function detalleCompletoInformeTool(h) {
             document.getElementById('editProdUbiEst').value = (p.ubicacion_estante !== undefined && p.ubicacion_estante !== null) ? p.ubicacion_estante : '';
             document.getElementById('editProdUbiCol').value = (p.ubicacion_columna !== undefined && p.ubicacion_columna !== null) ? p.ubicacion_columna : '';
             document.getElementById('editProdUbiFila').value = (p.ubicacion_fila || '').toUpperCase();
-            document.getElementById('editProdObs').value = p.ult_obs || '';
+            const mtsBob = leerMetrosBobina(p.ult_obs);
+            const boxBob = document.getElementById('editProdBobinaBox');
+            const verBob = esBobina(p);
+            boxBob.style.display = verBob ? '' : 'none';
+            document.getElementById('editProdMtsIni').value = mtsBob.inicio;
+            document.getElementById('editProdMtsFin').value = mtsBob.final;
+            actualizarInfoMetrosEdit();
+            document.getElementById('editProdObs').value = verBob ? mtsBob.resto : (p.ult_obs || '');
             document.getElementById('editProdErr').style.display = 'none';
             document.getElementById('editProdErr').textContent = '';
             const btnConfirm = document.getElementById('editProdConfirm');
@@ -4816,7 +4889,12 @@ function detalleCompletoInformeTool(h) {
             if (nuevaUbiFila && !/^[A-Z]$/.test(nuevaUbiFila)) {
                 nuevaUbiFila = nuevaUbiFila.replace(/[^A-Z]/g, '').charAt(0);
             }
-            const nuevaObs = document.getElementById('editProdObs').value.trim();
+            let nuevaObs = document.getElementById('editProdObs').value.trim();
+            if (document.getElementById('editProdBobinaBox').style.display !== 'none') {
+                nuevaObs = armarObsBobina(nuevaObs,
+                    document.getElementById('editProdMtsIni').value,
+                    document.getElementById('editProdMtsFin').value).toUpperCase();
+            }
             const errBox = document.getElementById('editProdErr');
 
             if (!nuevaDesc) {

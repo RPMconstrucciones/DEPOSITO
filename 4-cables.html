@@ -2766,7 +2766,7 @@
         <div class="sc-info-line"><strong>Marca:</strong> ${p.marca}</div>
         <div class="sc-info-line"><strong>Ubicación:</strong> ${ubicTxt}</div>
         <div class="sc-info-line">
-          ${p.ult_obs ? `📝 <strong>Observaciones:</strong> ${p.ult_obs}` : '<span style="color:#94a3b8;">Sin observación</span>'}
+          ${lineaObsProducto(p)}
           <span class="link-editar-obs" onclick="event.stopPropagation(); iniciarEditarObservacion('${p.id}')">(Editar)</span>
         </div>
         <div id="obs_edit_${p.id}" onclick="event.stopPropagation()"></div>
@@ -2799,7 +2799,7 @@
       <div class="detail-desc">${p.descripcion}${imgs.length > 0 ? `<span class="badge-foto">📷 ${imgs.length}</span>` : ''}</div>
       <div class="sc-info-line"><strong>Marca:</strong> ${p.marca}</div>
       <div class="sc-info-line" style="margin-top:6px;">
-        ${p.ult_obs ? `📝 <strong>Observaciones:</strong> ${p.ult_obs}` : '<span style="color:#94a3b8;">Sin observación</span>'}
+        ${lineaObsProducto(p)}
         <span class="link-editar-obs" onclick="iniciarEditarObservacion('${p.id}','obs_edit_detail_${p.id}')">(Editar)</span>
       </div>
       <div id="obs_edit_detail_${p.id}"></div>
@@ -3103,16 +3103,74 @@
       if (!item) return "";
       return carritoRapido.tipo === "SALIDA" ? "en-carrito-salida" : "en-carrito-entrada";
     }
+    // ── METROS DE BOBINA (marca al inicio y al final) ──
+    // Se guardan dentro de la observación del producto (columna que ya existe
+    // en la planilla) como [MTS BOBINA: INICIO 500 / FINAL 320].
+    // No se agregan columnas. El panel de stock usa lo mismo.
+    function mtsBobinaRx() { return /\s*\[MTS BOBINA:([^\]]*)\]\s*/i; }
+    function esBobina(p) {
+      if (!p) return false;
+      return /BOBINA/i.test([p.descripcion, p.familia, p.unidad].join(' ')) || mtsBobinaRx().test(p.ult_obs || '');
+    }
+    function leerMetrosBobina(obs) {
+      obs = String(obs || '');
+      const m = obs.match(mtsBobinaRx());
+      let inicio = '', final = '';
+      if (m) {
+        const a = m[1].match(/INICIO\s*([\d.,]+)/i);
+        const b = m[1].match(/FINAL\s*([\d.,]+)/i);
+        inicio = a ? a[1].replace(',', '.') : '';
+        final = b ? b[1].replace(',', '.') : '';
+      }
+      return { inicio, final, resto: obs.replace(mtsBobinaRx(), ' ').replace(/\s{2,}/g, ' ').trim() };
+    }
+    function armarObsBobina(resto, inicio, final) {
+      inicio = String(inicio || '').trim();
+      final = String(final || '').trim();
+      const partes = [];
+      if (inicio) partes.push('INICIO ' + inicio);
+      if (final) partes.push('FINAL ' + final);
+      const tag = partes.length ? `[MTS BOBINA: ${partes.join(' / ')}]` : '';
+      return [String(resto || '').trim(), tag].filter(Boolean).join(' ').toUpperCase();
+    }
+    function textoMetrosBobina(inicio, final) {
+      const partes = [];
+      if (inicio !== '') partes.push(`inicio ${inicio} m`);
+      if (final !== '') partes.push(`final ${final} m`);
+      const a = parseFloat(inicio), b = parseFloat(final);
+      if (!isNaN(a) && !isNaN(b)) partes.push(`diferencia ${Math.round(Math.abs(a - b) * 10) / 10} m`);
+      return partes.join(' · ');
+    }
+    function lineaObsProducto(p) {
+      const mts = leerMetrosBobina(p.ult_obs);
+      const txt = textoMetrosBobina(mts.inicio, mts.final);
+      return (mts.resto ? `📝 <strong>Observaciones:</strong> ${mts.resto}` : '<span style="color:#94a3b8;">Sin observación</span>')
+        + (txt ? `<br>📏 <strong>Bobina:</strong> ${txt}` : '');
+    }
+    function camposMetrosBobina(prefijo, inicio, final) {
+      const est = 'width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;font-size:13px;background:#0f172a;color:#f8fafc;';
+      return `<div style="text-align:left;font-size:11px;font-weight:700;color:#cbd5e1;margin:2px 0 4px;">📏 Metros de la bobina <span style="font-weight:400;color:#64748b;">(opcional)</span></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <div style="flex:1"><div style="font-size:10px;color:#94a3b8;margin-bottom:2px;">Marca al inicio (m)</div>
+          <input type="number" min="0" step="0.1" inputmode="decimal" id="${prefijo}_ini" value="${inicio || ''}" placeholder="Ej: 500" style="${est}"></div>
+        <div style="flex:1"><div style="font-size:10px;color:#94a3b8;margin-bottom:2px;">Marca al final (m)</div>
+          <input type="number" min="0" step="0.1" inputmode="decimal" id="${prefijo}_fin" value="${final || ''}" placeholder="Ej: 320" style="${est}"></div>
+      </div>`;
+    }
+
     function iniciarEditarObservacion(idProducto, containerId) {
       containerId = containerId || `obs_edit_${idProducto}`;
       document.querySelectorAll('[id^="obs_edit_"]').forEach(el => el.innerHTML = "");
       const producto = stockData.find(p => p.id === idProducto);
       const cont = document.getElementById(containerId);
       if (!cont || !producto) return;
+      const bob = esBobina(producto);
+      const mts = leerMetrosBobina(producto.ult_obs);
       cont.innerHTML = `
     <div class="mini-confirm">
       <div class="mini-confirm-titulo">Editar observación del producto</div>
-      <textarea id="obs_texto_${idProducto}" rows="2" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:10px;font-size:13px;background:#0f172a;color:#f8fafc;">${producto.ult_obs || ""}</textarea>
+      ${bob ? camposMetrosBobina(`obs_mts_${idProducto}`, mts.inicio, mts.final) : ''}
+      <textarea id="obs_texto_${idProducto}" rows="2" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:10px;font-size:13px;background:#0f172a;color:#f8fafc;">${bob ? mts.resto : (producto.ult_obs || "")}</textarea>
       <div class="mini-confirm-acciones">
         <button class="btn-mini-cancel" onclick="document.getElementById('${containerId}').innerHTML=''">Cancelar</button>
         <button class="btn-mini-ok" onclick="guardarObservacion('${idProducto}','${containerId}')">Guardar</button>
@@ -3124,7 +3182,9 @@
     }
     async function guardarObservacion(idProducto, containerId) {
       containerId = containerId || `obs_edit_${idProducto}`;
-      const texto = document.getElementById(`obs_texto_${idProducto}`).value.trim();
+      let texto = document.getElementById(`obs_texto_${idProducto}`).value.trim();
+      const iniEl = document.getElementById(`obs_mts_${idProducto}_ini`);
+      if (iniEl) texto = armarObsBobina(texto, iniEl.value, document.getElementById(`obs_mts_${idProducto}_fin`).value);
       try {
         const resp = await fetch(APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ accion: "actualizar-observacion", id: idProducto, observacion: texto }) });
         const resultado = await resp.json();
@@ -3185,6 +3245,7 @@
         <button type="button" onclick="ajustarCantidadMini('${idProducto}',1)">+</button>
         <span class="mini-confirm-unidad">${unidad}</span>
       </div>
+      ${esBobina(producto) ? (() => { const m = leerMetrosBobina(producto.ult_obs); const ya = obtenerItemCarrito(idProducto); return camposMetrosBobina(`mini_mts_${idProducto}`, ya && ya.mts_ini !== undefined ? ya.mts_ini : m.inicio, ya && ya.mts_fin !== undefined ? ya.mts_fin : m.final); })() : ''}
       <div class="mini-confirm-acciones">
         <button class="btn-mini-cancel" onclick="volverATipoMovimiento('${idProducto}')">Cancelar</button>
         <button class="btn-mini-ok" onclick="confirmarAgregarCarrito('${idProducto}')">Agregar</button>
@@ -3220,6 +3281,8 @@
       const producto = stockData.find(p => p.id === idProducto);
       if (!producto) return;
       carritoRapido.tipo = tipo;
+      const iniMts = document.getElementById(`mini_mts_${idProducto}_ini`);
+      const finMts = document.getElementById(`mini_mts_${idProducto}_fin`);
       const existente = carritoRapido.items.find(it => it.id === idProducto);
       if (existente) existente.cantidad += cantidad;
       else carritoRapido.items.push({
@@ -3231,6 +3294,11 @@
         cantidad,
         ubicacion: [producto.ubicacion_deposito, producto.ubicacion_estante, producto.ubicacion_columna, producto.ubicacion_fila].filter(Boolean).join(' / ') || 'Sin ubicación'
       });
+      if (iniMts && finMts) {
+        const it = carritoRapido.items.find(x => x.id === idProducto);
+        it.mts_ini = iniMts.value.trim();
+        it.mts_fin = finMts.value.trim();
+      }
       cerrarMiniConfirm(idProducto);
       actualizarBarraCarrito();
       applyFilters();
@@ -3261,6 +3329,7 @@
         '<div style="font-size:10px;font-weight:700;color:#3b82f6;text-transform:uppercase;letter-spacing:.5px;">' + it.familia + '</div>' +
         it.descripcion + (it.marca && it.marca !== 'No especificado' ? ' — <span style="color:#94a3b8;">' + it.marca + '</span>' : '') + ' — <strong>' + it.cantidad + ' ' + it.unidad + '</strong>' +
         '<div style="font-size:11px;color:#64748b;margin-top:2px;">📍 ' + it.ubicacion + '</div>' +
+        (textoMetrosBobina(it.mts_ini || '', it.mts_fin || '') ? '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">📏 Bobina: ' + textoMetrosBobina(it.mts_ini || '', it.mts_fin || '') + '</div>' : '') +
         '</div>'
       ).join("");
       const optsResp = CONFIG.responsables.map(r => `<option>${r}</option>`).join('') + `<option value="OTRO">Otro...</option>`;
@@ -3301,7 +3370,17 @@
         mostrarCartelFallaConexion(() => enviarCarritoRapido(overlay));
         return;
       }
-      const obsGeneral = document.getElementById("carrito_obs_general").value.trim();
+      let obsGeneral = document.getElementById("carrito_obs_general").value.trim();
+      // Metros de bobina que cambiaron: quedan en la observación del envío (historial)
+      // y después se guardan en la observación del producto.
+      const cambiosMts = carritoRapido.items.filter(it => it.mts_ini !== undefined).map(it => {
+        const p = stockData.find(x => x.id === it.id);
+        const actual = leerMetrosBobina(p ? p.ult_obs : '');
+        if (String(actual.inicio) === String(it.mts_ini) && String(actual.final) === String(it.mts_fin)) return null;
+        return { id: it.id, obs: armarObsBobina(actual.resto, it.mts_ini, it.mts_fin), txt: armarObsBobina('', it.mts_ini, it.mts_fin).replace('[MTS BOBINA:', '[' + it.id + ' MTS BOBINA:') };
+      }).filter(Boolean);
+      const txtMts = cambiosMts.map(c => c.txt).filter(t => t).join(' ');
+      if (txtMts) obsGeneral = [obsGeneral, txtMts].filter(Boolean).join(' ');
       if (!responsable || !obra) { toastDep("⚠ Completá Responsable y Obra", "error"); return; }
       const btn = overlay.querySelector("#btn_confirmar_carrito");
       btn.disabled = true; btn.textContent = "Enviando...";
@@ -3329,6 +3408,14 @@
           btn.disabled = false; btn.textContent = "Registrar movimiento";
           toastDep(`❌ Error: ${resultado.error}`, "error");
           return;
+        }
+        for (const c of cambiosMts) {
+          try {
+            const r = await fetch(APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ accion: "actualizar-observacion", id: c.id, observacion: c.obs }) });
+            const j = await r.json();
+            if (j.ok) { const p = stockData.find(x => x.id === c.id); if (p) p.ult_obs = c.obs; }
+            else toastDep(`⚠ No se guardaron los metros de ${c.id}: ${j.error}`, "error");
+          } catch (e) { toastDep(`⚠ No se guardaron los metros de ${c.id}`, "error"); }
         }
         overlay.remove();
         toastDep(`✅ ${carritoRapido.tipo} registrada correctamente`, "ok");
