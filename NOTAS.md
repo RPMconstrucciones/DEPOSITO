@@ -17,6 +17,8 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 ## Minicargadoras 1 a 5: qué falta (12/12/2026)
 
 - Hecho: en `5B-filtros.html` están las 5 por separado y se sacó "MINI CAT" de la lista. El script no cambia.
+- Más adelante (Franco dijo "aún no", 12/12): poner con guion los códigos de los botones de la Nº1, Nº2 y Nº3, como se cargaron en la Nº1 (P-555680, 1R-0734, LF-654, P-164378, 1G-8878). Hoy los botones están sin guion: si se tocan, se crea un producto repetido.
+- Revisado el 12/12: lo que se carga en las minicargadoras no se suma a los "MINI CAT" viejos (ninguna de las 52 opciones coincide). Al borrar los viejos, no tocar PROD-1426 a 1431, que son los nuevos.
 - Falta (lo decide Franco, más adelante): borrar del Stock los productos "MINI CAT" (PROD-0163 a 0176). Antes de borrarlos, cargar esas cantidades en las minicargadoras nuevas, que arrancan en cero.
 - Acoples 1938334 y 1938335: la planilla de Drive los pone en la Nº1 ("SOLO PARA LA 1") y en la Nº3; quedaron en las dos. El Stock los da como compatibles con 1-2-3.
 
