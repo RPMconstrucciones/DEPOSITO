@@ -14,7 +14,19 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Nada cambiado todavía.
 - Pregunta sin contestar: "¿Por cuál solución empezamos?"
 
-**(15/12/2026, PC)** Análisis de diseño de `panel-stock-prueba.html` con Impeccable, hecho (ver sección de abajo). No se cambió nada del panel. Pregunta sin contestar: "¿Qué arreglamos primero en el panel de prueba?" (opciones: lo de la pantalla de Herramientas / lo que se lee mal / todo junto).
+**(15/12/2026, PC)** Se hizo `panel-stock-rediseno.html` (ver sección "Rediseño" abajo). Todavía no está subido. Pregunta sin contestar: "¿Subo el panel rediseñado a GitHub?" (es un archivo nuevo; el oficial y el de prueba no se tocaron).
+
+## Rediseño: `panel-stock-rediseno.html` (15/12/2026)
+
+Franco pidió arreglar lo del análisis **en un archivo aparte**. Es una copia de `panel-stock-prueba.html` (ese no se tocó) con estos cambios. Usa las mismas hojas CIRC y la misma copia del navegador que el de prueba: lo que se registre en uno aparece en el otro.
+- **General:** solo dos diseños, **pantalla oscura / clara** (un botón; se recuerda en ese navegador). Antes había un selector con 9. Fuera el vidrio, los brillos y las luces de fondo. Textos de al menos 12 px y con buen contraste (títulos de tablas, etiquetas, ingreso). Un solo botón destacado arriba: "Registrar / entregar". Hay marco al usar el teclado y se respeta "reducir movimiento". El cartel de prueba va arriba al centro (en el celular, a la derecha) y no tapa botones.
+- **Herramientas:** queda un solo encabezado (se oculta el de afuera) y la pantalla ocupa todo el alto, sin scroll doble. Los botones son "+ Registrar entrega", "Devolución u otro movimiento" y un menú **Más**: Cómo funciona, Actualizar, Exportar CSV y, separados en rojo, "Volver al inicio" y "Limpiar la copia". Las pestañas van en 4 grupos: **Día a día** (Resumen, Por persona, Por obra, Por codificar, Relevamientos), **Registros** (Historial, Remitos, Consumibles, Obras terminadas, Herramientas), **Configuración** (Personal y códigos, Base de datos, Subir relevamiento, Corregir) y **Ayuda** (Cómo funciona).
+- **Resumen:** arriba, "Para atender", solo con lo que tiene algo. Si no hay nada, dice "Todo al día". Los totales van en una línea y los ceros ya no salen en rojo. Las inconsistencias se leen en castellano ("PEREZ JUAN: se registró la vuelta de 7 … que no figuraban a su cargo") y tienen el botón "Ir a Historial".
+- **Anular / Cargar remito / Obra terminada:** abren una ventana propia que muestra qué se toca. Anular tiene motivos para elegir y su botón es rojo. Quedan con la ventanita del navegador solo "Sigla nueva" y "Relevamiento inicial".
+- **Entrega:** se agregó **Para servicio** (pide servicio o cliente). Si no hay remito, pide el **motivo** (antes ponía uno fijo). "Carga hecha por" se completa con el usuario que inició sesión. Los movimientos guardan ese usuario (antes decía `demo`).
+- **Sin códigos internos a la vista:** el EV-… solo aparece al pasar el mouse. Los mensajes para el programador ("versión del script (5)") ahora dicen "Avisale a Franco".
+- Probado en el navegador con datos de ejemplo, en una copia fuera del repo y sin conexión a la planilla: compu y celular, oscuro y claro, entrega para servicio sin remito, anular con motivo e inconsistencia. El detector de Impeccable bajó de 85 a 10 avisos; los que quedan son falsos (imágenes que se cargan después, colores que se cambian al abrir). **Falta probarlo con usuario y datos reales.**
+- Ojo: el cartel dice "no cambia Stock ni Movimientos" (viene del de prueba), pero "Nuevo producto" y "Descontar desde foto" del Stock general sí escriben en la planilla real, igual que en el de prueba.
 
 ## Análisis de diseño del panel de prueba (Impeccable, 15/12/2026)
 
@@ -160,6 +172,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 15/12/2026 | PC principal | **`panel-stock-rediseno.html`** (nuevo): rediseño del panel general y de Herramientas según el análisis de Impeccable (ver sección "Rediseño"). Probado con datos de ejemplo. Sin commit. Se borró la carpeta `.impeccable` que había dejado el análisis. |
 | 15/12/2026 | PC principal | Se revisó la búsqueda: `panel-stock-prueba.html` ya tiene la búsqueda por medida del oficial (el código es igual); a `panel-stock-prueba-1.html` le falta. Análisis de diseño del panel de prueba con Impeccable (ver sección "Análisis de diseño…"). No se cambió código. |
 | 12/12/2026 | INSPIRON | Planilla (pedido de Franco): PROD-1432 y PROD-1433 (minicargadora Nº1) pasaron de "FILTRO DE ACEITE DE MOTOR 1°/2°" a "FILTRO DE AIRE MOTOR 1°/2°" y de familia FILTRO DE ACEITE a FILTRO DE AIRE, en Stock y en Movimientos (ING-921). Cantidades sin cambios. Ojo: las otras máquinas tienen 52 productos como "FILTRO DE AIRE"; si se agrega "motor" a todas, renombrarlos también. |
 | 12/12/2026 | INSPIRON | `5B-filtros.html`: en las 5 minicargadoras los filtros de aire son "Filtro de aire motor 1°" y "2°" (como en el Excel de filtros); en la Nº1, Nº2 y Nº3 se volvió a un solo "Filtro de aceite de motor" (el 1° y 2° era para los de aire). Las demás máquinas siguen con "Filtro de aire". |

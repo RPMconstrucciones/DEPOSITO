@@ -10,6 +10,7 @@ Repositorio: `github.com/RPMconstrucciones/DEPOSITO`, rama `main`. Lo editan Fra
 |---|---|
 | `panel-stock.html` | Panel en uso hoy ("RPM Stock — Panel de Depósitos"). La URL del script está en `CONFIG.WEB_APP_URL`. |
 | `panel-stock-prueba.html` | Copia del panel con el **circuito de herramientas y consumibles**. Es donde se prueba lo nuevo. |
+| `panel-stock-rediseno.html` | Copia del de prueba con el **rediseño** (pantalla clara/oscura, Herramientas con un solo encabezado y pestañas en grupos). Se trabaja aparte: no pasar sus cambios a otros paneles salvo que Franco lo pida. Ver NOTAS, sección "Rediseño". |
 | `script-BaseDatos.gs` | Código nuevo para pegar como archivo aparte en el Apps Script de la planilla. |
 | `INSTRUCCIONES-base-de-datos.md` | Paso a paso de instalación del script (cambios B1, B2, B3 y publicar versión). |
 | `INSTRUCTIVO-para-el-equipo.md` | Resumen de lo que se hizo y cómo se usa. |
