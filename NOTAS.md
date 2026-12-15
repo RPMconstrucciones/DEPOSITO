@@ -2,7 +2,7 @@
 
 Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trabajar. El manual fijo del proyecto está en `CLAUDE.md`.
 
-**Última actualización:** 12/12/2026
+**Última actualización:** 15/12/2026
 
 **Versión del panel (`panel-stock.html`): v1.1.2** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
@@ -13,6 +13,21 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Soluciones propuestas: (1) proteger la hoja Movimientos para que solo el dueño del script pueda editarla; (2) en `5B-filtros.html` (y los otros formularios) dejar de enviar "a ciegas" (`no-cors`) y mostrar el error si el script falla; (3) un control que compare Stock con Movimientos y avise diferencias.
 - Nada cambiado todavía.
 - Pregunta sin contestar: "¿Por cuál solución empezamos?"
+
+**(15/12/2026, PC)** Análisis de diseño de `panel-stock-prueba.html` con Impeccable, hecho (ver sección de abajo). No se cambió nada del panel. Pregunta sin contestar: "¿Qué arreglamos primero en el panel de prueba?" (opciones: lo de la pantalla de Herramientas / lo que se lee mal / todo junto).
+
+## Análisis de diseño del panel de prueba (Impeccable, 15/12/2026)
+
+Puntaje 18 de 40 ("aceptable, hace falta mejorar"). Fue sin iniciar sesión: sin datos reales. Lo más importante:
+1. **Herramientas tiene dos encabezados y dos botones de registrar** (el de afuera "+ Registrar / entregar" y el de adentro "+ Registrar entrega"). En el celular ocupan toda la primera pantalla.
+2. **13 pestañas mezcladas** (las del día a día con las de configuración). Propuesta: tres grupos: Hoy / Registros / Configuración.
+3. **"Volver al inicio (prueba)" y "Limpiar copia del navegador"** están al lado de Registrar entrega y borran datos. Llevarlos a un menú aparte.
+4. **La ayuda "Cómo funciona el circuito" (`vCircuito`) no se puede abrir**: falta en `TABS` (línea ~9350).
+5. **Textos que casi no se leen**: los títulos de "Usuario / Contraseña" del ingreso, los títulos de las tablas y las letras chicas (9 a 10,5 px) en gris oscuro sobre fondo oscuro.
+6. **El Resumen** tiene 11 recuadros con números rojos aunque sean 0. La barra roja "Inconsistencias" muestra códigos EV-… sin decir qué hacer.
+7. **Anular y Regularizar usan la ventanita del navegador (`prompt`)**, sin mostrar qué se anula.
+8. **La ventana de entrega no coincide con el circuito**: solo da Para obra / A cargo (falta Para servicio) y deja el remito vacío sin pedir el motivo. Además pide el nombre de quien carga en cada entrega.
+9. **En el celular**: hay scroll adentro de otro scroll, botones chicos, y el cartel PRUEBA tapa botones.
 
 ## Minicargadoras 1 a 5: qué falta (12/12/2026)
 
@@ -145,6 +160,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 15/12/2026 | PC principal | Se revisó la búsqueda: `panel-stock-prueba.html` ya tiene la búsqueda por medida del oficial (el código es igual); a `panel-stock-prueba-1.html` le falta. Análisis de diseño del panel de prueba con Impeccable (ver sección "Análisis de diseño…"). No se cambió código. |
 | 12/12/2026 | INSPIRON | Planilla (pedido de Franco): PROD-1432 y PROD-1433 (minicargadora Nº1) pasaron de "FILTRO DE ACEITE DE MOTOR 1°/2°" a "FILTRO DE AIRE MOTOR 1°/2°" y de familia FILTRO DE ACEITE a FILTRO DE AIRE, en Stock y en Movimientos (ING-921). Cantidades sin cambios. Ojo: las otras máquinas tienen 52 productos como "FILTRO DE AIRE"; si se agrega "motor" a todas, renombrarlos también. |
 | 12/12/2026 | INSPIRON | `5B-filtros.html`: en las 5 minicargadoras los filtros de aire son "Filtro de aire motor 1°" y "2°" (como en el Excel de filtros); en la Nº1, Nº2 y Nº3 se volvió a un solo "Filtro de aceite de motor" (el 1° y 2° era para los de aire). Las demás máquinas siguen con "Filtro de aire". |
 | 12/12/2026 | INSPIRON | `5B-filtros.html`: en las minicargadoras Nº1, Nº2 y Nº3, "Filtro de aceite de motor" se separó en 1° y 2° (pedido de Franco). El stock viejo no se renombra: Franco lo va a eliminar. El script no cambia. |
