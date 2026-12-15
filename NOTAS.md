@@ -4,7 +4,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 15/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.1.2** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.1.3** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Esperando respuesta
 
@@ -13,6 +13,16 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Soluciones propuestas: (1) proteger la hoja Movimientos para que solo el dueño del script pueda editarla; (2) en `5B-filtros.html` (y los otros formularios) dejar de enviar "a ciegas" (`no-cors`) y mostrar el error si el script falla; (3) un control que compare Stock con Movimientos y avise diferencias.
 - Nada cambiado todavía.
 - Pregunta sin contestar: "¿Por cuál solución empezamos?"
+
+## Hora en 24 horas (15/12/2026)
+
+Problema: en Movimientos se mezclaban horas. Los **formularios** ya mandaban la hora en 24 h, pero el **panel** guardaba con hora de 12: los ajustes rápidos (`ajuste-rapido`, una línea o varias) quedaban como "2:07:00 p. m." o, según el navegador, "02:07:00" sin decir si era de tarde; las herramientas (`fechaTool`) igual. Por eso un movimiento de las 14:07 aparecía antes que uno de las 9:00.
+
+Arreglado en los 4 paneles (`panel-stock.html` v1.1.3, `panel-stock-prueba.html`, `panel-stock-prueba-1.html`, `panel-stock-rediseno.html`):
+- Todo lo que se guarda o se muestra usa 24 h (`hourCycle: 'h23'`): ajustes rápidos, herramientas, informes, "Actualizado hh:mm" y el Excel exportado.
+- Los movimientos viejos que dicen "a. m." / "p. m." se muestran y se ordenan en 24 h (función `horaA24`, usada en `formatearFechaMov`, `fechaAOrden` y `parseFechaTool`). **Los viejos guardados sin a. m./p. m. no se pueden corregir solos**: no se sabe si "02:07" era de mañana o de tarde.
+- Formularios por rubro, buscador y `script-BaseDatos.gs` ya estaban en 24 h: no se tocaron. No se tocaron las copias viejas (`panel-antes`, `panel-stock copy`).
+- Probado con un script que usa las funciones del panel (horas de mañana, tarde, mediodía y medianoche). **Falta probar con datos reales** en el navegador. Si el script principal (el que no está en el repo) arma alguna fecha con `hh` en vez de `HH`, eso queda por revisar.
 
 ## Rediseño: `panel-stock-rediseno.html` (15/12/2026)
 
@@ -170,6 +180,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 15/12/2026 | PC principal | Hora en 24 h en los 4 paneles (ajustes rápidos y herramientas guardaban con hora de 12); lo viejo con a. m./p. m. se muestra y ordena bien. `panel-stock.html` v1.1.3. Subido. |
 | 15/12/2026 | PC principal | **`panel-stock-rediseno.html`** (nuevo): rediseño del panel general y de Herramientas según el análisis de Impeccable (ver sección "Rediseño"). Probado con datos de ejemplo. Subido. Se borró la carpeta `.impeccable` que había dejado el análisis. |
 | 15/12/2026 | PC principal | Se revisó la búsqueda: `panel-stock-prueba.html` ya tiene la búsqueda por medida del oficial (el código es igual); a `panel-stock-prueba-1.html` le falta. Análisis de diseño del panel de prueba con Impeccable (ver sección "Análisis de diseño…"). No se cambió código. |
 | 12/12/2026 | INSPIRON | Planilla (pedido de Franco): PROD-1432 y PROD-1433 (minicargadora Nº1) pasaron de "FILTRO DE ACEITE DE MOTOR 1°/2°" a "FILTRO DE AIRE MOTOR 1°/2°" y de familia FILTRO DE ACEITE a FILTRO DE AIRE, en Stock y en Movimientos (ING-921). Cantidades sin cambios. Ojo: las otras máquinas tienen 52 productos como "FILTRO DE AIRE"; si se agrega "motor" a todas, renombrarlos también. |
