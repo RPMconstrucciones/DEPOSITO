@@ -14,8 +14,6 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Nada cambiado todavía.
 - Pregunta sin contestar: "¿Por cuál solución empezamos?"
 
-**(15/12/2026, PC)** Se hizo `panel-stock-rediseno.html` (ver sección "Rediseño" abajo). Todavía no está subido. Pregunta sin contestar: "¿Subo el panel rediseñado a GitHub?" (es un archivo nuevo; el oficial y el de prueba no se tocaron).
-
 ## Rediseño: `panel-stock-rediseno.html` (15/12/2026)
 
 Franco pidió arreglar lo del análisis **en un archivo aparte**. Es una copia de `panel-stock-prueba.html` (ese no se tocó) con estos cambios. Usa las mismas hojas CIRC y la misma copia del navegador que el de prueba: lo que se registre en uno aparece en el otro.
@@ -172,7 +170,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
-| 15/12/2026 | PC principal | **`panel-stock-rediseno.html`** (nuevo): rediseño del panel general y de Herramientas según el análisis de Impeccable (ver sección "Rediseño"). Probado con datos de ejemplo. Sin commit. Se borró la carpeta `.impeccable` que había dejado el análisis. |
+| 15/12/2026 | PC principal | **`panel-stock-rediseno.html`** (nuevo): rediseño del panel general y de Herramientas según el análisis de Impeccable (ver sección "Rediseño"). Probado con datos de ejemplo. Subido. Se borró la carpeta `.impeccable` que había dejado el análisis. |
 | 15/12/2026 | PC principal | Se revisó la búsqueda: `panel-stock-prueba.html` ya tiene la búsqueda por medida del oficial (el código es igual); a `panel-stock-prueba-1.html` le falta. Análisis de diseño del panel de prueba con Impeccable (ver sección "Análisis de diseño…"). No se cambió código. |
 | 12/12/2026 | INSPIRON | Planilla (pedido de Franco): PROD-1432 y PROD-1433 (minicargadora Nº1) pasaron de "FILTRO DE ACEITE DE MOTOR 1°/2°" a "FILTRO DE AIRE MOTOR 1°/2°" y de familia FILTRO DE ACEITE a FILTRO DE AIRE, en Stock y en Movimientos (ING-921). Cantidades sin cambios. Ojo: las otras máquinas tienen 52 productos como "FILTRO DE AIRE"; si se agrega "motor" a todas, renombrarlos también. |
 | 12/12/2026 | INSPIRON | `5B-filtros.html`: en las 5 minicargadoras los filtros de aire son "Filtro de aire motor 1°" y "2°" (como en el Excel de filtros); en la Nº1, Nº2 y Nº3 se volvió a un solo "Filtro de aceite de motor" (el 1° y 2° era para los de aire). Las demás máquinas siguen con "Filtro de aire". |
