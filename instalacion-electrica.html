@@ -2183,7 +2183,7 @@
                 </div>
 
                 <button class="acordeon-btn" onclick="toggleAcordeon(this,'bloque_canieria')" style="margin-top:8px">
-                    🛠️ Accesorios de cañería <span class="acordeon-arrow">▾</span>
+                    🛠️ Accesorios de cañería de electricidad <span class="acordeon-arrow">▾</span>
                 </button>
                 <div id="bloque_canieria" class="acordeon-body">
                     <div id="items_canieria"></div>
@@ -3249,7 +3249,7 @@
 
         const REQUIRED = {
             modulos: [['tipo', 'Tipo de componente'], ['cantidad', 'Cantidad']],
-            cajas_ie: [['formato', 'Formato de la caja'], ['material', 'Material'], ['medida', 'Medida'], ['cantidad', 'Cantidad']], canieria: [['tipo', 'Tipo de accesorio'], ['material', 'Material'], ['diametro_medida', 'Diámetro / Medida'], ['cantidad', 'Cantidad']],
+            cajas_ie: [['formato', 'Formato de la caja'], ['material', 'Material'], ['medida', 'Medida'], ['cantidad', 'Cantidad']], canieria: [['tipo', 'Tipo de accesorio'], ['material', 'Material'], ['diametro_medida', 'Diámetro / Medida'], ['color', 'Color'], ['cantidad', 'Cantidad']],
         };
 
         const UNITS = {
@@ -3261,7 +3261,7 @@
         const FAM_NAMES = {
             modulos: '🔌 Módulos para embutir',
             cajas_ie: '📦 Cajas para embutir',
-            canieria: '🛠️ Accesorios de cañería',
+            canieria: '🛠️ Accesorios de cañería de electricidad',
         };
 
         const MARCAS_INSTALACION = [
@@ -3596,7 +3596,7 @@
             }
         }
 
-        // Cañería: si el tipo es "Conector", exige definir si es Con tuerca o Sin tuerca
+        // Cañería: si el tipo es "Conector", exige definir si es Completo (con tuerca) o Incompleto (sin tuerca)
         function manejarTipoCanieria(select, n) {
             const bloque = select.closest('.item-block');
             if (!bloque) return;
@@ -3701,10 +3701,10 @@
                     '<select data-fam="canieria" data-campo="tipo" onchange="manejarTipoCanieria(this, ' + n + ')">' +
                     '<option value="">— Seleccioná —</option>' + opts(['Conector', 'Unión', 'Curva', 'Pipeta', 'Tuerca para conector', 'Otro']) + '</select>' +
                     '<div class="campo-condicional" id="canieria_tuerca_bloque_' + n + '">' +
-                    '<label>Tuerca <span class="req">*</span></label>' +
-                    '<span class="f-err-msg" data-err="canieria_tuerca">⚠ Obligatorio para conectores</span>' +
+                    '<label>¿Completo o incompleto? <span class="req">*</span></label>' +
+                    '<span class="f-err-msg" data-err="canieria_tuerca">⚠ Obligatorio para conectores: elegí completo o incompleto</span>' +
                     '<select data-fam="canieria" data-campo="tuerca" id="canieria_tuerca_' + n + '">' +
-                    '<option value="">— Seleccioná —</option>' + opts(['Con tuerca', 'Sin tuerca']) + '</select>' +
+                    '<option value="">— Seleccioná —</option>' + opts(['Completo (con tuerca)', 'Incompleto (sin tuerca)']) + '</select>' +
                     '</div>' +
                     lbl('canieria', 'material', 'Material') +
                     '<select data-fam="canieria" data-campo="material">' +
@@ -3712,9 +3712,11 @@
                     lbl('canieria', 'diametro_medida', 'Diámetro / Medida') +
                     '<select data-fam="canieria" data-campo="diametro_medida">' +
                     '<option value="">— Seleccioná —</option>' + opts(MEDIDAS_CANIERIA) + '</select>' +
-                    '<label>Color <span class="opc">(opcional)</span></label>' +
+                    lbl('canieria', 'color', 'Color') +
                     '<select data-fam="canieria" data-campo="color">' +
-                    '<option value="">— Seleccioná —</option>' + opts(COLORES_CANIERIA) + '</select>' +
+                    '<option value="">— Seleccioná —</option>' + opts(COLORES_CANIERIA) +
+                    // Se guarda "COLOR NO ESPECIFICADO" para que en el nombre se entienda que falta el color
+                    '<option value="Color no especificado">No especificado (no tiene o no se sabe)</option>' + '</select>' +
                     '<label>Marca <span class="opc">(opcional)</span></label>' +
                     '<select data-fam="canieria" data-campo="marca">' +
                     '<option value="">— Seleccioná —</option>' + opts(MARCAS_INSTALACION) + '</select>' +
@@ -3819,7 +3821,7 @@
                     if (!valTuerca) {
                         if (tuercaEl) tuercaEl.classList.add('err');
                         if (errEl) errEl.classList.add('show');
-                        errs.push('Tuerca para conector (obligatorio: Con tuerca / Sin tuerca)');
+                        errs.push('Conector: elegí Completo (con tuerca) o Incompleto (sin tuerca)');
                     } else {
                         if (tuercaEl) tuercaEl.classList.remove('err');
                         if (errEl) errEl.classList.remove('show');
@@ -4006,7 +4008,9 @@
                             const tuercaSel = bloque.querySelector('[data-fam="canieria"][data-campo="tuerca"]');
                             const tuercaGuardada = item['dc__tuerca'];
                             if (tuercaSel && tuercaGuardada) {
-                                tuercaSel.value = tuercaGuardada;
+                                // Borradores viejos (antes del 16/12/2026) guardaban "Con tuerca" / "Sin tuerca"
+                                const tuercaVieja = { 'Con tuerca': 'Completo (con tuerca)', 'Sin tuerca': 'Incompleto (sin tuerca)' };
+                                tuercaSel.value = tuercaVieja[tuercaGuardada] || tuercaGuardada;
                             }
                         }
                         const medidaSel = bloque.querySelector('[data-fam="canieria"][data-campo="diametro_medida"]');

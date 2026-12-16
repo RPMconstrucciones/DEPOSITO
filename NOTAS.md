@@ -14,14 +14,14 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Nada cambiado todavía.
 - Pregunta sin contestar: "¿Por cuál solución empezamos?"
 
-**Conectores y familia de cañería (16/12/2026, 00:15)**
-- Hecho, sin subir: en `instalacion-electrica.html` la pregunta "Tuerca" pasó a **"¿Completo o incompleto?"** con "Completo (con tuerca)" / "Incompleto (sin tuerca)" (solo para conectores). La sección se llama "Accesorios de cañería de electricidad". Los borradores viejos se pasan solos a las opciones nuevas. `tapas-luz.html` tiene restos del mismo código pero no carga cañería: no se tocó.
-- Script principal: ahora está guardado en **claude-base, carpeta `script-deposito/`** (privado), con fecha y hora en el nombre. La versión `script-principal_2026-12-16_0012.gs` cambia la familia a `ACCESORIO DE CAÑERÍA DE ELECTRICIDAD`. **Falta pegarla** en Apps Script. El estado de qué versión está pegada está en `script-deposito/ESTADO.md` y se avisa al abrir cada chat.
-- Ejemplo de cómo queda: `CONECTOR | COMPLETO (CON TUERCA) | PVC | 3/4" (20 MM) | GRIS`.
+**Conectores y familia de cañería (16/12/2026)**
+- **Subido** (`instalacion-electrica.html`): la pregunta "Tuerca" pasó a **"¿Completo o incompleto?"** con "Completo (con tuerca)" / "Incompleto (sin tuerca)" (solo conectores). La sección se llama "Accesorios de cañería de electricidad". **Color obligatorio** en toda la cañería: Blanco, Gris, Negro, Otro (se escribe) o "No especificado (no tiene o no se sabe)", que se guarda como `COLOR NO ESPECIFICADO`. `tapas-luz.html` tiene restos del mismo código pero no carga cañería: no se tocó.
+- Script principal: guardado en **claude-base, carpeta `script-deposito/`** (privado). La versión `script-principal_2026-12-16_0012.gs` cambia la familia a `ACCESORIO DE CAÑERÍA DE ELECTRICIDAD`. **Falta pegarla** en Apps Script (estado en `script-deposito/ESTADO.md`, se avisa al abrir cada chat). Franco la pega y después analizamos.
 - Al pegar el script, hay que cambiar la familia en lo que ya existe: 53 productos en Stock y 113 renglones en Movimientos con `ACCESORIO DE CAÑERÍA`. Si no, se crean productos repetidos.
-- PROD-1022 (SICA, conector 1 1/2" gris) es **completo**: Stock fila 981 (columnas C y E) y Movimientos fila 1512 (ING-604, 28/09/2026, columnas G e I). Pasa a `CONECTOR | COMPLETO (CON TUERCA) | PVC | 1 1/2" (40 MM) | GRIS`. Todavía no se cambió.
-- Colores: conectores gris, blanco y negro; pipetas gris (Percan Plast, para caño) y negra (para caño pilar). PROD-1044 (pipeta 1 1/4", sin color) puede ser una negra: revisar.
-- Pregunta sin contestar: "¿Subo el formulario y, cuando pegues el script, cambio yo la familia de los 53 productos y el PROD-1022?"
+- PROD-1022 (SICA), 1023 (GENROD) y 1024 (SIN MARCA), conector PVC 1 1/2" gris, son **completos**. Pasan a `CONECTOR | COMPLETO (CON TUERCA) | PVC | 1 1/2" (40 MM) | GRIS` (columnas C y E en Stock; G e I en Movimientos). Stock filas 981, 982, 983. Movimientos: 1512 (1022), 1513 y 1514 (1023), 1515 (1024), todos del ingreso ING-604 del 28/09/2026. Todavía no se cambió nada en la planilla.
+- Colores: conectores gris, blanco y negro; pipetas gris (Percan Plast) y negra (caño pilar). PROD-1044 (pipeta 1 1/4", sin color) puede ser una negra: revisar.
+- Pendiente (en el cerebro): revisar en todos los formularios cómo queda "no especificado" (marca, color, etc.) para que diga de qué es.
+- Pregunta sin contestar: "¿Están bien esos renglones de PROD-1022, 1023 y 1024 para cambiarles el nombre en Stock y Movimientos?"
 
 ## Hora en 24 horas (15/12/2026)
 
