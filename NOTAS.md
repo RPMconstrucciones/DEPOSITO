@@ -6,6 +6,21 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Versión del panel (`panel-stock.html`): v1.1.3** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
+## Contexto para pegar en un chat nuevo (16/12/2026)
+
+> Estamos ordenando los **accesorios de cañería de electricidad** del depósito (conectores, uniones, curvas, pipetas). Ya está hecho:
+> - Script de Apps Script actualizado y pegado (`claude-base/script-deposito/ACTUALIZACION_2026-12-16_0012.gs`). La familia se llama `ACCESORIO DE CAÑERÍA DE ELECTRICIDAD` en Stock y Movimientos.
+> - Formulario `instalacion-electrica.html`: conectores con "Completo (con tuerca)" / "Incompleto (sin tuerca)"; color obligatorio (Blanco, Gris, Negro, Otro, No especificado → `COLOR NO ESPECIFICADO`).
+> - Todos los conectores ya dicen COMPLETO o INCOMPLETO en Stock y Movimientos (los incompletos nuevos son PROD-1444 a 1450, más el 1087).
+> - Cambios en la planilla: con la acción `actualizar-datos` del script (cambia Stock y sus movimientos juntos), producto por producto, comparando antes y después. Observaciones de Movimientos: con la conexión a Google Sheets.
+>
+> Falta (también en el planificador, nota del 16/12 y pendientes "[Panel de stock]"):
+> 1. Controles de stock al final: PROD-0999 (contado 92, dice 91), PROD-0997 (ajustado a 393, confirmar), PROD-1041 (curva Sica 2", dice 30; había una entrada duplicada).
+> 2. Color de la pipeta PROD-1044 (Percan-Plast 32 mm).
+> 3. Revisar qué stock está "atrás" de cada producto y después armar un checklist de todos.
+> 4. Revisar en todos los formularios cómo queda "no especificado" (marca, color…).
+> 5. Franco va a pasar más productos para revisar. Antes de tocar la planilla: mostrar cómo quedan en Stock y qué movimientos cambian, y esperar su OK.
+
 ## Esperando respuesta
 
 - Qué se hacía: buscar por qué 3 entradas de filtros del 11/12 (11:30 y 11:43) quedaron sumadas en Stock pero sin renglón en Movimientos (ya se agregaron a mano: ING-916 e ING-917).
