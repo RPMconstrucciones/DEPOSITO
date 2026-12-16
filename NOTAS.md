@@ -2,7 +2,7 @@
 
 Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trabajar. El manual fijo del proyecto está en `CLAUDE.md`.
 
-**Última actualización:** 15/12/2026
+**Última actualización:** 16/12/2026
 
 **Versión del panel (`panel-stock.html`): v1.1.3** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
@@ -13,6 +13,15 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Soluciones propuestas: (1) proteger la hoja Movimientos para que solo el dueño del script pueda editarla; (2) en `5B-filtros.html` (y los otros formularios) dejar de enviar "a ciegas" (`no-cors`) y mostrar el error si el script falla; (3) un control que compare Stock con Movimientos y avise diferencias.
 - Nada cambiado todavía.
 - Pregunta sin contestar: "¿Por cuál solución empezamos?"
+
+**Conectores y familia de cañería (16/12/2026, 00:15)**
+- Hecho, sin subir: en `instalacion-electrica.html` la pregunta "Tuerca" pasó a **"¿Completo o incompleto?"** con "Completo (con tuerca)" / "Incompleto (sin tuerca)" (solo para conectores). La sección se llama "Accesorios de cañería de electricidad". Los borradores viejos se pasan solos a las opciones nuevas. `tapas-luz.html` tiene restos del mismo código pero no carga cañería: no se tocó.
+- Script principal: ahora está guardado en **claude-base, carpeta `script-deposito/`** (privado), con fecha y hora en el nombre. La versión `script-principal_2026-12-16_0012.gs` cambia la familia a `ACCESORIO DE CAÑERÍA DE ELECTRICIDAD`. **Falta pegarla** en Apps Script. El estado de qué versión está pegada está en `script-deposito/ESTADO.md` y se avisa al abrir cada chat.
+- Ejemplo de cómo queda: `CONECTOR | COMPLETO (CON TUERCA) | PVC | 3/4" (20 MM) | GRIS`.
+- Al pegar el script, hay que cambiar la familia en lo que ya existe: 53 productos en Stock y 113 renglones en Movimientos con `ACCESORIO DE CAÑERÍA`. Si no, se crean productos repetidos.
+- PROD-1022 (SICA, conector 1 1/2" gris) es **completo**: Stock fila 981 (columnas C y E) y Movimientos fila 1512 (ING-604, 28/09/2026, columnas G e I). Pasa a `CONECTOR | COMPLETO (CON TUERCA) | PVC | 1 1/2" (40 MM) | GRIS`. Todavía no se cambió.
+- Colores: conectores gris, blanco y negro; pipetas gris (Percan Plast, para caño) y negra (para caño pilar). PROD-1044 (pipeta 1 1/4", sin color) puede ser una negra: revisar.
+- Pregunta sin contestar: "¿Subo el formulario y, cuando pegues el script, cambio yo la familia de los 53 productos y el PROD-1022?"
 
 ## Hora en 24 horas (15/12/2026)
 

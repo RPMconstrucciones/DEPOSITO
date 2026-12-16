@@ -18,7 +18,7 @@ Repositorio: `github.com/RPMconstrucciones/DEPOSITO`, rama `main`. Lo editan Fra
 | `PLAN-hojas-e-integracion-panel.md` | Las 16 hojas de la planilla y cuáles se pueden sacar. |
 | `demo-*.html` | Demos de diseño, solo de referencia. |
 | `4-*.html`, `5A.html`, `5B-*.html`, `aceites-combustibles.html`, `carteleria.html`, `tapas-luz.html`, `instalacion-electrica.html`, `buscador-stock.html` | Formularios por rubro y buscador (ver "Cómo está armado todo"). |
-| *(no está en el repo)* | El **script principal** de Apps Script (doGet/doPost, hojas, herramientas). Vive solo en el editor de Apps Script de la planilla. Ver la sección de abajo. |
+| *(no está en el repo)* | El **script principal** de Apps Script (doGet/doPost, hojas, herramientas). Se guarda en el repo privado **claude-base**, carpeta `script-deposito/` (una versión por archivo, con fecha y hora; `ESTADO.md` dice cuál está pegada). No se sube a este repo. |
 | `panel-antes.html`, `panel-stock copy.html` | Copias viejas del panel (por el nombre). No tocar salvo que se pida. |
 
 ## Cómo está armado todo
