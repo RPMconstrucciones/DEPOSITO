@@ -45,13 +45,8 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Datos útiles: 1018 tenía "PINTADOS DE BORDÓ" solo en Movimientos fila 1506 (ING-603, en 23 de las 71). "ATRÁS" hoy (17/12 04:40): en la nota solo lo tiene el **1039** (curva Genrod 1 1/2"). El 16/12 lo tenían también 1004, 1005 y 1040 (ver sección del 16/12), y hoy sus notas están **vacías** sin ningún movimiento nuevo en el medio: el script no las borró; probablemente se sacaron con el lápiz del panel (a confirmar con Franco). En Movimientos siguen con "ATRÁS": 1004 fila 1484, 1005 fila 1485. El 1003 sí tenía "ATRÁS": Franco lo sacó a propósito el 16/12 (y Claude lo borró de Movimientos fila 1483).
 - Los formularios no se tocaron: siguen mostrando la col. O como "Observaciones" y la V como "Observación del envío".
 - **Frente / atrás:** Franco va a escribirlo en la nota de cada producto (con el lápiz). Propuesta de formato: `[UBIC: FRENTE Y ATRÁS]` o `[UBIC: SOLO ATRÁS]`; sin etiqueta = solo al frente. Sin cantidades.
-- **Conectores:** Franco va a dictar conectores con cantidades; Claude compara con Stock y dice la nota de cada uno. Ya están juntados los 28 conectores (todos en 4/1/6/B).
-
-## Esperando respuesta
-
-- Qué se hacía: cambio de observaciones (ver sección de arriba). Script y paneles listos, sin subir.
-- Falta: (1) Franco pega `ACTUALIZACION_2026-12-17_0423.gs` en Apps Script y publica versión nueva; (2) en la hoja Stock, cambiar a mano los títulos: col. O → "Nota del producto", col. V → "Obs. último movimiento"; (3) subir los 4 paneles y NOTAS.md.
-- Pregunta sin contestar: "¿Subo los 4 paneles (commit y push)?"
+- **Subido y pegado (17/12):** paneles subidos (commit `2f41424`, v1.2.0); Franco pegó el script `ACTUALIZACION_2026-12-17_0423.gs` y cambió los títulos de las columnas O y V.
+- **Control de conectores (17/12, dictado por Franco):** los **28 conectores coinciden** con Stock (1008–1027, 1087, 1444–1450). Todos en 4/1/6/B. Notas: 1011 "PINTADOS DE BORDÓ", 1018 "ALGUNOS PINTADOS DE BORDÓ", 1019 "MARCA SICA - LÍNEA ELECTROSYSTEM (GRABADO EN PIEZA).", 1087 "INCOMPLETO" (sobra: ya lo dice la descripción). PROD-1014 (Genrod 7/8" completo) está en 0.
 
 **Filtros sin renglón en Movimientos (11/12) — sin contestar**
 
