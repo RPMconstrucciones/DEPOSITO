@@ -2,9 +2,9 @@
 
 Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trabajar. El manual fijo del proyecto está en `CLAUDE.md`.
 
-**Última actualización:** 16/12/2026
+**Última actualización:** 17/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.1.3** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.1.4** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Contexto para pegar en un chat nuevo (16/12/2026)
 
@@ -22,6 +22,13 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 > 5. Franco va a pasar más productos para revisar. Antes de tocar la planilla: mostrar cómo quedan en Stock y qué movimientos cambian, y esperar su OK.
 
 ## Esperando respuesta
+
+**Controles de stock (17/12/2026, PC INSPIRON)** — nada cambiado en la planilla todavía.
+- PROD-0999 (unión PVC 1" Genrod): contado 92, Stock dice 91 (126 entradas − 35 salidas). Falta ajuste +1.
+- PROD-0997 (unión PVC 7/8" Sica): contado 174 en caja + 219 = 393, Stock dice 393. Está bien.
+- PROD-1041 (curva PVC 2" Sica): contado 13, Stock dice 30. Tiene una sola entrada (ING-606, 28/09, obs "ATRÁS"); la repetida ING-607 ya no suma. Nunca tuvo salidas cargadas: faltan 17. Puede que el resto esté "atrás".
+- Franco dijo algo como "Larpero level 10" (audio poco claro): ¿es el PROD-1023 (conector 1 1/2" Genrod, Stock 10)?
+- Preguntas sin contestar: "¿Las 13 curvas incluyen lo de atrás? Si sí, ¿hago el ajuste −17 del 1041 y +1 del 0999?" y "¿Qué era lo del 10?"
 
 - Qué se hacía: buscar por qué 3 entradas de filtros del 11/12 (11:30 y 11:43) quedaron sumadas en Stock pero sin renglón en Movimientos (ya se agregaron a mano: ING-916 e ING-917).
 - Conclusión: el script (`procesarDeposito`) escribe **primero** en Movimientos y **después** en Stock, así que los renglones se escribieron y **desaparecieron después** (SAL-701 de las 11:34 quedó justo debajo del ajuste de las 11:14). Ninguna función del script borra renglones de Movimientos: lo más probable es un borrado a mano en la planilla. Falta confirmarlo en Historial de versiones (11:30 a 11:45) y en Ejecuciones de Apps Script.
@@ -45,6 +52,12 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - **Hecho 16/12/2026:** 13 conectores pasaron a `CONECTOR | COMPLETO (CON TUERCA) | PVC | …` en Stock y en sus 23 movimientos (a pedido de Franco, con `actualizar-datos`): 1009, 1010, 1012, 1014, 1017, 1019, 1020, 1021, 1022, 1023, 1025, 1026, 1027. Verificado: no cambió nada más.
 - Conectores sin tocar (no estaban en la lista de Franco): 1008, 1011, 1013, 1015, 1018, 1024 (`CONECTOR | PVC | …`), 1016 (`CONECTOR | CON MARCA | …`). PROD-1087 (Genrod 7/8") pasó a `CONECTOR | INCOMPLETO (SIN TUERCA) | …` en Stock y Movimientos fila 1596 (16/12, con OK de Franco).
 - **Hecho 16/12/2026 (07:10 en adelante):** Franco cargó desde el formulario los incompletos nuevos: PROD-1444 (sin marca 1 1/2", 5), 1445 (sin marca 1", 3), 1446 (Genrod 1", 1), 1447 (Tubelectric 3/4", 740), 1448 (Tubelectric 5/8", 15), 1449 (Sica 7/8", 5), 1450 (sin marca 7/8", 4). Claude pasó a `COMPLETO (CON TUERCA)` los 7 viejos que quedaban: 1008 (1441), 1011 (4331), 1013 (257), 1015 (4), 1016 (36, antes decía "CON MARCA"), 1018 (35), 1024 (8), con sus 22 movimientos. Ya no queda ningún conector sin completo/incompleto. Verificado: no cambió nada más.
+
+## Familia cortada en la tabla de Stock (17/12/2026)
+
+- En la pestaña Stock la columna FAMILIA se cortaba en compu ("ACCESORIO DE CAÑERÍA DE ELEC…"): la etiqueta `.fam-badge` iba en un solo renglón (`white-space: nowrap`) y la celda cortaba lo que sobraba. En celular ya bajaba de renglón.
+- Arreglado en los 4 paneles (`panel-stock.html` **v1.1.4**, `panel-stock-prueba.html`, `panel-stock-prueba-1.html`, `panel-stock-rediseno.html`), a pedido de Franco: una regla `#stockTable td:nth-child(3) .fam-badge{white-space:normal;…}` debajo de la de `.fam-badge`. Si el nombre no entra, baja a un segundo renglón; el ancho de las columnas no cambia.
+- Probado en el navegador de Claude con una fila de ejemplo armada a mano (sin login, no toca la planilla): en los 4 queda en dos renglones, sin cortar. **Falta verlo con datos reales** después de entrar.
 
 ## Hora en 24 horas (15/12/2026)
 

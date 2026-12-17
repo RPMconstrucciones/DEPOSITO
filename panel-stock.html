@@ -1704,6 +1704,8 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
 
     /* Familia */
     .fam-badge{padding:4px 8px;border-radius:6px;font-size:12px;font-weight:600;color:var(--txt);background:color-mix(in srgb,var(--txt) 6%,transparent);border:1px solid var(--glass-line);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+    /* Familia larga: baja a un segundo renglón en vez de cortarse */
+    #stockTable td:nth-child(3) .fam-badge{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 
     /* Estado */
     .estado-pill{display:inline-block;padding:6px 10px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.4px;border:1px solid transparent}
@@ -2009,7 +2011,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             <div class="side-footer">
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.1.3 · 15/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.1.4 · 17/12/2026</div>
             </div>
         </aside>
 
