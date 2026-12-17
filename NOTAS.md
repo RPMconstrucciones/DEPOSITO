@@ -21,13 +21,17 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 > 4. Revisar en todos los formularios cómo queda "no especificado" (marca, color…).
 > 5. Franco va a pasar más productos para revisar. Antes de tocar la planilla: mostrar cómo quedan en Stock y qué movimientos cambian, y esperar su OK.
 
-## Esperando respuesta
+## Controles de stock de cañería (17/12/2026, PC INSPIRON)
 
-**Controles de stock (17/12/2026, PC INSPIRON)**
-- PROD-0999: Franco hizo el ajuste en el panel (91 → 92). Hecho.
-- PROD-0997: contado 393, Stock 393. Está bien.
-- PROD-1041 (curva PVC 2" Sica): en total hay 13 (confirmado por Franco), Stock dice 30. Falta que Franco haga el ajuste −17 en el panel (Gerencia).
-- **Hecho 17/12:** PROD-1044 (pipeta Percan-Plast 1 1/4") ahora dice `PIPETA | PVC | 1 1/4" (32 MM) | GRIS` en Stock y en Movimientos (fila 1549, ING-608), con `actualizar-datos`. Verificado; stock sigue en 2.
+- PROD-0999 (unión 1" Genrod): Franco hizo el ajuste en el panel (91 → 92). Hecho.
+- PROD-0997 (unión 7/8" Sica): contado 393, Stock 393. Está bien.
+- PROD-1041 (curva PVC 2" Sica): Franco hizo el ajuste en el panel, de 30 a 13 (17/12 03:02). Hecho y verificado.
+- **URGENTE — PROD-1004 (unión PVC 2" (50 MM) gris Tubelectric):** Stock dice 27 (una sola entrada, ING-598 del 26/09, obs "ATRÁS"; nunca tuvo salidas). El 10/12 Franco no las encontró, pero esta semana le pareció verlas en la bolsa: no sabe si no las vio o si las volvieron a poner. **No ajustar a 0 hasta contarlas.** Pendiente en el planificador (por el buzón, límite 18/12).
+- Con esto quedan cerrados los controles de stock del planificador (`smcrxbd2` y `ffilb02w` marcados hechos por el buzón). Lo próximo: Franco va a pasar una lista de materiales para verificar.
+- PROD-1044 (pipeta Percan-Plast 1 1/4"): ahora dice `PIPETA | PVC | 1 1/4" (32 MM) | GRIS` en Stock y en Movimientos (fila 1549, ING-608), con `actualizar-datos`. Hecho y verificado; stock sigue en 2.
+- **Productos de 40 y 50 mm** (Franco no recordaba si había dicho que faltaba alguno; no quedó escrito en ningún lado). Hoy en Stock: conectores completos 40 mm Sica 30 (1022), Genrod 10 (1023), sin marca 3 (1024); conector incompleto 40 mm sin marca 5 (1444); conectores completos 50 mm Sica 30 (1026), Genrod 2 (1027), sin marca 12 (1025); curvas 40 mm Sica 36 (1038), Genrod 27 (1039); curvas 50 mm Tubelectric 27 (1040), Sica 30 (1041, en realidad 13); uniones 40 mm Genrod 17 (1003); uniones 50 mm Sica 30 (1005), Tubelectric 27 (1004). No hay unión 40 mm Sica ni curva 50 mm Genrod. **Ojo:** muchos tienen justo 30 o 27, como la curva 1041 que estaba mal: conviene contarlos también (1022, 1026, 1005, 1004, 1040, 1039).
+
+## Esperando respuesta
 
 - Qué se hacía: buscar por qué 3 entradas de filtros del 11/12 (11:30 y 11:43) quedaron sumadas en Stock pero sin renglón en Movimientos (ya se agregaron a mano: ING-916 e ING-917).
 - Conclusión: el script (`procesarDeposito`) escribe **primero** en Movimientos y **después** en Stock, así que los renglones se escribieron y **desaparecieron después** (SAL-701 de las 11:34 quedó justo debajo del ajuste de las 11:14). Ninguna función del script borra renglones de Movimientos: lo más probable es un borrado a mano en la planilla. Falta confirmarlo en Historial de versiones (11:30 a 11:45) y en Ejecuciones de Apps Script.
@@ -37,7 +41,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Conectores y familia de cañería (16/12/2026)**
 - **Subido** (`instalacion-electrica.html`): la pregunta "Tuerca" pasó a **"¿Completo o incompleto?"** con "Completo (con tuerca)" / "Incompleto (sin tuerca)" (solo conectores). La sección se llama "Accesorios de cañería de electricidad". **Color obligatorio** en toda la cañería: Blanco, Gris, Negro, Otro (se escribe) o "No especificado (no tiene o no se sabe)", que se guarda como `COLOR NO ESPECIFICADO`. `tapas-luz.html` tiene restos del mismo código pero no carga cañería: no se tocó.
-- Script principal: guardado en **claude-base, carpeta `script-deposito/`** (privado). La versión `ACTUALIZACION_2026-12-16_0012.gs` (hecha sobre `COPIA-GUARDADA_2026-12-16_0011.gs`, que es lo que estaba en Apps Script) cambia la familia a `ACCESORIO DE CAÑERÍA DE ELECTRICIDAD`. **Falta pegarla** en Apps Script (estado en `script-deposito/ESTADO.md`, se avisa al abrir cada chat). Franco la pega y después analizamos.
+- Script principal: guardado en **claude-base, carpeta `script-deposito/`** (privado). La versión `ACTUALIZACION_2026-12-16_0012.gs` (hecha sobre `COPIA-GUARDADA_2026-12-16_0011.gs`, que es lo que estaba en Apps Script) cambia la familia a `ACCESORIO DE CAÑERÍA DE ELECTRICIDAD`. Ya está pegada en Apps Script (estado en `script-deposito/ESTADO.md`, se avisa al abrir cada chat).
 - **Hecho 16/12/2026:** los 53 productos de Stock y los 113 renglones de Movimientos pasaron de `ACCESORIO DE CAÑERÍA` a `ACCESORIO DE CAÑERÍA DE ELECTRICIDAD` (con `actualizar-datos` del script, producto por producto). Verificado: no queda ninguno con el nombre viejo y no cambió nada más (solo PROD-1003 perdió en Stock la "última observación" ATRAS, que se recalculó con su último movimiento; la observación sigue en Movimientos fila 1483).
 - PROD-1022 (SICA), 1023 (GENROD) y 1024 (SIN MARCA), conector PVC 1 1/2" gris, eran **ejemplos** de cómo se haría el cambio (Franco va a pasar la lista real de productos a revisar). Son completos y pasarían a `CONECTOR | COMPLETO (CON TUERCA) | PVC | 1 1/2" (40 MM) | GRIS` (columnas C y E en Stock; G e I en Movimientos). Stock filas 981, 982, 983. Movimientos: 1512 (1022), 1513 y 1514 (1023), 1515 (1024), todos del ingreso ING-604 del 28/09/2026. Todavía no se cambió nada en la planilla.
 - Colores: conectores gris, blanco y negro; pipetas gris (Percan Plast) y negra (caño pilar). PROD-1044 (PERCAN-PLAST, `PIPETA | PVC | 1 1/4" (32 MM)`, sin color, stock 2) — Stock fila 1003, Movimientos fila 1549 (ING-608, 28/09/2026, entrada 2, PAMELA). Falta ver el color y corregirlo (anotado en el planificador el 16/12). Las otras pipetas: PROD-1042 (7/8", gris, stock 1242) y PROD-1043 (1", gris, stock 16). El color obligatorio del formulario vale para todos los tipos de cañería (pipetas también).
