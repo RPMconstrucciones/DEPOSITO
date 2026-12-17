@@ -3087,6 +3087,37 @@ function imprimirPdfHerramientasActual(){
             return 'txid-' + Date.now() + '-' + Math.random().toString(36).slice(2);
         }
 
+        // Stock al instante: apenas el script confirma que guardó un movimiento, se cambia en pantalla
+        // (sin esperar a bajar todo el stock). Después cargarTodo(true) baja la planilla igual para confirmar.
+        function refrescarStockEnPantalla() {
+            const scrollDiv = document.getElementById('scrollStock');
+            const scrollTopGuardado = scrollDiv ? scrollDiv.scrollTop : 0;
+            if (state.activeTab !== 'herramientas' && state.activeTab !== 'movherr') renderStats();
+            renderStock();
+            window.dispatchEvent(new Event('tableRendered'));
+            if (scrollDiv) scrollDiv.scrollTop = scrollTopGuardado;
+        }
+        function estadoSegunStock(p) {
+            return (Number(p.stock_actual) || 0) <= (Number(p.stock_minimo) || 0) ? 'REPONER' : 'OK';
+        }
+        function aplicarMovimientoLocal(items, tipo) {
+            const t = String(tipo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+            const campo = t === 'ENTRADA' ? 'entradas' : t === 'SALIDA' ? 'salidas' : t === 'DEVOLUCION' ? 'devoluciones' : '';
+            if (!campo) return;
+            const red = n => Math.round(n * 100) / 100;
+            let cambio = false;
+            (items || []).forEach(it => {
+                const p = state.stock.find(x => String(x.id) === String(it.id));
+                const cant = Number(it.cantidad) || 0;
+                if (!p || !cant) return;
+                p[campo] = red((Number(p[campo]) || 0) + cant);
+                p.stock_actual = red((Number(p.stock_actual) || 0) + (campo === 'salidas' ? -cant : cant));
+                p.estado = estadoSegunStock(p);
+                cambio = true;
+            });
+            if (cambio) refrescarStockEnPantalla();
+        }
+
         async function cargarTodo(silencioso) {
             if (!auth.currentUser) return;   // ⬅️ NUEVO
             if (state.guardandoFicha) return; // evita sobreescribir mientras se guarda la ficha
@@ -5490,21 +5521,10 @@ function imprimirPdfHerramientasActual(){
                 const resp = await apiPostSeguro(payload);
                 if (!resp.ok) throw new Error(resp.error || 'Error al guardar');
 
-                if (isDemo) {
-                    items.forEach(item => {
-                        const p = state.stock.find(x => x.id === item.id);
-                        if (p) {
-                            if (adjustBatchTipo === 'ENTRADA') p.entradas += item.cantidad, p.stock_actual += item.cantidad;
-                            if (adjustBatchTipo === 'SALIDA') p.salidas += item.cantidad, p.stock_actual -= item.cantidad;
-                            if (adjustBatchTipo === 'DEVOLUCIÓN') p.devoluciones += item.cantidad, p.stock_actual += item.cantidad;
-                            p.estado = p.stock_actual <= p.stock_minimo ? 'REPONER' : 'OK';
-                        }
-                    });
-                }
-
                 closeBatchAdjustModal();
                 state.selectedIds.clear();
                 state.batchDraftQtys = {}; // Limpiar borrador tras guardado exitoso
+                aplicarMovimientoLocal(items, adjustBatchTipo);
                 showSuccessModal(`Se registraron ${items.length} productos correctamente en el movimiento en lote.`);
                 await cargarTodo(true);
             } catch (err) {
@@ -5929,7 +5949,7 @@ function imprimirPdfHerramientasActual(){
                     stock_anterior:ajusteGerenciaActual.anterior, stock_nuevo:nuevo, motivo});
                 if (!r.ok) throw Error(r.error || 'No se pudo guardar el ajuste.');
                 const p = state.stock.find(x=>x.id===ajusteGerenciaActual.id);
-                if (p) { p.stock_actual=r.stock_nuevo; p.estado=p.stock_actual<=p.stock_minimo?'REPONER':'OK'; }
+                if (p) { p.stock_actual=Number(r.stock_nuevo); p.estado=estadoSegunStock(p); refrescarStockEnPantalla(); }
                 document.getElementById('editProdStockActual').textContent = r.stock_nuevo + ' ' + (p?.unidad || 'un');
                 btn.disabled=false; cerrarAjusteGerencia();
                 showSuccessModal('Ajuste registrado en Movimientos.');
@@ -6275,12 +6295,7 @@ function imprimirPdfHerramientasActual(){
                 const resp = await apiPostSeguro(payload);
                 if (!resp.ok) throw new Error(resp.error || 'Error al guardar');
 
-                if (isDemo) {
-                    if (adjustTipo === 'ENTRADA') p.entradas += cantidad, p.stock_actual += cantidad;
-                    if (adjustTipo === 'SALIDA') p.salidas += cantidad, p.stock_actual -= cantidad;
-                    if (adjustTipo === 'DEVOLUCIÓN') p.devoluciones += cantidad, p.stock_actual += cantidad;
-                    p.estado = p.stock_actual <= p.stock_minimo ? 'REPONER' : 'OK';
-                }
+                aplicarMovimientoLocal([{ id: p.id, cantidad }], adjustTipo);
 
                 closeAdjustModal();
                 showSuccessModal(`Se registró el movimiento correctamente para el producto "${p.descripcion}".`);
@@ -7364,7 +7379,7 @@ document.getElementById('btnRegistrarNuevoRPM').onclick=()=>rnAbrir();
     btn.disabled = false;
   }
 };
- confirmBtn.onclick=async()=>{if(savingDiscount)return;const rows=[...lines.querySelectorAll('.fr-line')];if(!$('frRemito').value.trim()){status.textContent='Falta el número de remito.';$('frRemito').focus();return;}if(!$('frResponsable').value.trim()){status.textContent='Falta indicar quién retira o recibe los materiales.';$('frResponsable').focus();return;}if(!rows.length){status.textContent='Agregá al menos un producto del remito.';return;}const sinProducto=rows.find(r=>!r.querySelector('.fr-product').value);if(sinProducto){status.textContent='Elegí el producto del stock para cada renglón. Usá “Buscar en stock” si no aparece entre las sugerencias.';sinProducto.querySelector('.fr-product-search').focus();return;}const sinCantidad=rows.find(r=>!(Number(r.querySelector('.fr-qty').value)>0));if(sinCantidad){status.textContent='Revisá la cantidad: cada renglón debe tener un número mayor que cero.';sinCantidad.querySelector('.fr-qty').focus();return;}const fechaEntrada=$('frFecha').value.trim(),fechaRemito=fechaEntrada?fechaRemitoDMY(fechaEntrada):'';if(fechaEntrada&&!fechaRemito){status.textContent='La fecha del remito debe ser válida y estar en formato DD/MM/AAAA.';$('frFecha').focus();return;}const grouped=new Map();for(const r of rows){const id=r.querySelector('.fr-product').value,qty=Number(r.querySelector('.fr-qty').value)||0;grouped.set(id,(grouped.get(id)||0)+qty);}const items=[...grouped].map(([id,cantidad])=>({id,cantidad}));const details=items.map(it=>{const p=products().find(x=>String(x.id)===it.id);return `• ${p?.descripcion||it.id}: ${it.cantidad} ${p?.unidad||'un'}`;}).join('\n');savingDiscount=true;updateConfirm();status.textContent='Enviando descuento al servidor… ';try{const obs=['REMITO: '+$('frRemito').value.trim(),fechaRemito?'FECHA REMITO: '+fechaRemito:'',$('frFile').files?.[0]?.name?'FOTO REMITO: '+$('frFile').files[0].name:'',`CARGA DESDE FOTO (${items.length} PRODUCTO(S))`].filter(Boolean).join(' | ');const resp=await apiPostSeguro({accion:'ajuste-rapido',zona:products().find(p=>String(p.id)===items[0].id)?.zona||'',tipo_movimiento:'SALIDA',fecha:'',nro_remito:$('frRemito').value.trim(),responsable:$('frResponsable').value.trim(),obra:$('frObra').value.trim(),obs_general:obs,items});if(!resp?.ok)throw Error(resp?.error||'El Apps Script rechazó la salida.');status.textContent=`Salida guardada correctamente. N.º de envío ${resp.envio||'—'}. Fecha y hora de Buenos Aires en formato 24 h.`;await cargarTodo(true);setTimeout(()=>{overlay.classList.remove('show');lines.replaceChildren();file.value='';$('frRemito').value='';$('frFecha').value='';$('frResponsable').value='';$('frObra').value='';preview.hidden=true;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';savingDiscount=false;updateConfirm();},1500);}catch(e){status.textContent=e.message||'No se pudo registrar. Revisá Movimientos antes de volver a enviar.';savingDiscount=false;updateConfirm();}};
+ confirmBtn.onclick=async()=>{if(savingDiscount)return;const rows=[...lines.querySelectorAll('.fr-line')];if(!$('frRemito').value.trim()){status.textContent='Falta el número de remito.';$('frRemito').focus();return;}if(!$('frResponsable').value.trim()){status.textContent='Falta indicar quién retira o recibe los materiales.';$('frResponsable').focus();return;}if(!rows.length){status.textContent='Agregá al menos un producto del remito.';return;}const sinProducto=rows.find(r=>!r.querySelector('.fr-product').value);if(sinProducto){status.textContent='Elegí el producto del stock para cada renglón. Usá “Buscar en stock” si no aparece entre las sugerencias.';sinProducto.querySelector('.fr-product-search').focus();return;}const sinCantidad=rows.find(r=>!(Number(r.querySelector('.fr-qty').value)>0));if(sinCantidad){status.textContent='Revisá la cantidad: cada renglón debe tener un número mayor que cero.';sinCantidad.querySelector('.fr-qty').focus();return;}const fechaEntrada=$('frFecha').value.trim(),fechaRemito=fechaEntrada?fechaRemitoDMY(fechaEntrada):'';if(fechaEntrada&&!fechaRemito){status.textContent='La fecha del remito debe ser válida y estar en formato DD/MM/AAAA.';$('frFecha').focus();return;}const grouped=new Map();for(const r of rows){const id=r.querySelector('.fr-product').value,qty=Number(r.querySelector('.fr-qty').value)||0;grouped.set(id,(grouped.get(id)||0)+qty);}const items=[...grouped].map(([id,cantidad])=>({id,cantidad}));const details=items.map(it=>{const p=products().find(x=>String(x.id)===it.id);return `• ${p?.descripcion||it.id}: ${it.cantidad} ${p?.unidad||'un'}`;}).join('\n');savingDiscount=true;updateConfirm();status.textContent='Enviando descuento al servidor… ';try{const obs=['REMITO: '+$('frRemito').value.trim(),fechaRemito?'FECHA REMITO: '+fechaRemito:'',$('frFile').files?.[0]?.name?'FOTO REMITO: '+$('frFile').files[0].name:'',`CARGA DESDE FOTO (${items.length} PRODUCTO(S))`].filter(Boolean).join(' | ');const resp=await apiPostSeguro({accion:'ajuste-rapido',zona:products().find(p=>String(p.id)===items[0].id)?.zona||'',tipo_movimiento:'SALIDA',fecha:'',nro_remito:$('frRemito').value.trim(),responsable:$('frResponsable').value.trim(),obra:$('frObra').value.trim(),obs_general:obs,items});if(!resp?.ok)throw Error(resp?.error||'El Apps Script rechazó la salida.');aplicarMovimientoLocal(items,'SALIDA');status.textContent=`Salida guardada correctamente. N.º de envío ${resp.envio||'—'}. Fecha y hora de Buenos Aires en formato 24 h.`;await cargarTodo(true);setTimeout(()=>{overlay.classList.remove('show');lines.replaceChildren();file.value='';$('frRemito').value='';$('frFecha').value='';$('frResponsable').value='';$('frObra').value='';preview.hidden=true;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';savingDiscount=false;updateConfirm();},1500);}catch(e){status.textContent=e.message||'No se pudo registrar. Revisá Movimientos antes de volver a enviar.';savingDiscount=false;updateConfirm();}};
 })();
 </script>
 

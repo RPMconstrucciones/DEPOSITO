@@ -4,7 +4,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 17/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.1.4** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.1.5** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Contexto para pegar en un chat nuevo (16/12/2026)
 
@@ -15,20 +15,19 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 > - Cambios en la planilla: con la acción `actualizar-datos` del script (cambia Stock y sus movimientos juntos), producto por producto, comparando antes y después. Observaciones de Movimientos: con la conexión a Google Sheets.
 >
 > Falta (también en el planificador, nota del 16/12 y pendientes "[Panel de stock]"):
-> 1. Controles de stock al final: PROD-0999 (contado 92, dice 91), PROD-0997 (ajustado a 393, confirmar), PROD-1041 (curva Sica 2", dice 30; había una entrada duplicada).
-> 2. Color de la pipeta PROD-1044 (Percan-Plast 32 mm).
+> 1. Controles de stock: 0999 y 0997 listos (17/12). Falta el ajuste del PROD-1041 a 13 (lo hace Franco en el panel).
+> 2. ~~Color de la pipeta PROD-1044~~ hecho 17/12 (GRIS).
 > 3. Revisar qué stock está "atrás" de cada producto y después armar un checklist de todos.
 > 4. Revisar en todos los formularios cómo queda "no especificado" (marca, color…).
 > 5. Franco va a pasar más productos para revisar. Antes de tocar la planilla: mostrar cómo quedan en Stock y qué movimientos cambian, y esperar su OK.
 
 ## Esperando respuesta
 
-**Controles de stock (17/12/2026, PC INSPIRON)** — nada cambiado en la planilla todavía.
-- PROD-0999 (unión PVC 1" Genrod): contado 92, Stock dice 91 (126 entradas − 35 salidas). Falta ajuste +1.
-- PROD-0997 (unión PVC 7/8" Sica): contado 174 en caja + 219 = 393, Stock dice 393. Está bien.
-- PROD-1041 (curva PVC 2" Sica): contado 13, Stock dice 30. Tiene una sola entrada (ING-606, 28/09, obs "ATRÁS"); la repetida ING-607 ya no suma. Nunca tuvo salidas cargadas: faltan 17. Puede que el resto esté "atrás".
-- Franco dijo algo como "Larpero level 10" (audio poco claro): ¿es el PROD-1023 (conector 1 1/2" Genrod, Stock 10)?
-- Preguntas sin contestar: "¿Las 13 curvas incluyen lo de atrás? Si sí, ¿hago el ajuste −17 del 1041 y +1 del 0999?" y "¿Qué era lo del 10?"
+**Controles de stock (17/12/2026, PC INSPIRON)**
+- PROD-0999: Franco hizo el ajuste en el panel (91 → 92). Hecho.
+- PROD-0997: contado 393, Stock 393. Está bien.
+- PROD-1041 (curva PVC 2" Sica): en total hay 13 (confirmado por Franco), Stock dice 30. Falta que Franco haga el ajuste −17 en el panel (Gerencia).
+- **Hecho 17/12:** PROD-1044 (pipeta Percan-Plast 1 1/4") ahora dice `PIPETA | PVC | 1 1/4" (32 MM) | GRIS` en Stock y en Movimientos (fila 1549, ING-608), con `actualizar-datos`. Verificado; stock sigue en 2.
 
 - Qué se hacía: buscar por qué 3 entradas de filtros del 11/12 (11:30 y 11:43) quedaron sumadas en Stock pero sin renglón en Movimientos (ya se agregaron a mano: ING-916 e ING-917).
 - Conclusión: el script (`procesarDeposito`) escribe **primero** en Movimientos y **después** en Stock, así que los renglones se escribieron y **desaparecieron después** (SAL-701 de las 11:34 quedó justo debajo del ajuste de las 11:14). Ninguna función del script borra renglones de Movimientos: lo más probable es un borrado a mano en la planilla. Falta confirmarlo en Historial de versiones (11:30 a 11:45) y en Ejecuciones de Apps Script.
@@ -52,6 +51,13 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - **Hecho 16/12/2026:** 13 conectores pasaron a `CONECTOR | COMPLETO (CON TUERCA) | PVC | …` en Stock y en sus 23 movimientos (a pedido de Franco, con `actualizar-datos`): 1009, 1010, 1012, 1014, 1017, 1019, 1020, 1021, 1022, 1023, 1025, 1026, 1027. Verificado: no cambió nada más.
 - Conectores sin tocar (no estaban en la lista de Franco): 1008, 1011, 1013, 1015, 1018, 1024 (`CONECTOR | PVC | …`), 1016 (`CONECTOR | CON MARCA | …`). PROD-1087 (Genrod 7/8") pasó a `CONECTOR | INCOMPLETO (SIN TUERCA) | …` en Stock y Movimientos fila 1596 (16/12, con OK de Franco).
 - **Hecho 16/12/2026 (07:10 en adelante):** Franco cargó desde el formulario los incompletos nuevos: PROD-1444 (sin marca 1 1/2", 5), 1445 (sin marca 1", 3), 1446 (Genrod 1", 1), 1447 (Tubelectric 3/4", 740), 1448 (Tubelectric 5/8", 15), 1449 (Sica 7/8", 5), 1450 (sin marca 7/8", 4). Claude pasó a `COMPLETO (CON TUERCA)` los 7 viejos que quedaban: 1008 (1441), 1011 (4331), 1013 (257), 1015 (4), 1016 (36, antes decía "CON MARCA"), 1018 (35), 1024 (8), con sus 22 movimientos. Ya no queda ningún conector sin completo/incompleto. Verificado: no cambió nada más.
+
+## Stock al instante después de un ajuste (17/12/2026)
+
+- Antes: al editar la ficha (descripción, marca, familia) la tabla cambiaba al toque, pero al mover stock el panel esperaba que el script guardara y **después volvía a bajar todo el stock** (dos esperas). En el ajuste de Gerencia el número no se redibujaba hasta la recarga de cada 60 s o "Actualizar".
+- Ahora (a pedido de Franco, en los 4 paneles: `panel-stock.html` **v1.1.5**, `panel-stock-prueba.html`, `panel-stock-prueba-1.html`, `panel-stock-rediseno.html`): apenas el script confirma que guardó, se cambia en pantalla el stock, las entradas/salidas/devoluciones y el estado OK/Reponer, y se redibuja la tabla y los recuadros. Después baja la planilla igual para confirmar. Vale para: ajuste de un producto, ajuste en lote, "Descontar desde foto" y ajuste de Gerencia. Funciones nuevas: `aplicarMovimientoLocal`, `refrescarStockEnPantalla`, `estadoSegunStock` (arriba de `cargarTodo`).
+- No se muestra nada antes de que el script confirme (si falla, la tabla no cambia). "+ Registrar / entregar" no se tocó: ya vuelve a bajar todo al guardar.
+- Probado en el navegador de Claude con productos de ejemplo y el guardado simulado (no tocó la planilla): salida, devolución y entrada se ven al instante en los 4. **Falta probarlo con un ajuste real.**
 
 ## Familia cortada en la tabla de Stock (17/12/2026)
 
