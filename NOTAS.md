@@ -63,6 +63,20 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - **Pegada por Franco (17/12 05:50).** Prueba con el filtro puesto (oculta ENTRADA/SALIDA/DEVOLUCIÓN): una entrada por cada formulario (4-cables, 4-gabinetes-y-cajas, 4-iluminacion, 4-lamparas, 5A, 5B-filtros, 5B-ropa-y-epp, aceites-combustibles, instalacion-electrica con un producto no listado, tapas-luz), más "Nuevo producto" del panel con stock inicial y una salida rápida (carrito). **Los 13 renglones quedaron en Movimientos y los 12 productos en Stock.** El filtro siguió puesto: el script escribió directo, sin tener que sacarlo. Todo lo de prueba se borró (PROD-1452 a 1463, ING-928 a 938, SAL-713) y el filtro quedó sacado. Se saltearon números de envío (ENV-012 a 023).
 - No probado: ajuste de Gerencia (necesita el login; ya escribía con setValues).
 
+**EPP para Paso de Jama (cargado el 17/12 con fechas 14/12 y 16/12)**
+
+- Salidas cargadas por Claude con la salida rápida (responsable FRANCO, obra "<PERSONA> - PASO DE JAMA", obs. general "ENTREGADO EL … (CARGADO EL 17/12/2026)"); después se cambió la fecha (col. B de Movimientos, filas 2554–2563):
+  - 14/12: SAL-713 SAAVEDRA LUIS (guante vaqueta 1409, anteojo transparente UCU 0673, mentonera 0676); SAL-714 QUISPE SALVADOR (lo mismo); SAL-715 MAMANI FRANKLYN (anteojo y mentonera).
+  - 16/12: SAL-716 TAPIA SEBASTIAN y SAL-717 SAIQUITA ANCELMO (anteojo transparente cada uno).
+  - Stock después: guante vaqueta 1409 = 6 (está en UN, no en pares), anteojos 0673 = 0, mentoneras 0676 = 0. En Stock la "fecha último mov." quedó 17/12 (la del momento de carga).
+- Barbijos UCU 232R N95 (foto de Franco): en Stock el único N95 es **PROD-1092** "MASCARILLA DESCARTABLE N95", marca PREMIUM (nombre de la compra a Carmoto: "Mascarilla descartable 232R N95 Premium con válvula"), stock 0: entraron 60 el 03/10 (ING-683) y salieron las 60 a Purmamarca/Cruz José (SAL-358). Franco contó ~4 y dice que se llevaron 3 (habría habido 7 sin cargar).
+- Protectores auditivos en Stock: 0808 Quantum nuevo (4), 0675 sin marca usado (2), 0668 Libus usado de copa (2). Franco va a mandar fotos para saber cuál es cuál.
+
+## Esperando respuesta
+
+- Barbijos: "¿Confirmás que los UCU 232R son la PROD-1092? ¿Cómo lo cargamos: ajuste de 0 a 4 (lo hacés vos con Gerencia), o ajuste a 7 y las 3 salidas (¿a quién y qué día?)? ¿Le cambio la marca a UCU y le agrego '232R CON VÁLVULA' a la descripción?"
+- Protectores auditivos: falta que Franco mande las fotos y diga a quién y cuántos salen el 16/12.
+
 **Filtros sin renglón en Movimientos (11/12) — resuelto el 17/12: era el filtro de la hoja (ver arriba)**
 
 - Qué se hacía: buscar por qué 3 entradas de filtros del 11/12 (11:30 y 11:43) quedaron sumadas en Stock pero sin renglón en Movimientos (ya se agregaron a mano: ING-916 e ING-917).
