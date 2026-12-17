@@ -2530,8 +2530,8 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                     <div style="display:flex;gap:12px;align-items:center"><strong id="editProdStockActual"></strong>
                     <button type="button" class="btn" id="editProdAdjust" style="display:none" onclick="abrirAjusteGerencia()">Ajustar stock</button></div>
                 </div><div class="field">
-                    <label>Observaciones</label>
-                    <input type="text" id="editProdObs" placeholder="Observaciones…">
+                    <label>Nota del producto <span style="font-weight:400;opacity:.7;">(queda fija; solo se cambia acá)</span></label>
+                    <input type="text" id="editProdObs" placeholder="Ej.: MARCA SICA, LÍNEA ELECTROSYSTEM…">
                 </div>
                 <div class="modal-err" id="editProdErr"></div>
             </div>
@@ -4413,7 +4413,7 @@ function detalleCompletoInformeTool(h) {
                         marca: info.marca !== '—' ? info.marca : '',
                         ubicacion: info.ubicacion !== '—' ? info.ubicacion : ''
                     };
-                    return matchesSearch(itemConInfo, ui.search, ['descripcion', 'responsable', 'obra', 'familia', 'marca', 'ubicacion', 'factura', 'remito', 'obs_item']);
+                    return matchesSearch(itemConInfo, ui.search, ['descripcion', 'responsable', 'obra', 'familia', 'marca', 'ubicacion', 'factura', 'remito', 'obs_item', 'obs_general']);
                 });
                 list = enfocarFamiliaExacta(list, ui.search, m => getMovProductInfo(m, true).familiaActual);
             }
@@ -4503,7 +4503,7 @@ function detalleCompletoInformeTool(h) {
             <div style="font-weight: 600; margin-bottom: 2px;">${escapeHtml(p.descripcion)}</div>
             <div class="id-tag" style="margin-bottom: 4px;">ID: ${escapeHtml(p.id)}</div>
             <div class="obs-tag" style="margin-bottom: 4px;">
-                ${p.ult_obs ? `Observaciones: ${escapeHtml(p.ult_obs)}` : '<span class="obs-vacia">Sin observaciones</span>'}
+                ${p.ult_obs ? `Nota: ${escapeHtml(p.ult_obs)}` : '<span class="obs-vacia">Sin notas</span>'}
             </div>
             <div>
                 ${isSel ? '<span class="pin-badge">📌 Fijo</span>' : ''}
@@ -5558,8 +5558,8 @@ function detalleCompletoInformeTool(h) {
                     </div>
 
                     <div class="field">
-                        <label>Observaciones del ítem</label>
-                        <input type="text" class="np-card-obs" ${obsId} placeholder="Observaciones de la pieza/ficha…" value="${escapeAttr(obsVal)}" style="text-transform:uppercase;">
+                        <label>Nota del producto <span style="font-weight:400;opacity:.7;">(queda guardada en el producto)</span></label>
+                        <input type="text" class="np-card-obs" ${obsId} placeholder="Ej.: MARCA SICA, LÍNEA ELECTROSYSTEM…" value="${escapeAttr(obsVal)}" style="text-transform:uppercase;">
                     </div>
                 </div>
             `;
@@ -6095,13 +6095,13 @@ function detalleCompletoInformeTool(h) {
                 const desc = cleanVal(p.descripcion);
                 const fam = cleanVal(p.familia);
                 const marca = cleanVal(p.marca);
-                const obs = (p.ult_obs && p.ult_obs.trim()) ? p.ult_obs.trim() : 'Sin observaciones';
+                const obs = (p.ult_obs && p.ult_obs.trim()) ? p.ult_obs.trim() : 'Sin notas';
                 const id = cleanVal(p.id);
                 const loc = ubicacionStr(p) || 'Sin ubicación';
                 const stock = (p.stock_actual !== undefined && p.stock_actual !== null) ? p.stock_actual : '0';
                 const unidad = cleanVal(p.unidad || 'un');
 
-                return `- ${desc}\n  Familia: ${fam}\n  Marca: ${marca}\n  Observaciones: ${obs}\n  ID: ${id}\n  Ubicación: ${loc}\n  Stock actual: ${stock} ${unidad}`;
+                return `- ${desc}\n  Familia: ${fam}\n  Marca: ${marca}\n  Nota: ${obs}\n  ID: ${id}\n  Ubicación: ${loc}\n  Stock actual: ${stock} ${unidad}`;
             }).join('\n\n');
 
             if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
@@ -6410,7 +6410,7 @@ function detalleCompletoInformeTool(h) {
         <td class="id-tag">${escapeHtml(formatearFechaMov(m.fecha))}</td>
         <td><span class="mov-pill ${tipoClass}">${escapeHtml(m.tipo || '')}</span></td>
         <td>${info.familiaActual && info.familiaActual !== '—' ? `<span class="fam-badge">${escapeHtml(info.familiaActual)}</span>` : '<span style="color:var(--txt-faint);">—</span>'}</td>
-        <td class="desc-cell">${escapeHtml(m.descripcion || '')}${m.obs_item ? `<div class="obs-tag" style="font-weight:400;">${escapeHtml(m.obs_item)}</div>` : ''}</td>
+        <td class="desc-cell">${escapeHtml(m.descripcion || '')}${m.obs_item ? `<div class="obs-tag" style="font-weight:400;">${escapeHtml(m.obs_item)}</div>` : ''}${m.obs_general && m.obs_general !== m.obs_item ? `<div class="obs-tag" style="font-weight:400;">Envío: ${escapeHtml(m.obs_general)}</div>` : ''}</td>
         <td class="marca-cell">${escapeHtml(info.marca)}</td>
         <td>${loc && loc !== '—' ? `<span class="loc-tag">${escapeHtml(loc)}</span>` : `<span class="loc-empty">—</span>`}</td>
         <td style="font-weight:700;">${m.cantidad ?? ''}</td>

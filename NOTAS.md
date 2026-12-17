@@ -4,7 +4,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 17/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.1.5** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.2.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Contexto para pegar en un chat nuevo (16/12/2026)
 
@@ -31,7 +31,29 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - PROD-1044 (pipeta Percan-Plast 1 1/4"): ahora dice `PIPETA | PVC | 1 1/4" (32 MM) | GRIS` en Stock y en Movimientos (fila 1549, ING-608), con `actualizar-datos`. Hecho y verificado; stock sigue en 2.
 - **Productos de 40 y 50 mm** (Franco no recordaba si había dicho que faltaba alguno; no quedó escrito en ningún lado). Hoy en Stock: conectores completos 40 mm Sica 30 (1022), Genrod 10 (1023), sin marca 3 (1024); conector incompleto 40 mm sin marca 5 (1444); conectores completos 50 mm Sica 30 (1026), Genrod 2 (1027), sin marca 12 (1025); curvas 40 mm Sica 36 (1038), Genrod 27 (1039); curvas 50 mm Tubelectric 27 (1040), Sica 30 (1041, en realidad 13); uniones 40 mm Genrod 17 (1003); uniones 50 mm Sica 30 (1005), Tubelectric 27 (1004). No hay unión 40 mm Sica ni curva 50 mm Genrod. **Ojo:** muchos tienen justo 30 o 27, como la curva 1041 que estaba mal: conviene contarlos también (1022, 1026, 1005, 1004, 1040, 1039).
 
+## Observaciones: nota del producto (17/12/2026, PC INSPIRON)
+
+- **Cómo queda** (decidido con Franco):
+  - Stock col. O = **NOTA DEL PRODUCTO** (fija). Se llena con la obs. del ítem **solo al crear el producto** (formulario o "Nuevo producto" del panel). Después solo cambia con el lápiz del panel. Los movimientos ya no la pisan. Lo que había en la col. O se dejó como estaba.
+  - Stock col. V = **OBS. ÚLTIMO MOVIMIENTO**: `ÍTEM: … | ENVÍO: …` con lo que traiga el último movimiento (vacía si no trae). El ajuste de Gerencia sigue escribiendo ahí el texto del ajuste.
+  - Movimientos col. L (obs. del ítem) y col. M (obs. general del envío): igual que antes, quedan para siempre en su renglón.
+- **Antes** (script hasta `ACTUALIZACION_2026-12-16_0012.gs`): la obs. del ítem del formulario pisaba la col. O; la col. V guardaba solo la obs. general (si traía).
+- **Hecho:**
+  - Script nuevo `claude-base/script-deposito/ACTUALIZACION_2026-12-17_0423.gs` (función `dep_resumenObsMov_`; cambios en `dep_actualizarStock`, `ajusteRapidoStockOpcionB` y `crearProductoNuevo`; títulos nuevos para hojas nuevas). Sintaxis revisada. **Falta pegarlo** en Apps Script.
+  - Los 4 paneles (`panel-stock.html` → **v1.2.0**, `panel-stock-prueba.html`, `panel-stock-prueba-1.html`, `panel-stock-rediseno.html`): "Observaciones" → **"Nota"** / **"Sin notas"** en la tabla de Stock, en la ficha (lápiz: "Nota del producto") y en "Nuevo producto"; la pestaña Movimientos muestra también la obs. general como "Envío: …" (si es distinta de la del ítem) y el buscador de Movimientos la incluye. Probado en el navegador con datos de ejemplo en los 4 (sin errores).
+  - PROD-1018: nota puesta "ALGUNOS PINTADOS DE BORDÓ" (con `actualizar-observacion`, verificado).
+- Datos útiles: 1018 tenía "PINTADOS DE BORDÓ" solo en Movimientos fila 1506 (ING-603, en 23 de las 71). "ATRÁS" hoy (17/12 04:40): en la nota solo lo tiene el **1039** (curva Genrod 1 1/2"). El 16/12 lo tenían también 1004, 1005 y 1040 (ver sección del 16/12), y hoy sus notas están **vacías** sin ningún movimiento nuevo en el medio: el script no las borró; probablemente se sacaron con el lápiz del panel (a confirmar con Franco). En Movimientos siguen con "ATRÁS": 1004 fila 1484, 1005 fila 1485. El 1003 sí tenía "ATRÁS": Franco lo sacó a propósito el 16/12 (y Claude lo borró de Movimientos fila 1483).
+- Los formularios no se tocaron: siguen mostrando la col. O como "Observaciones" y la V como "Observación del envío".
+- **Frente / atrás:** Franco va a escribirlo en la nota de cada producto (con el lápiz). Propuesta de formato: `[UBIC: FRENTE Y ATRÁS]` o `[UBIC: SOLO ATRÁS]`; sin etiqueta = solo al frente. Sin cantidades.
+- **Conectores:** Franco va a dictar conectores con cantidades; Claude compara con Stock y dice la nota de cada uno. Ya están juntados los 28 conectores (todos en 4/1/6/B).
+
 ## Esperando respuesta
+
+- Qué se hacía: cambio de observaciones (ver sección de arriba). Script y paneles listos, sin subir.
+- Falta: (1) Franco pega `ACTUALIZACION_2026-12-17_0423.gs` en Apps Script y publica versión nueva; (2) en la hoja Stock, cambiar a mano los títulos: col. O → "Nota del producto", col. V → "Obs. último movimiento"; (3) subir los 4 paneles y NOTAS.md.
+- Pregunta sin contestar: "¿Subo los 4 paneles (commit y push)?"
+
+**Filtros sin renglón en Movimientos (11/12) — sin contestar**
 
 - Qué se hacía: buscar por qué 3 entradas de filtros del 11/12 (11:30 y 11:43) quedaron sumadas en Stock pero sin renglón en Movimientos (ya se agregaron a mano: ING-916 e ING-917).
 - Conclusión: el script (`procesarDeposito`) escribe **primero** en Movimientos y **después** en Stock, así que los renglones se escribieron y **desaparecieron después** (SAL-701 de las 11:34 quedó justo debajo del ajuste de las 11:14). Ninguna función del script borra renglones de Movimientos: lo más probable es un borrado a mano en la planilla. Falta confirmarlo en Historial de versiones (11:30 a 11:45) y en Ejecuciones de Apps Script.
