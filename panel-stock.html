@@ -2012,7 +2012,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             <div class="side-footer">
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.2.1 · 18/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.2.2 · 18/12/2026</div>
             </div>
         </aside>
 
@@ -2447,8 +2447,13 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             </div>
             <div class="field">
                 <label>Responsable</label>
-                <input type="text" id="adjustResponsable" placeholder="Nombre">
+                <input type="text" id="adjustResponsable" placeholder="Nombre de quien entrega">
             </div>
+            <div class="field" id="adjustRetiraWrap">
+                <label>Personal que retira <span style="color:var(--bad-fg);">*</span></label>
+                <input type="text" id="adjustRetira" list="personalRetira" autocomplete="off" placeholder="Nombre y apellido de quien se lleva el material" style="text-transform:uppercase;">
+            </div>
+            <datalist id="personalRetira"></datalist>
             <div class="field">
                 <label>Obra / destino (opcional)</label>
                 <input type="text" id="adjustObra" placeholder="Obra 1, Depósito, Mantenimiento…">
@@ -2720,7 +2725,11 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
 
                 <div class="field">
                     <label>Responsable</label>
-                    <input type="text" id="adjustBatchResponsable" placeholder="Nombre de quien retira/entrega">
+                    <input type="text" id="adjustBatchResponsable" placeholder="Nombre de quien entrega">
+                </div>
+                <div class="field" id="adjustBatchRetiraWrap">
+                    <label>Personal que retira <span style="color:var(--bad-fg);">*</span></label>
+                    <input type="text" id="adjustBatchRetira" list="personalRetira" autocomplete="off" placeholder="Nombre y apellido de quien se lleva el material" style="text-transform:uppercase;">
                 </div>
 
                 <div class="field">
@@ -6373,6 +6382,8 @@ function detalleCompletoInformeTool(h) {
             document.getElementById('adjustBatchObsGeneral').value = '';
             document.getElementById('adjustBatchFactura').value = '';
             document.getElementById('adjustBatchRemito').value = '';
+            document.getElementById('adjustBatchRetira').value = '';
+            llenarPersonalRetira();
             document.getElementById('adjustBatchErr').style.display = 'none';
 
             // Rellenar lista de ítems con inputs individuales pre-cargados
@@ -6396,6 +6407,8 @@ function detalleCompletoInformeTool(h) {
                 b.classList.toggle('sel', isMatch);
                 b.classList.toggle(tipo.toLowerCase().replace('ó', 'o'), isMatch);
             });
+            const wrapRetira = document.getElementById('adjustBatchRetiraWrap');
+            if (wrapRetira) wrapRetira.style.display = tipo === 'SALIDA' ? '' : 'none';
             const bar = document.getElementById('cartOrderBar');
             if (bar) {
                 bar.className = 'cart-order-bar ' +
@@ -6414,12 +6427,19 @@ function detalleCompletoInformeTool(h) {
             const obsGeneral = document.getElementById('adjustBatchObsGeneral').value.trim().toUpperCase();
             const factura = document.getElementById('adjustBatchFactura').value.trim().toUpperCase();
             const nroRemito = document.getElementById('adjustBatchRemito').value.trim().toUpperCase();
+            const retira = adjustBatchTipo === 'SALIDA' ? document.getElementById('adjustBatchRetira').value.trim().replace(/\s+/g, ' ').toUpperCase() : '';
             const errBox = document.getElementById('adjustBatchErr');
             errBox.style.display = 'none';
 
             if (!responsable) {
                 errBox.textContent = 'Ingresá quién hace el movimiento.';
                 errBox.style.display = 'block';
+                return;
+            }
+            if (adjustBatchTipo === 'SALIDA' && !retira) {
+                errBox.textContent = 'Ingresá el personal que retira el material.';
+                errBox.style.display = 'block';
+                document.getElementById('adjustBatchRetira').focus();
                 return;
             }
 
@@ -6450,7 +6470,8 @@ function detalleCompletoInformeTool(h) {
                     fecha: new Date().toLocaleString('es-AR', { hourCycle: 'h23' }),
                     responsable,
                     obra,
-                    obs_general: obsGeneral,
+                    obs_general: obsConRetira(retira, obsGeneral),
+                    firmante: retira,
                     factura,
                     nro_remito: nroRemito,
                     items
@@ -6675,8 +6696,11 @@ function detalleCompletoInformeTool(h) {
         }
         function interpretarSalidaHist(m, ficha, personas) {
             let resp = histNorm(ficha.responsable || m.responsable), obra = histNorm(ficha.obra || m.obra);
-            const obs = histNorm([ficha.obs_general || m.obs_general].join(' '));
+            let obs = histNorm([ficha.obs_general || m.obs_general].join(' '));
             let entrego = '', retira = histNorm(ficha.firmante), para = '', remito = '';
+            // Lo que guarda el panel desde v1.2.2: "RETIRA NOMBRE - observación"
+            const delPanel = obs.match(/^RETIRA\s+([A-ZÑ]+(?: [A-ZÑ]+){0,3})(?:\s+-\s+(.*))?$/);
+            if (delPanel) { retira = retira || delPanel[1].trim(); obs = (delPanel[2] || '').trim(); }
             const detalle = [];
             // Responsable: "FERNANDO ENTREGA Y CRISTIAN GUTIERREZ RETIRA"
             let x = resp.match(/^([A-ZÑ ]+?)\s+ENTREGA\s+Y\s+(.+?)\s+RETIRA\b(.*)$/);
@@ -7330,6 +7354,19 @@ function detalleCompletoInformeTool(h) {
 
         let adjustTipo = 'SALIDA';
 
+        // Personal que retira (salidas): lista para elegir y texto para Observaciones
+        function llenarPersonalRetira() {
+            const dl = document.getElementById('personalRetira');
+            if (!dl) return;
+            let nombres = [];
+            try { nombres = histPersonasConocidas(state.mov).map(p => p.nombre); } catch (e) { nombres = []; }
+            nombres = [...new Set(nombres)].sort((a, b) => a.localeCompare(b, 'es'));
+            dl.innerHTML = nombres.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+        }
+        function obsConRetira(retira, obs) {
+            return [retira ? 'RETIRA ' + retira : '', obs].filter(Boolean).join(' - ');
+        }
+
         function openAdjustModal(id) {
             const p = state.stock.find(x => x.id === id);
             if (!p) return;
@@ -7340,6 +7377,8 @@ function detalleCompletoInformeTool(h) {
             document.getElementById('adjustResponsable').value = '';
             document.getElementById('adjustObra').value = '';
             document.getElementById('adjustObsGeneral').value = '';
+            document.getElementById('adjustRetira').value = '';
+            llenarPersonalRetira();
             document.getElementById('adjustErr').style.display = 'none';
             document.getElementById('adjustOverlay').dataset.id = id;
             selectTipo('SALIDA');
@@ -7357,6 +7396,7 @@ function detalleCompletoInformeTool(h) {
                 b.classList.toggle('sel', b.dataset.tipo === tipo);
                 b.classList.toggle(tipo.toLowerCase().replace('ó', 'o'), b.dataset.tipo === tipo);
             });
+            document.getElementById('adjustRetiraWrap').style.display = tipo === 'SALIDA' ? '' : 'none';
         }
 
         async function confirmAdjust() {
@@ -7367,10 +7407,12 @@ function detalleCompletoInformeTool(h) {
             const responsable = document.getElementById('adjustResponsable').value.trim().toUpperCase();
             const obra = document.getElementById('adjustObra').value.trim().toUpperCase();
             const obsGeneral = document.getElementById('adjustObsGeneral').value.trim().toUpperCase();
+            const retira = adjustTipo === 'SALIDA' ? document.getElementById('adjustRetira').value.trim().replace(/\s+/g, ' ').toUpperCase() : '';
             const errBox = document.getElementById('adjustErr');
 
             if (!cantidad || cantidad <= 0) { errBox.textContent = 'Ingresá una cantidad válida.'; errBox.style.display = 'block'; return; }
             if (!responsable) { errBox.textContent = 'Ingresá quién hace el movimiento.'; errBox.style.display = 'block'; return; }
+            if (adjustTipo === 'SALIDA' && !retira) { errBox.textContent = 'Ingresá el personal que retira el material.'; errBox.style.display = 'block'; document.getElementById('adjustRetira').focus(); return; }
 
             const p = state.stock.find(x => x.id === document.getElementById('adjustOverlay').dataset.id);
             if (!p) { errBox.textContent = 'No se encontró el producto.'; errBox.style.display = 'block'; return; }
@@ -7384,7 +7426,8 @@ function detalleCompletoInformeTool(h) {
                     tipo_movimiento: adjustTipo,
                     fecha: new Date().toLocaleString('es-AR', { hourCycle: 'h23' }),
                     responsable, obra,
-                    obs_general: obsGeneral,
+                    obs_general: obsConRetira(retira, obsGeneral),
+                    firmante: retira,
                     items: [{ id: p.id, cantidad }],
                 };
                 const resp = await apiPostSeguro(payload);
