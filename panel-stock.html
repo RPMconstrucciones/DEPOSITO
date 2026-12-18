@@ -2012,7 +2012,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             <div class="side-footer">
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.2.2 · 18/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.2.3 · 18/12/2026</div>
             </div>
         </aside>
 
@@ -6816,12 +6816,14 @@ function detalleCompletoInformeTool(h) {
                     const cantidad = ingresos.length > 1 ? `: ${m.cantidad ?? ''} ${m.unidad || g.unidad}` : '';
                     return `<div class="historial-ingreso">${escapeHtml(`${i ? 'Ingreso' : 'Stock inicial'}${cantidad} · ${String(m.fecha || '').split(' ')[0]}`)}</div>`;
                 }).join('') : '';
-                // Ingreso: en vez del remito va el N.º de factura; la columna de observaciones, solo si alguna tiene
+                // Ingreso: remito y factura, cada uno con su nombre (no se pierde ninguno; un número terminado en -R es remito aunque se haya cargado como factura);
+                const comprobanteIngreso = m => { const rem = String(m.remito || m.numero_remito || m.nro_remito || '').trim(), fac = String(m.factura || m.nro_factura || '').trim(); const out = []; if (rem) out.push('Remito ' + rem); if (fac && fac !== rem) out.push((/-\s*R$/i.test(fac) ? 'Remito ' : 'Factura ') + fac); return out.length ? out.map(escapeHtml).join('<br>') : 'S/N'; };
+                // La columna de observaciones, solo si alguna tiene
                 const obsIngreso = m => [m.obs_item, m.obs_general].join('|').split('|').map(x => x.trim()).filter(Boolean).join(' · ');
                 const hayObsIngreso = ingresos.some(m => obsIngreso(m));
-                const filasIngreso = ingresos.map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td class="historial-celda-cantidad">${escapeHtml(String(m.cantidad ?? ''))} ${escapeHtml(m.unidad || g.unidad)}</td><td>${escapeHtml(m.responsable || '—')}</td><td>${escapeHtml(m.factura || m.nro_factura || 'S/N')}</td>${hayObsIngreso ? `<td>${escapeHtml(obsIngreso(m) || '—')}</td>` : ''}</tr>`).join('')
+                const filasIngreso = ingresos.map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td class="historial-celda-cantidad">${escapeHtml(String(m.cantidad ?? ''))} ${escapeHtml(m.unidad || g.unidad)}</td><td>${escapeHtml(m.responsable || '—')}</td><td>${comprobanteIngreso(m)}</td>${hayObsIngreso ? `<td>${escapeHtml(obsIngreso(m) || '—')}</td>` : ''}</tr>`).join('')
                     || `<tr><td colspan="${hayObsIngreso ? 5 : 4}">No hay un ingreso registrado en Movimientos para este producto.</td></tr>`;
-                const tablaIngreso = mostrarDatosAceites ? '' : `<div class="historial-seccion">Ingreso al depósito</div><table class="historial-registros-tabla"><colgroup>${hayObsIngreso ? '<col style="width:18%"><col style="width:15%"><col style="width:20%"><col style="width:15%"><col style="width:32%">' : '<col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%">'}</colgroup><thead><tr><th>Fecha</th><th>Cantidad<br>que ingresó</th><th>Encargado<br>que recibe</th><th>N.º de factura</th>${hayObsIngreso ? '<th>Observaciones</th>' : ''}</tr></thead><tbody>${filasIngreso}</tbody></table>`;
+                const tablaIngreso = mostrarDatosAceites ? '' : `<div class="historial-seccion">Ingreso al depósito</div><table class="historial-registros-tabla"><colgroup>${hayObsIngreso ? '<col style="width:18%"><col style="width:15%"><col style="width:20%"><col style="width:15%"><col style="width:32%">' : '<col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%">'}</colgroup><thead><tr><th>Fecha</th><th>Cantidad<br>que ingresó</th><th>Encargado<br>que recibe</th><th>N.º de remito /<br>factura</th>${hayObsIngreso ? '<th>Observaciones</th>' : ''}</tr></thead><tbody>${filasIngreso}</tbody></table>`;
                 const fichas = await Promise.all(Array.from(unicas.entries()).map(async ([id, m]) => ({ id, m, ficha: await apiGetFichaSalida(id) })));
                 const claveFecha = x => claveFechaTexto(x.ficha.fecha || x.m.fecha);
                 fichas.sort((a, b) => claveFecha(a).localeCompare(claveFecha(b)));
