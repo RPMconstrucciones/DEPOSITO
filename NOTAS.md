@@ -71,12 +71,13 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
   - Stock después: guante vaqueta 1409 = 6 (está en UN, no en pares), mentoneras 0676 = 0. En Stock la "fecha último mov." quedó 17/12 (la del momento de carga).
   - **Corrección 17/12 (pedido de Franco): los anteojos entregados eran oscuros, no transparentes.** Después Franco aclaró: solo los del 14/12 (Saavedra, Quispe, Mamani) eran oscuros; Tapia y Saiquita (16/12) llevaron transparentes. Quedó así: SAL-713/714/715 → UCU "ANTEOJOS | NEGRO | NUEVO" (**PROD-1410**, el otro alta del 2/12, 5B/2; Movimientos filas 2555, 2558, 2560, descripción y ubicación cambiadas a mano); SAL-716/717 → transparente 0673. Stock: 1410 = **2** (entró 5, salieron 3), 0673 = **3** (salidas 65). Existe además PROD-0674 UCU "ANTEOJOS | OSCURO" (stock 0, ajustado el 1/12): son el mismo tipo con dos nombres.
 - Barbijos UCU 232R N95 (foto de Franco): en Stock el único N95 es **PROD-1092** "MASCARILLA DESCARTABLE N95", marca PREMIUM (nombre de la compra a Carmoto: "Mascarilla descartable 232R N95 Premium con válvula"), stock 0: entraron 60 el 03/10 (ING-683) y salieron las 60 a Purmamarca/Cruz José (SAL-358). Franco contó ~4 y dice que se llevaron 3 (habría habido 7 sin cargar).
+  - **18/12: hecho.** Franco ajustó PROD-1092 a 7 con Gerencia (AJU-138). Claude cargó las 3 salidas desde Ver stock de `5B-ropa-y-epp.html` (carrito, producto exacto): SAL-737 SAAVEDRA LUIS, SAL-738 QUISPE SALVADOR, SAL-739 MAMANI FRANKLYN (1 c/u, "- PASO DE JAMA", obs. "ENTREGADO EL 14/12/2026 (CARGADO EL 18/12/2026)"); fecha col. B cambiada a 14/12 12:03-12:05 (filas 2587-2589). Stock N95 = **4**. Después (pedido de Franco) PROD-1092 pasó a marca **UCU** y descripción "MASCARILLA DESCARTABLE N95 | 232R CON VÁLVULA", en Stock y en sus 7 renglones de Movimientos (ING-683, SAL-358, AJU-138, SAL-737/738/739, DEV-038).
+- **Devolución 18/12 (DEV-038, filas 2590-2592):** Saavedra Luis devuelve 1 N95, 1 mentonera (0676) y 1 anteojo oscuro (1410). Stock después: N95 = **5**, mentoneras = **1**, anteojos oscuros 1410 = **3**, transparentes 0673 = **3**.
 - Protectores auditivos en Stock: 0808 Quantum nuevo (4), 0675 sin marca usado (2), 0668 Libus usado de copa (2). Franco va a mandar fotos para saber cuál es cuál.
 
 ## Esperando respuesta
 
 
-- Barbijos: "¿Confirmás que los UCU 232R son la PROD-1092? ¿Cómo lo cargamos: ajuste de 0 a 4 (lo hacés vos con Gerencia), o ajuste a 7 y las 3 salidas (¿a quién y qué día?)? ¿Le cambio la marca a UCU y le agrego '232R CON VÁLVULA' a la descripción?"
 - Anteojos: "¿Juntamos PROD-1410 (NEGRO) con PROD-0674 (OSCURO), o le cambio el nombre a 1410 para que diga OSCURO?"
 - Protectores auditivos: falta que Franco mande las fotos y diga a quién y cuántos salen el 16/12.
 
