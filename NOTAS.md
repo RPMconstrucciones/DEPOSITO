@@ -75,6 +75,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 ## Esperando respuesta
 
+
 - Barbijos: "¿Confirmás que los UCU 232R son la PROD-1092? ¿Cómo lo cargamos: ajuste de 0 a 4 (lo hacés vos con Gerencia), o ajuste a 7 y las 3 salidas (¿a quién y qué día?)? ¿Le cambio la marca a UCU y le agrego '232R CON VÁLVULA' a la descripción?"
 - Anteojos: "¿Juntamos PROD-1410 (NEGRO) con PROD-0674 (OSCURO), o le cambio el nombre a 1410 para que diga OSCURO?"
 - Protectores auditivos: falta que Franco mande las fotos y diga a quién y cuántos salen el 16/12.
@@ -283,6 +284,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 18/12/2026 | PC de Ingrid (DESKTOP-R2DDT7B) | **v1.2.1** `panel-stock.html` (pedido de Franco): "Imprimir historial" de Salidas acumuladas muestra las salidas en este orden: **Fecha, Entregó** (Fernando, Pamela), **A quién se entrega** (con "Retiró: …" debajo si lo retiró otro), **Obra / destino** (con el detalle chico, ej. "para cielo raso garita de sereno"), **Cantidad** y **N.º de remito**. Arriba sigue la tabla **Ingreso al depósito**, ahora con **N.º de factura** (en vez de remito) y la columna Observaciones solo si alguna tiene. Los datos se cargaron a mano y el nombre está a veces en Obra ("ALMONA-PEREZ PEDRO"), en Responsable ("RETIRA VALERIO PERO ES PARA CARLOS ARRIETA OBRA JOSÉ DE LA IGLESIA") o en la observación ("RETIRA VALERIO SERGIO"): `interpretarSalidaHist` los separa solo para imprimir, con la lista de personal de Herramientas, los nombres escritos después de RETIRA/PARA y nombres de pila comunes (`HIST_NOMBRES`). La planilla no cambia. La columna **Firma** sale solo si alguna salida tiene firma, y en la ficha de una salida ya no aparece "Sin firma registrada". Lubricantes sigue con sus columnas. Probado con las salidas reales de cemento, guantes, caños y uniones (solo lectura). |
 | 15/12/2026 | PC principal | Hora en 24 h en los 4 paneles (ajustes rápidos y herramientas guardaban con hora de 12); lo viejo con a. m./p. m. se muestra y ordena bien. `panel-stock.html` v1.1.3. Subido. |
 | 15/12/2026 | PC principal | **`panel-stock-rediseno.html`** (nuevo): rediseño del panel general y de Herramientas según el análisis de Impeccable (ver sección "Rediseño"). Probado con datos de ejemplo. Subido. Se borró la carpeta `.impeccable` que había dejado el análisis. |
 | 15/12/2026 | PC principal | Se revisó la búsqueda: `panel-stock-prueba.html` ya tiene la búsqueda por medida del oficial (el código es igual); a `panel-stock-prueba-1.html` le falta. Análisis de diseño del panel de prueba con Impeccable (ver sección "Análisis de diseño…"). No se cambió código. |

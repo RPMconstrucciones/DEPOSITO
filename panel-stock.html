@@ -1339,6 +1339,7 @@
         .ficha-firma img { max-width: 100%; max-height: 160px; }
         .historial-cabecera { border-top: 5px solid #2563eb; padding: 10px 12px; background: #f1f5f9; margin-bottom: 9px; }
         .historial-kicker { color: #475569; font-size: 9px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+        .historial-sub { font-size: 0.85em; color: #444 !important; margin-top: 2px; }
         .historial-membrete { margin-bottom: 7px; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px; }
         .historial-logo { display: block; width: 150px; height: auto; }
         .historial-titulo { color: #0f172a; font-size: 20px; font-weight: 850; margin: 2px 0; }
@@ -2011,7 +2012,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             <div class="side-footer">
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.2.0 · 17/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.2.1 · 18/12/2026</div>
             </div>
         </aside>
 
@@ -6633,6 +6634,100 @@ function detalleCompletoInformeTool(h) {
             document.getElementById('reporteCount').textContent = `${lista.length} producto${lista.length === 1 ? '' : 's'} · ${salidas.length} salidas registradas`;
         }
 
+        // Las salidas se cargaron a mano: el nombre de quien recibe a veces está en "Obra" ("ALMONA-PEREZ PEDRO"),
+        // en "Responsable" ("RETIRA VALERIO PERO ES PARA CARLOS ARRIETA OBRA ...") o en la observación ("RETIRA VALERIO SERGIO").
+        // Esto separa, solo para el informe impreso, personal que recibe, quién retiró, obra, detalle y quién entregó. No cambia la planilla.
+        const HIST_ENCARGADOS = ['FERNANDO', 'PAMELA', 'GERENCIA', 'DEPOSITO'];
+        const histNorm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleUpperCase('es-AR').replace(/\s+/g, ' ').trim();
+        const histCorte = '(?=\\s+(?:PERO|OBRA|Y|PARA|EN|QUE|DEL?|A)\\b|\\s*[-,./(]|$)';
+        const histNombre = '((?!(?:PERO|OBRA|PARA|ES|EN|Y)\\b)[A-ZÑ]{3,}(?:\\s+(?!(?:PERO|OBRA|PARA|ES|EN|Y|QUE|DE|DEL|A)\\b)[A-ZÑ]{2,}){1,2}?)';
+        function histPersonasConocidas(movs) {
+            const lista = new Map();
+            const sumar = n => {
+                const t = histNorm(n).replace(/[^A-ZÑ ]/g, ' ').replace(/\s+/g, ' ').trim();
+                const pal = t.split(' ').filter(Boolean);
+                if (pal.length < 2 || pal.length > 4 || /SIN RESPONSABLE|DEPOSITO|TALLER|MANTENIMIENTO|OBRA|RELEVAMIENTO|HERRAMIENTA/.test(t)) return;
+                const clave = clavePersonaTool(t);
+                if (!lista.has(clave)) lista.set(clave, { nombre: t, palabras: palabrasPersonaTool(t) });
+            };
+            (state.herramientas || []).forEach(h => sumar(h.responsable));
+            const rx = [new RegExp('(?:RETIRA|RETIRO|LLEVO|LLEVA|LO LLEVA|LO RETIRA)\\s+' + histNombre + histCorte, 'g'),
+                new RegExp('\\bY\\s+' + histNombre + '\\s+RETIRA\\b', 'g'), new RegExp('\\bPARA\\s+' + histNombre + '(?=\\s+OBRA\\b|\\s*$)', 'g')];
+            (movs || []).forEach(m => [m.responsable, m.obs_general, m.obs_item].forEach(t => rx.forEach(r => { for (const x of histNorm(t).matchAll(r)) sumar(x[1]); })));
+            return [...lista.values()];
+        }
+        // Nombres de pila comunes: un texto de 2 o 3 palabras con uno de estos (y sin palabras de lugar) es una persona.
+        const HIST_NOMBRES = new Set('JOSE JUAN CARLOS LUIS PEDRO MIGUEL JORGE RAUL RUBEN SERGIO DARIO DIEGO DANIEL MARIO RAMON HECTOR OSCAR RICARDO ROBERTO WALTER CESAR CRISTIAN CHRISTIAN FERNANDO GUILLERMO GUSTAVO JULIAN JULIO LEANDRO LUCAS MATIAS MARTIN MAXIMILIANO NICOLAS PABLO SEBASTIAN SANTIAGO TIAGO ARIEL ARNALDO ANCELMO ANSELMO FRANKLIN FRANKLYN MOISES ESTEFANO SAUL SALVADOR GONZALO OCTAVIO VIRGILIO FABRICIO EMANUEL EMMANUEL EZEQUIEL FACUNDO FEDERICO FRANCO GABRIEL HUGO IVAN JAVIER JESUS LEONARDO MARCELO MARCOS NESTOR NELSON OMAR ORLANDO RODRIGO RAMIRO ROLANDO ALBERTO ALEJANDRO ANDRES ANGEL ANTONIO AXEL BRAIAN BRIAN CLAUDIO DAVID EDUARDO ELIAS ENRIQUE ERNESTO ESTEBAN FELIPE FRANCISCO GERMAN HERNAN HORACIO IGNACIO ISMAEL JONATAN JONATHAN LORENZO MANUEL MAURICIO NAHUEL RAFAEL RENE ROQUE SAMUEL SILVIO TOMAS VICTOR ANDREA ANA MARIA CANDELARIA PAMELA LAURA SILVIA CLAUDIA GABRIELA NATALIA VERONICA CAROLINA'.split(' '));
+        const HIST_LUGAR = /\b(SAN|SANTA|SANTO|CIUDAD|BARRIO|CALLE|RUTA|CORTE|OBRA|PLANTA|ESCUELA|HOSPITAL|PARQUE|VILLA|LOTE|DEPOSITO|TALLER|BASE|TORRE|ZONA|DE|DEL|LA|LAS|LOS|EL|ING|SR|SRA|RELEVAMIENTO|HERRAMIENTAS?)\b/;
+        function histEsPersona(seg, personas) {
+            const pal = palabrasPersonaTool(seg);
+            if (!pal.length || pal.length > 4) return null;
+            if (pal.length >= 2 && pal.length <= 3 && !HIST_LUGAR.test(pal.join(' ')) && pal.some(p => HIST_NOMBRES.has(p)) && !personas.some(p => p.palabras.slice().sort().join(' ') === pal.slice().sort().join(' ')))
+                return pal.join(' ');
+            const clave = pal.slice().sort().join(' ');
+            const exacta = personas.find(p => p.palabras.slice().sort().join(' ') === clave);
+            if (exacta) return exacta.nombre;
+            if (pal.length === 1 && pal[0].length >= 4) {   // solo el apellido ("ARRIETA"), si es de una sola persona
+                const una = personas.filter(p => p.palabras.includes(pal[0]));
+                if (una.length === 1) return una[0].nombre;
+            }
+            return null;
+        }
+        function interpretarSalidaHist(m, ficha, personas) {
+            let resp = histNorm(ficha.responsable || m.responsable), obra = histNorm(ficha.obra || m.obra);
+            const obs = histNorm([ficha.obs_general || m.obs_general].join(' '));
+            let entrego = '', retira = histNorm(ficha.firmante), para = '', remito = '';
+            const detalle = [];
+            // Responsable: "FERNANDO ENTREGA Y CRISTIAN GUTIERREZ RETIRA"
+            let x = resp.match(/^([A-ZÑ ]+?)\s+ENTREGA\s+Y\s+(.+?)\s+RETIRA\b(.*)$/);
+            if (x) { entrego = x[1]; retira = retira || x[2]; resp = x[3].trim(); }
+            // Responsable con una nota ("RETIRA VALERIO PERO ES PARA CARLOS ARRIETA OBRA JOSE DE LA IGLESIA")
+            const leerNota = t => {
+                let y = t.match(new RegExp('(?:RETIRA|RETIRO|LLEVO|LLEVA)\\s+' + histNombre.replace('{1,2}?', '{0,2}?') + histCorte));
+                if (y && !retira) retira = y[1];
+                y = t.match(new RegExp('\\bPARA\\s+' + histNombre.replace('{1,2}?', '{0,2}?') + histCorte));
+                if (y && !para && histEsPersona(y[1], personas)) para = histEsPersona(y[1], personas);
+                else if (y && !para && /RETIRA|PERO ES/.test(t)) para = y[1];
+                y = t.match(/\bOBRA\s+(.+)$/);
+                if (y && !obra) obra = y[1];
+                y = t.match(/\bR(?:TO|EMITO)\s*:?\s*(\d+)/);
+                if (y) remito = y[1];
+            };
+            if (resp && (/\b(RETIRA|RETIRO|LLEVO|LLEVA|PARA)\b/.test(resp) || resp.split(' ').length > 3)) { leerNota(resp); resp = ''; }
+            if (!entrego) entrego = resp;
+            if (obs) {
+                leerNota(obs);
+                const resto = obs.replace(/\b(?:RETIRA|RETIRO|LLEVO|LLEVA)\s+[A-ZÑ ]+/, '').replace(/\bR(?:TO|EMITO)\s*:?\s*\d+/, '').trim();
+                if (resto && !/^(MON|TUE|WED|THU|FRI|SAT|SUN) [A-Z]{3} \d/.test(resto)) detalle.push(resto.replace(/^P\//, 'PARA '));
+            }
+            // Obra: se separa por "-", ",", "/" y cada parte es persona, detalle u obra
+            const partes = obra.split(/\s*[-,]\s*|\s+\/\s+|\s*\/\s*(?=[A-ZÑ]{3})/).map(p => p.trim()).filter(Boolean);
+            const obraPartes = [];
+            for (const p of partes) {
+                const persona = histEsPersona(p, personas);
+                if (persona && !para) para = persona;
+                else if (persona && persona !== para) detalle.push(persona);
+                else if (/^(PARA|P\/|PRESTAMO|PRÉSTAMO)\b/.test(p) && obraPartes.length) detalle.push(p.replace(/^P\/\s*/, 'PARA '));
+                else {
+                    // Nombre conocido pegado al final ("ALMONA ZONA DE MONITOREO RUBEN TOLABA")
+                    const pal = p.split(' '), cola = pal.length > 2 && personas.find(x => mismaPersonaTool(x.nombre, pal.slice(-2).join(' ')));
+                    if (cola && !para) { para = cola.nombre; obraPartes.push(pal.slice(0, -2).join(' ')); }
+                    else obraPartes.push(p);
+                }
+            }
+            // Sin persona conocida: un nombre de dos palabras escrito después de la obra ("ALMONA - ABALOS JOSE"), si no parece un lugar.
+            if (!para && !retira && obraPartes.length > 1) {
+                const i = obraPartes.findIndex((p, k) => k > 0 && /^[A-ZÑ]{3,} [A-ZÑ]{3,}$/.test(p) && !/\b(SAN|SANTA|CIUDAD|BARRIO|CALLE|RUTA|CORTE|OBRA|PLANTA|ESCUELA|HOSPITAL|PARQUE|VILLA|LOTE|DEPOSITO|TALLER|BASE|NORTE|SUR|ESTE|OESTE)\b/.test(p));
+                if (i > 0) para = obraPartes.splice(i, 1)[0];
+            }
+            if (para && retira && mismaPersonaTool(para, retira)) retira = '';
+            if (!para && retira) { para = retira; retira = ''; }
+            const bonito = t => String(t || '').toLocaleLowerCase('es-AR').replace(/(^|[\s/(-])([a-zñáéíóú])/g, (_, a, b) => a + b.toLocaleUpperCase('es-AR'));
+            const conocida = n => histEsPersona(n, personas) || n;
+            return { para: bonito(conocida(para)), retira: bonito(conocida(retira)), obra: obraPartes.join(' - '), detalle: detalle.join(' · '),
+                entrego: bonito(entrego), remito };
+        }
+
         async function imprimirHistorialAcumulado(g) {
             const area = document.getElementById('fichaPrintArea');
             area.classList.add('historial-impresion');
@@ -6642,6 +6737,8 @@ function detalleCompletoInformeTool(h) {
 
             // Leer la planilla justo antes de imprimir y volver a resolver el grupo actualizado.
             await cargarTodo(true);
+            // La lista de personal (de Herramientas) sirve para reconocer nombres escritos dentro de "Obra".
+            if (!state.herramientasCargadas) { try { await cargarHerramientas(); } catch (e) { console.warn('Historial: sin lista de personal', e); } }
             renderReporteSalidas();
             const idsOriginales = new Set(g.movimientos.map(m => String(m.id_pedido || '').trim().toUpperCase()).filter(Boolean));
             const gruposActualizados = Array.from(reporteGrupos.values());
@@ -6695,11 +6792,12 @@ function detalleCompletoInformeTool(h) {
                     const cantidad = ingresos.length > 1 ? `: ${m.cantidad ?? ''} ${m.unidad || g.unidad}` : '';
                     return `<div class="historial-ingreso">${escapeHtml(`${i ? 'Ingreso' : 'Stock inicial'}${cantidad} · ${String(m.fecha || '').split(' ')[0]}`)}</div>`;
                 }).join('') : '';
-                const filasIngreso = ingresos.map(m => {
-                    const obs = [m.obs_item, m.obs_general].join('|').split('|').map(x => x.trim()).filter(Boolean).join(' · ') || '—';
-                    return `<tr><td>${fechaCorta(m.fecha)}</td><td class="historial-celda-cantidad">${escapeHtml(String(m.cantidad ?? ''))} ${escapeHtml(m.unidad || g.unidad)}</td><td>${escapeHtml(m.responsable || '—')}</td><td>${escapeHtml(m.remito || 'S/N')}</td><td>${escapeHtml(obs)}</td></tr>`;
-                }).join('') || '<tr><td colspan="5">No hay un ingreso registrado en Movimientos para este producto.</td></tr>';
-                const tablaIngreso = mostrarDatosAceites ? '' : `<div class="historial-seccion">Ingreso al depósito</div><table class="historial-registros-tabla"><colgroup><col style="width:15%"><col style="width:15%"><col style="width:20%"><col style="width:15%"><col style="width:35%"></colgroup><thead><tr><th>Fecha</th><th>Cantidad<br>que ingresó</th><th>Encargado<br>que recibe</th><th>N.º de remito</th><th>Observaciones</th></tr></thead><tbody>${filasIngreso}</tbody></table>`;
+                // Ingreso: en vez del remito va el N.º de factura; la columna de observaciones, solo si alguna tiene
+                const obsIngreso = m => [m.obs_item, m.obs_general].join('|').split('|').map(x => x.trim()).filter(Boolean).join(' · ');
+                const hayObsIngreso = ingresos.some(m => obsIngreso(m));
+                const filasIngreso = ingresos.map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td class="historial-celda-cantidad">${escapeHtml(String(m.cantidad ?? ''))} ${escapeHtml(m.unidad || g.unidad)}</td><td>${escapeHtml(m.responsable || '—')}</td><td>${escapeHtml(m.factura || m.nro_factura || 'S/N')}</td>${hayObsIngreso ? `<td>${escapeHtml(obsIngreso(m) || '—')}</td>` : ''}</tr>`).join('')
+                    || `<tr><td colspan="${hayObsIngreso ? 5 : 4}">No hay un ingreso registrado en Movimientos para este producto.</td></tr>`;
+                const tablaIngreso = mostrarDatosAceites ? '' : `<div class="historial-seccion">Ingreso al depósito</div><table class="historial-registros-tabla"><colgroup>${hayObsIngreso ? '<col style="width:18%"><col style="width:15%"><col style="width:20%"><col style="width:15%"><col style="width:32%">' : '<col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%">'}</colgroup><thead><tr><th>Fecha</th><th>Cantidad<br>que ingresó</th><th>Encargado<br>que recibe</th><th>N.º de factura</th>${hayObsIngreso ? '<th>Observaciones</th>' : ''}</tr></thead><tbody>${filasIngreso}</tbody></table>`;
                 const fichas = await Promise.all(Array.from(unicas.entries()).map(async ([id, m]) => ({ id, m, ficha: await apiGetFichaSalida(id) })));
                 const claveFecha = x => claveFechaTexto(x.ficha.fecha || x.m.fecha);
                 fichas.sort((a, b) => claveFecha(a).localeCompare(claveFecha(b)));
@@ -6708,13 +6806,24 @@ function detalleCompletoInformeTool(h) {
                     const cantidad = relacionados.length ? relacionados.reduce((s, x) => s + (Number(x.cantidad) || 0), 0) : (Number(m.cantidad) || 0);
                     return { id, m, ficha, cantidad };
                 });
-                const filas = registros.map(({ m, ficha, cantidad }) => `<tr><td>${fechaCorta(ficha.fecha || m.fecha)}</td>${mostrarDatosAceites ? `<td>${escapeHtml(ficha.solicitante || '—')}</td><td>${escapeHtml(ficha.firmante || '—')}${String(ficha.dni || '').trim() ? `<br>DNI ${escapeHtml(ficha.dni)}` : ''}</td>` : ''}<td>${escapeHtml(ficha.responsable || m.responsable || '—')}</td><td class="historial-celda-cantidad">${escapeHtml(String(cantidad))} ${escapeHtml(g.unidad)}</td><td>${escapeHtml(ficha.obra || m.obra || '—')}</td><td>${escapeHtml(ficha.remito || ficha.numero_remito || ficha.nro_remito || ficha.remito_numero || ficha.num_remito || ficha['N° REMITO'] || ficha['Nº REMITO'] || m.remito || m.numero_remito || m.nro_remito || m.remito_numero || m.num_remito || m['N° REMITO'] || m['Nº REMITO'] || 'S/N')}</td>${mostrarDatosAceites ? `<td>${escapeHtml(ficha.km_hs || m.km_hs || '—')}</td><td>${escapeHtml(ficha.equipo || '—')}</td>` : ''}<td class="historial-celda-firma">${ficha.firma_img ? `<img class="historial-firma" src="${ficha.firma_img}" alt="Firma de ${escapeHtml(ficha.firmante || 'quien retira')}">` : '—'}</td></tr>`).join('');
+                // La columna de firma sale solo si alguna salida tiene la firma guardada.
+                const hayFirmas = registros.some(r => r.ficha.firma_img);
+                const celdaFirma = ficha => hayFirmas ? `<td class="historial-celda-firma">${ficha.firma_img ? `<img class="historial-firma" src="${ficha.firma_img}" alt="Firma de ${escapeHtml(ficha.firmante || 'quien retira')}">` : ''}</td>` : '';
+                const remitoDe = (m, ficha, extra) => escapeHtml(ficha.remito || ficha.numero_remito || ficha.nro_remito || m.remito || m.numero_remito || m.nro_remito || extra || 'S/N');
+                const personas = mostrarDatosAceites ? [] : histPersonasConocidas(state.mov);
+                const filas = registros.map(({ m, ficha, cantidad }) => {
+                    if (mostrarDatosAceites) return `<tr><td>${fechaCorta(ficha.fecha || m.fecha)}</td><td>${escapeHtml(ficha.solicitante || '—')}</td><td>${escapeHtml(ficha.firmante || '—')}${String(ficha.dni || '').trim() ? `<br>DNI ${escapeHtml(ficha.dni)}` : ''}</td><td>${escapeHtml(ficha.responsable || m.responsable || '—')}</td><td class="historial-celda-cantidad">${escapeHtml(String(cantidad))} ${escapeHtml(g.unidad)}</td><td>${escapeHtml(ficha.obra || m.obra || '—')}</td><td>${remitoDe(m, ficha)}</td><td>${escapeHtml(ficha.km_hs || m.km_hs || '—')}</td><td>${escapeHtml(ficha.equipo || '—')}</td>${celdaFirma(ficha)}</tr>`;
+                    const d = interpretarSalidaHist(m, ficha, personas);
+                    return `<tr><td>${fechaCorta(ficha.fecha || m.fecha)}</td><td>${escapeHtml(d.entrego || '—')}</td><td><b>${escapeHtml(d.para || '—')}</b>${d.retira ? `<div class="historial-sub">Retiró: ${escapeHtml(d.retira)}</div>` : ''}</td><td>${escapeHtml(d.obra || '—')}${d.detalle ? `<div class="historial-sub">${escapeHtml(d.detalle)}</div>` : ''}</td><td class="historial-celda-cantidad">${escapeHtml(String(cantidad))} ${escapeHtml(g.unidad)}</td><td>${remitoDe(m, ficha, d.remito)}</td>${celdaFirma(ficha)}</tr>`;
+                }).join('');
                 const columnasHistorial = mostrarDatosAceites
-                    ? '<col style="width:8%"><col style="width:12%"><col style="width:12%"><col style="width:9%"><col style="width:7.5%"><col style="width:14.5%"><col style="width:6.5%"><col style="width:9.5%"><col style="width:11%"><col style="width:10%">'
-                    : '<col style="width:12%"><col style="width:18%"><col style="width:12%"><col style="width:20%"><col style="width:18%"><col style="width:20%">';
-                const encabezadosHistorial = mostrarDatosAceites
-                    ? '<th>Fecha</th><th>Solicitante</th><th>Retira</th><th>Encargado<br>que entrega</th><th>Cantidad</th><th>Obra / destino</th><th>N.º de remito</th><th>Kilometraje /<br>horómetro</th><th>Equipo</th><th>Firma</th>'
-                    : '<th>Fecha</th><th>Encargado<br>que entrega</th><th>Cantidad</th><th>Obra / destino</th><th>N.º de remito</th><th>Firma</th>';
+                    ? (hayFirmas ? '<col style="width:8%"><col style="width:12%"><col style="width:12%"><col style="width:9%"><col style="width:7.5%"><col style="width:14.5%"><col style="width:6.5%"><col style="width:9.5%"><col style="width:11%"><col style="width:10%">'
+                        : '<col style="width:9%"><col style="width:13%"><col style="width:14%"><col style="width:10%"><col style="width:8%"><col style="width:16%"><col style="width:8%"><col style="width:10%"><col style="width:12%">')
+                    : (hayFirmas ? '<col style="width:11%"><col style="width:11%"><col style="width:20%"><col style="width:23%"><col style="width:11%"><col style="width:11%"><col style="width:13%">'
+                        : '<col style="width:12%"><col style="width:12%"><col style="width:23%"><col style="width:28%"><col style="width:12%"><col style="width:13%">');
+                const encabezadosHistorial = (mostrarDatosAceites
+                    ? '<th>Fecha</th><th>Solicitante</th><th>Retira</th><th>Encargado<br>que entrega</th><th>Cantidad</th><th>Obra / destino</th><th>N.º de remito</th><th>Kilometraje /<br>horómetro</th><th>Equipo</th>'
+                    : '<th>Fecha</th><th>Entregó</th><th>A quién<br>se entrega</th><th>Obra / destino</th><th>Cantidad</th><th>N.º de remito</th>') + (hayFirmas ? '<th>Firma</th>' : '');
                 area.innerHTML = `<div class="historial-membrete"><img class="historial-logo" src="${RPM_LOGO_DATA}" alt="RPM Construcciones"></div><div class="historial-cabecera"><div class="historial-kicker">Control de depósito · Historial de salidas</div><div class="historial-titulo">${escapeHtml(tituloHistorial)}</div></div><div class="historial-resumen"><div><small>Producto / descripción</small><strong>${escapeHtml(g.descripcion)}${g.marca ? ' · ' + escapeHtml(g.marca) : ''}</strong></div><div><small>Ingresó al depósito</small><strong>${escapeHtml(String(Math.round(totalIngresado * 1000) / 1000))} ${escapeHtml(g.unidad)}</strong>${detalleIngreso}</div><div><small>Total retirado</small><strong>${escapeHtml(String(Math.round(g.cantidad * 1000) / 1000))} ${escapeHtml(g.unidad)}</strong></div><div><small>Stock actual</small><strong>${escapeHtml(stockActual)}</strong></div><div><small>Cantidad de salidas</small><strong>${fichas.length}</strong></div></div>${tablaIngreso}<div class="historial-seccion">Salidas del depósito</div><table class="historial-registros-tabla"><colgroup>${columnasHistorial}</colgroup><thead><tr>${encabezadosHistorial}</tr></thead><tbody>${filas}</tbody></table>`;
             } catch (e) {
                 area.innerHTML = `<div class="ficha-title">No se pudo preparar el historial</div><div class="ficha-firma">${escapeHtml(e.message || 'Error al cargar las fichas.')}</div>`;
@@ -6761,7 +6870,7 @@ function detalleCompletoInformeTool(h) {
                 </tr>`).join('') || '<tr><td colspan="2">No hay productos para esta salida.</td></tr>';
                 const firma = ficha.firma_img
                     ? `<img src="${ficha.firma_img}" alt="Firma de ${escapeHtml(ficha.firmante || 'quien retira')}" style="max-width:100%;max-height:180px;object-fit:contain;">`
-                    : (ficha.firmado ? 'La salida está firmada, pero no se pudo cargar la imagen.' : 'Sin firma registrada');
+                    : (ficha.firmado ? 'La salida está firmada, pero no se pudo cargar la imagen.' : '');   // sin firma: no se muestra la sección
                 document.getElementById('fichaPrintArea').innerHTML = `
                     <div class="ficha-title">RPM Construcciones — Ficha de salida</div>
                     <div class="ficha-sub">${escapeHtml(ficha.fecha || '')}${ficha.zona ? ' · ' + escapeHtml(ficha.zona) : ''}<span class="ficha-noprint"> · ${escapeHtml(idPedido)}</span></div>
@@ -6782,8 +6891,8 @@ function detalleCompletoInformeTool(h) {
                     <table class="ficha-tbl">${prods}</table>
                     <div class="ficha-h">Retira</div>
                     <table class="ficha-tbl">${fila('Nombre y apellido', ficha.firmante)}${fila('DNI', ficha.dni)}</table>
-                    <div class="ficha-h">Firma</div>
-                    <div class="ficha-firma">${firma}</div>`;
+                    ${firma ? `<div class="ficha-h">Firma</div>
+                    <div class="ficha-firma">${firma}</div>` : ''}`;
             } catch (e) {
                 if (fichaActual !== idPedido) return;
                 document.getElementById('fichaPrintArea').innerHTML = `<div class="ficha-title">RPM Construcciones — Ficha de salida</div><div class="ficha-firma">${escapeHtml(e.message || 'No se pudo cargar la salida.')}</div>`;
