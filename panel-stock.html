@@ -2012,7 +2012,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             <div class="side-footer">
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.2.3 · 18/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.2.4 · 18/12/2026</div>
             </div>
         </aside>
 
@@ -6426,7 +6426,7 @@ function detalleCompletoInformeTool(h) {
             const obra = document.getElementById('adjustBatchObra').value.trim().toUpperCase();
             const obsGeneral = document.getElementById('adjustBatchObsGeneral').value.trim().toUpperCase();
             const factura = document.getElementById('adjustBatchFactura').value.trim().toUpperCase();
-            const nroRemito = document.getElementById('adjustBatchRemito').value.trim().toUpperCase();
+            const nroRemito = remitoConCeros(document.getElementById('adjustBatchRemito').value).toUpperCase();
             const retira = adjustBatchTipo === 'SALIDA' ? document.getElementById('adjustBatchRetira').value.trim().replace(/\s+/g, ' ').toUpperCase() : '';
             const errBox = document.getElementById('adjustBatchErr');
             errBox.style.display = 'none';
@@ -7365,6 +7365,20 @@ function detalleCompletoInformeTool(h) {
             nombres = [...new Set(nombres)].sort((a, b) => a.localeCompare(b, 'es'));
             dl.innerHTML = nombres.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
         }
+        // N.º de remito: si se escribe solo el número (ej. 428 o R-428), se completa con ceros a 6 cifras (000428 / R-000428)
+        function remitoConCeros(v) {
+            const t = String(v || '').trim();
+            const m = t.match(/^(R\s*-?\s*)?(\d{1,5})$/i);
+            if (!m) return t;
+            return (m[1] ? 'R-' : '') + m[2].padStart(6, '0');
+        }
+        document.addEventListener('focusout', e => {
+            const el = e.target;
+            if (!el || el.tagName !== 'INPUT' || !/Remito$/.test(el.id || '')) return;
+            const nuevo = remitoConCeros(el.value);
+            if (nuevo !== el.value) { el.value = nuevo; el.dispatchEvent(new Event('input', { bubbles: true })); }
+        }, true);
+
         function obsConRetira(retira, obs) {
             return [retira ? 'RETIRA ' + retira : '', obs].filter(Boolean).join(' - ');
         }
