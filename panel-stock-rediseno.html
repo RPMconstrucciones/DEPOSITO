@@ -1469,9 +1469,6 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     .side-logo{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:10px;padding:7px 10px}
     .side-logo img{display:block;width:100%;max-width:124px;height:auto}
     .side-logo-mini{display:none;width:40px;height:40px;place-items:center;border-radius:11px;background:var(--accent);color:#fff;font-size:13px;font-weight:800;letter-spacing:.03em}
-    .side-toggle{flex:none;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bg-card);color:var(--txt-dim);font-size:11px;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease}
-    .side-toggle:hover{color:var(--accent);border-color:var(--accent)}
-    .side-toggle i{transition:transform .24s cubic-bezier(.4,0,.2,1)}
     .side-title{padding:18px 8px 8px;color:var(--txt-faint);font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap}
     .side-nav{display:flex;flex-direction:column;gap:4px}
     .side-btn{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--txt-dim);text-align:left;font:600 13px var(--sans);cursor:pointer;white-space:nowrap;transition:background .16s ease,color .16s ease,border-color .16s ease}
@@ -1493,7 +1490,6 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         .side.contraida{width:64px}
         .side.contraida .side-btn{overflow:hidden}
         .side.contraida .side-btn>span:last-child,.side.contraida .side-title{opacity:0}
-        .side.contraida .side-toggle i{transform:rotate(180deg)}
     }
     @media(max-width:700px){
         body,body.side-collapsed{padding-left:0}
@@ -1527,7 +1523,6 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     .side{top:12px;left:12px;bottom:12px;width:224px;z-index:40;border-radius:24px;border:1px solid var(--glass-line);background:var(--glass-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--glass-shadow)}
     .side-brand{border-bottom-color:var(--glass-line)}
     .side-footer{border-top-color:var(--glass-line)}
-    .side-toggle{background:color-mix(in srgb,var(--txt) 6%,transparent);border-color:var(--glass-line)}
     .side-ico{background:color-mix(in srgb,var(--txt) 6%,transparent)}
     .side-btn.active{background:color-mix(in srgb,var(--txt) 10%,transparent);color:var(--accent);border-color:var(--glass-line)}
     .side-btn.active .side-ico{box-shadow:0 0 14px color-mix(in srgb,var(--accent) 45%,transparent)}
@@ -1742,7 +1737,6 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
 
     /* ---------- BOTÓN CONTRAER DEBAJO DEL LOGO ---------- */
     .side-brand{flex-direction:column;align-items:stretch;gap:8px}
-    .side-toggle{width:100%;height:24px;border-radius:8px}
     @media(min-width:701px){
         .side.contraida .side-logo{height:46px;margin:7.5px 0}
         .side.contraida .side-logo img{opacity:0}
@@ -1979,7 +1973,6 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         <aside id="sideBar" class="side" aria-label="Navegación del panel">
             <div class="side-brand">
                 <div class="side-logo"><img id="sideLogoImg" alt="RPM Construcciones"><span class="side-logo-mini" aria-hidden="true"></span></div>
-                <button type="button" id="sideToggle" class="side-toggle" aria-expanded="true" title="Contraer menú"><i class="fa-solid fa-chevron-left"></i></button>
             </div>
             <div class="side-title">Espacios de trabajo</div>
             <nav class="side-nav" aria-label="Secciones del panel">
@@ -1991,10 +1984,13 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             </nav>
             <div class="side-footer">
                 <!-- CLARO / OSCURO -->
-                <button id="temaBtn" type="button" class="tema-sw" role="switch" aria-checked="false" aria-label="Pantalla clara" title="Cambiar a pantalla clara"><span class="tema-riel"><span class="tema-perilla"></span><i class="fa-solid fa-moon" aria-hidden="true"></i><i class="fa-solid fa-sun" aria-hidden="true"></i></span></button>
+                <button id="temaBtn" type="button" class="tema-sw" role="switch" aria-checked="false" aria-label="Pantalla clara" data-tip="Cambiar a pantalla clara"><span class="tema-riel"><span class="tema-perilla"></span><i class="fa-solid fa-moon" aria-hidden="true"></i><i class="fa-solid fa-sun" aria-hidden="true"></i></span></button>
+                <div class="side-user" id="sideUser" hidden><span class="side-user-ico"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="side-user-txt"><small>Usuario</small><b id="sideUserNombre"></b></span></div>
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
             </div>
         </aside>
+        <!-- Va fuera de la barra porque sobresale de su borde -->
+        <button type="button" id="sideToggle" class="side-toggle" aria-controls="sideBar" aria-expanded="true" aria-label="Contraer menú" data-tip="Contraer menú"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
 
         <style>
             .ts-open {
@@ -2665,9 +2661,22 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             return auth.currentUser ? await auth.currentUser.getIdToken() : '';
         }
 
+        // Quién está usando el panel (abajo en la barra lateral)
+        function mostrarUsuarioBarra(user) {
+            const caja = document.getElementById('sideUser');
+            const id = String(user?.email || '').split('@')[0].toLowerCase();
+            const conocidos = { deposito: ['Depósito', 'fa-warehouse'], gerencia: ['Gerencia', 'fa-user-tie'] };
+            const [nombre, icono] = conocidos[id] || [id.charAt(0).toUpperCase() + id.slice(1), 'fa-user'];
+            caja.hidden = !id;
+            document.getElementById('sideUserNombre').textContent = nombre;
+            caja.querySelector('i').className = 'fa-solid ' + icono;
+            caja.dataset.tip = 'Usuario: ' + nombre;
+        }
+
         auth.onAuthStateChanged(user => {
             document.getElementById('loginOverlay').style.display = user ? 'none' : 'flex';
             actualizarAccesoInformes();
+            mostrarUsuarioBarra(user);
             if (user) { cargarTodo(false); }
             else { state.stock = []; state.mov = []; renderAll(); }
         });
@@ -6947,7 +6956,7 @@ function compararMateriales(a,b) {
             if (tb) {
                 const esClaro = key === 'claro';
                 tb.setAttribute('aria-checked', String(esClaro));
-                tb.title = esClaro ? 'Cambiar a pantalla oscura' : 'Cambiar a pantalla clara';
+                tb.dataset.tip = esClaro ? 'Cambiar a pantalla oscura' : 'Cambiar a pantalla clara';
             }
             const bgHex = (theme['--bg'] || '#000000').replace('#', '');
             const lum = (parseInt(bgHex.substr(0, 2), 16) * 299 + parseInt(bgHex.substr(2, 2), 16) * 587 + parseInt(bgHex.substr(4, 2), 16) * 114) / 1000;
@@ -7057,7 +7066,7 @@ function compararMateriales(a,b) {
             function deslizarContenido(cambiar) {
                 const quieto = window.innerWidth <= 700 || !document.body.classList.contains('modo-herramientas') || matchMedia('(prefers-reduced-motion:reduce)').matches;
                 const items = quieto ? [] : Array.from(document.querySelector('.app').children)
-                    .filter(el => el.id !== 'sideBar' && el.offsetWidth && !el.classList.contains('panel-oculto'));
+                    .filter(el => el.id !== 'sideBar' && el !== toggle && el.offsetWidth && !el.classList.contains('panel-oculto'));
                 if (!items.length) { cambiar(); return; }
                 const antes = items[0].getBoundingClientRect().left;
                 cambiar();
@@ -7079,8 +7088,8 @@ function compararMateriales(a,b) {
                 // La clase de los detalles va en la barra y no en body: así no se revisa el resto de la página.
                 document.getElementById('sideBar').classList.toggle('contraida', collapsed);
                 toggle.setAttribute('aria-expanded', String(!collapsed));
-                toggle.title = collapsed ? 'Expandir menú' : 'Contraer menú';
-                document.querySelectorAll('.side-btn').forEach(btn => { btn.title = collapsed ? btn.textContent.trim() : ''; });
+                toggle.dataset.tip = collapsed ? 'Expandir menú' : 'Contraer menú';
+                toggle.setAttribute('aria-label', toggle.dataset.tip);
                 try { localStorage.setItem('panel_side_collapsed', collapsed ? '1' : '0'); } catch (_) { }
                 // Recién al terminar el movimiento, para no interrumpirlo.
                 clearTimeout(setSideCollapsed.aviso);
@@ -7091,6 +7100,39 @@ function compararMateriales(a,b) {
             setSideCollapsed(startCollapsed);
             toggle.addEventListener('click', () => deslizarContenido(() => setSideCollapsed(!document.body.classList.contains('side-collapsed'))));
             document.getElementById('sideLogout').addEventListener('click', () => document.getElementById('btnLogout').click());
+
+            // Cartelito con el nombre al pasar por la barra. Las opciones y el usuario lo muestran
+            // solo con la barra achicada; la flechita y la llave luna/sol, siempre (no tienen texto).
+            const barra = document.getElementById('sideBar');
+            const cartel = document.createElement('div');
+            cartel.id = 'sideTip';
+            cartel.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(cartel);
+            let cartelDe = null, cartelReloj = 0;
+            const ocultarCartel = () => { clearTimeout(cartelReloj); cartelDe = null; cartel.classList.remove('ver'); };
+            const mostrarCartel = el => {
+                if (el === cartelDe) return;
+                const yaVisible = cartel.classList.contains('ver');
+                ocultarCartel();
+                const achicada = barra.classList.contains('contraida');
+                if (!el || window.innerWidth <= 700 || (!achicada && !el.matches('#sideToggle,#temaBtn'))) return;
+                cartelDe = el;
+                cartelReloj = setTimeout(() => {
+                    const r = el.getBoundingClientRect();
+                    cartel.textContent = el.dataset.tip || el.textContent.trim();
+                    cartel.style.left = (achicada && el !== toggle ? barra.getBoundingClientRect().right : r.right) + 10 + 'px';
+                    cartel.style.top = r.top + r.height / 2 + 'px';
+                    cartel.classList.add('ver');
+                }, yaVisible ? 0 : 120);
+            };
+            const conCartel = e => e.target.closest?.('.side-btn,.side-user,#sideToggle,#temaBtn');
+            [barra, toggle].forEach(zona => {
+                zona.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') mostrarCartel(conCartel(e)); });
+                zona.addEventListener('pointerleave', ocultarCartel);
+                zona.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) mostrarCartel(conCartel(e)); });
+                zona.addEventListener('focusout', ocultarCartel);
+                zona.addEventListener('click', ocultarCartel);
+            });
 
             // Celular: abrir/cerrar el menú lateral con la hamburguesa
             const mBtn = document.getElementById('mMenuBtn');
@@ -7496,6 +7538,35 @@ thead th,.stat-label,.filter-step-label,.field label{font-size:12px!important;co
 html:not([data-tone="light"]) .tema-riel .fa-moon,html[data-tone="light"] .tema-riel .fa-sun{color:var(--txt)}
 html[data-tone="light"] .tema-perilla{transform:translateX(36px)}
 @media(min-width:701px){.side.contraida .tema-sw{width:38px}html[data-tone="light"] .side.contraida .tema-riel{transform:translateX(-36px)}}
+/* Lugar para el cartel de rediseño, que va arriba al centro */
+@media(min-width:701px){.app>.topbar{margin-top:16px}}
+/* Flechita redonda apoyada en el borde de la barra, a la altura de la línea debajo del logo.
+   left = borde derecho de la barra menos medio círculo (236-14 abierta, 76-14 achicada). */
+.side-toggle{display:none}
+@media(min-width:701px){
+.side-toggle{position:fixed;left:222px;top:92px;z-index:41;width:28px;height:28px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--bg-card);color:var(--txt);font-size:11px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:left .24s cubic-bezier(.4,0,.2,1),background .15s ease,color .15s ease,border-color .15s ease}
+.side-toggle::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+.side-toggle:hover{background:var(--accent-btn);border-color:var(--accent-btn);color:#fff}
+.side-toggle i{transition:transform .24s cubic-bezier(.4,0,.2,1)}
+/* Título de las opciones: al achicar cierra su lugar con el mismo ritmo, para que no quede un hueco */
+.side-title{box-sizing:border-box;height:44px;overflow:hidden;transition:height .24s cubic-bezier(.4,0,.2,1),opacity .12s linear}
+.side.contraida .side-title{height:22px}
+.side.contraida + .side-toggle{left:62px}
+.side.contraida + .side-toggle i{transform:rotate(180deg)}
+}
+/* Usuario que inició sesión */
+.side-user{display:flex;align-items:center;gap:11px;padding:6px 9px;margin-bottom:4px;border:1px solid transparent;overflow:hidden;white-space:nowrap;cursor:default}
+.side-user[hidden]{display:none}
+.side-user-ico{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--accent-btn);color:#fff;font-size:12px}
+.side-user-txt{display:grid;line-height:1.25;transition:opacity .12s linear}
+.side-user-txt small{font-size:12px;color:var(--txt-faint)}
+.side-user-txt b{font-size:13px;color:var(--txt)}
+@media(min-width:701px){.side.contraida .side-user-txt{opacity:0}}
+/* Cartelito con el nombre, al costado de la barra */
+#sideTip{position:fixed;z-index:60;padding:7px 11px;border-radius:8px;background:var(--txt);color:var(--bg);font:600 13px/1.2 var(--sans);white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.28);pointer-events:none;opacity:0;visibility:hidden;transform:translate(-6px,-50%);transition:opacity .12s ease-out,transform .12s ease-out,visibility 0s .12s}
+#sideTip::before{content:"";position:absolute;left:-4px;top:50%;width:8px;height:8px;margin-top:-4px;background:inherit;transform:rotate(45deg);border-radius:1px}
+#sideTip.ver{opacity:1;visibility:visible;transform:translate(0,-50%);transition-delay:0s}
+@media print{#sideTip{display:none}}
 /* Cambio de pantalla en círculo: la vieja queda quieta abajo y la nueva se abre encima */
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-old(root){z-index:0}::view-transition-new(root){z-index:1}
