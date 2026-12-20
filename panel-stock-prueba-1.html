@@ -1457,18 +1457,20 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     .filter-title-modern{display:none}
 
     /* ---------- BARRA LATERAL ---------- */
-    :root{--side-w:236px}
-    body.side-collapsed{--side-w:76px}
-    body{padding-left:var(--side-w)}
+    /* Anchos escritos directo (sin variable en body): una variable heredada obliga a
+       recalcular los estilos de toda la tabla en cada toque de la flechita. */
+    body{padding-left:236px}
+    /* Contenido y barra cambian de ancho juntos, con el mismo ritmo */
+    @media(min-width:701px){body:not(.modo-herramientas){transition:padding-left .24s cubic-bezier(.4,0,.2,1)}}
     .tabs{display:none}
-    .side{position:fixed;top:0;left:0;bottom:0;width:var(--side-w);z-index:50;display:flex;flex-direction:column;padding:16px 12px 14px;background:var(--bg-elev);border-right:1px solid var(--line);transition:width .15s ease-out;overflow:hidden}
+    .side{position:fixed;top:0;left:0;bottom:0;width:224px;z-index:50;display:flex;flex-direction:column;padding:16px 12px 14px;background:var(--bg-elev);border-right:1px solid var(--line);transition:width .24s cubic-bezier(.4,0,.2,1);overflow:hidden}
     .side-brand{display:flex;align-items:center;gap:8px;padding-bottom:16px;border-bottom:1px solid var(--line-soft)}
     .side-logo{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:10px;padding:7px 10px}
     .side-logo img{display:block;width:100%;max-width:124px;height:auto}
     .side-logo-mini{display:none;width:40px;height:40px;place-items:center;border-radius:11px;background:var(--accent);color:#fff;font-size:13px;font-weight:800;letter-spacing:.03em}
     .side-toggle{flex:none;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bg-card);color:var(--txt-dim);font-size:11px;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease}
     .side-toggle:hover{color:var(--accent);border-color:var(--accent)}
-    .side-toggle i{transition:transform .25s ease}
+    .side-toggle i{transition:transform .24s cubic-bezier(.4,0,.2,1)}
     .side-title{padding:18px 8px 8px;color:var(--txt-faint);font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap}
     .side-nav{display:flex;flex-direction:column;gap:4px}
     .side-btn{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--txt-dim);text-align:left;font:600 13px var(--sans);cursor:pointer;white-space:nowrap;transition:background .16s ease,color .16s ease,border-color .16s ease}
@@ -1481,16 +1483,16 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     .side-logout:hover .side-ico{background:transparent}
 
     @media(min-width:701px){
-        body.side-collapsed .side{padding:16px 8px 14px;align-items:center}
-        body.side-collapsed .side-brand{flex-direction:column-reverse;gap:10px;width:100%}
-        body.side-collapsed .side-logo{display:none}
-        body.side-collapsed .side-logo-mini{display:grid}
-        body.side-collapsed .side-toggle i{transform:rotate(180deg)}
-        body.side-collapsed .side-title{display:none}
-        body.side-collapsed .side-nav,body.side-collapsed .side-footer{width:100%;align-items:center}
-        body.side-collapsed .side-btn{justify-content:center;width:44px;height:42px;padding:0}
-        body.side-collapsed .side-btn>span:last-child{display:none}
-        body.side-collapsed .side-footer{display:flex;justify-content:center}
+        /* Contraída: solo cambia el ancho. Íconos, botones y títulos quedan en su lugar
+           (los textos se desvanecen), así nada salta durante el movimiento. */
+        .side{padding:16px 8px 14px;contain:layout paint}
+        .side-btn{padding:8px 9px}
+        .side-btn>span:last-child,.side-title{transition:opacity .12s linear}
+        body.side-collapsed{padding-left:76px}
+        .side.contraida{width:64px}
+        .side.contraida .side-btn{overflow:hidden}
+        .side.contraida .side-btn>span:last-child,.side.contraida .side-title{opacity:0}
+        .side.contraida .side-toggle i{transform:rotate(180deg)}
     }
     @media(max-width:700px){
         body,body.side-collapsed{padding-left:0}
@@ -1521,7 +1523,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     }
 
     /* Barra lateral flotante */
-    .side{top:12px;left:12px;bottom:12px;width:calc(var(--side-w) - 12px);z-index:40;border-radius:24px;border:1px solid var(--glass-line);background:var(--glass-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--glass-shadow)}
+    .side{top:12px;left:12px;bottom:12px;width:224px;z-index:40;border-radius:24px;border:1px solid var(--glass-line);background:var(--glass-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--glass-shadow)}
     .side-brand{border-bottom-color:var(--glass-line)}
     .side-footer{border-top-color:var(--glass-line)}
     .side-toggle{background:color-mix(in srgb,var(--txt) 6%,transparent);border-color:var(--glass-line)}
@@ -1654,6 +1656,21 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     #stockTable, #stickyStockTable { table-layout: fixed; min-width: 1262px; }
     #stockTable td, #stickyStockTable th { box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; }
     #stockTable td:nth-child(n), #stickyStockTable th:nth-child(n) { min-width: 0; }
+    /* Cada fila es una grilla con las mismas columnas que el encabezado. En una tabla común el
+       navegador ignora content-visibility y trabaja con todas las filas; así, solo con las visibles.
+       Si cambia un ancho acá, cambiarlo también en el colgroup del encabezado (stickyStockTable). */
+    @media (min-width: 701px) {
+        #stockTable, #stockBody { display: block; }
+        #stockTable { box-sizing: border-box; }
+        #stockTable colgroup { display: none; }
+        #stockBody > tr[data-row-id] {
+            display: grid;
+            grid-template-columns: 56px 76px 200px minmax(0, 1fr) 140px 150px 70px 90px 110px 90px;
+            contain-intrinsic-size: auto 78px;
+        }
+        #stockBody > tr[data-row-id] > td { display: block; max-width: none; align-content: center; }
+        #stockBody > tr.empty-row, #stockBody > tr.empty-row > td { display: block; }
+    }
 
     /* Foto */
     .thumb{width:32px;height:32px;border-radius:8px;border:1px solid color-mix(in srgb,var(--txt) 20%,transparent);box-shadow:0 4px 10px rgba(0,0,0,.3);transition:border-color .2s ease}
@@ -1714,13 +1731,21 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     .side-logo img{mix-blend-mode:multiply}
     html[data-tone="dark"] .side-logo{background:color-mix(in srgb,var(--accent) 10%,var(--bg-card))}
     html[data-tone="dark"] .side-logo img{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
+    /* Un solo recuadro para los dos logos: al contraer pasa de rectangular a cuadrado (46x46)
+       mientras un logo se desvanece y aparece el otro. */
+    .side-logo{position:relative;flex:none;height:61px;padding:0;overflow:hidden;transition:height .24s cubic-bezier(.4,0,.2,1),margin .24s cubic-bezier(.4,0,.2,1)}
+    .side-logo img{position:absolute;left:50%;top:50%;width:124px;max-width:none;transform:translate(-50%,-50%);transition:opacity .12s linear}
+    .side-logo-mini{position:absolute;left:50%;top:50%;display:block;width:36px;height:26px;transform:translate(-50%,-50%);border-radius:0;opacity:0;transition:opacity .12s linear;background:#0b1526;-webkit-mask:var(--logo-mini) center/contain no-repeat;mask:var(--logo-mini) center/contain no-repeat}
+    html[data-tone="dark"] .side-logo-mini{background:#b5dcff}
+    :root{--logo-mini:url("data:image/png;base64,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")}
 
     /* ---------- BOTÓN CONTRAER DEBAJO DEL LOGO ---------- */
     .side-brand{flex-direction:column;align-items:stretch;gap:8px}
     .side-toggle{width:100%;height:24px;border-radius:8px}
     @media(min-width:701px){
-        body.side-collapsed .side-brand{flex-direction:column;align-items:center}
-        body.side-collapsed .side-toggle{width:40px}
+        .side.contraida .side-logo{height:46px;margin:7.5px 0}
+        .side.contraida .side-logo img{opacity:0}
+        .side.contraida .side-logo-mini{opacity:1}
     }
 
     /* ---------- BOTONES SUPERIORES (estilo cristal) ---------- */
@@ -1733,6 +1758,12 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
 
     /* Rendimiento: sin desenfoque en superficies grandes */
     .table-wrap, .filter-panel, .toolbar, .stat, .side { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+    /* Stock se esconde sin desarmar la tabla: volver a la pestaña es inmediato */
+    #panel-stock.panel-oculto{content-visibility:hidden;height:0;overflow:hidden}
+    /* Ventanas: sin desenfoque (obligaba a redibujar todo lo de atrás) */
+    .overlay,.modal{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+    .modal{background:var(--bg-elev)}
 
     /* ---------- STOCK EN CELULAR: cada fila pasa a ser una tarjeta ---------- */
     @media (max-width: 700px) {
@@ -1953,8 +1984,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
 
         <aside id="sideBar" class="side" aria-label="Navegación del panel">
             <div class="side-brand">
-                <div class="side-logo"><img id="sideLogoImg" alt="RPM Construcciones"></div>
-                <div class="side-logo-mini">RPM</div>
+                <div class="side-logo"><img id="sideLogoImg" alt="RPM Construcciones"><span class="side-logo-mini" aria-hidden="true"></span></div>
                 <button type="button" id="sideToggle" class="side-toggle" aria-expanded="true" title="Contraer menú"><i class="fa-solid fa-chevron-left"></i></button>
             </div>
             <div class="side-title">Espacios de trabajo</div>
@@ -4243,7 +4273,7 @@ function detalleCompletoInformeTool(h) {
                 if (sortCol === 'ubicacion') { va = ubicacionStr(a); vb = ubicacionStr(b); }
                 if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * sortDir;
                 if(sortCol==='descripcion')return compararMateriales(a,b)*sortDir;
-                return (String(va || '').localeCompare(String(vb || ''), undefined, { numeric: true }) || compararMateriales(a,b)) * sortDir;
+                return (ordenNumerico.compare(String(va || ''), String(vb || '')) || compararMateriales(a,b)) * sortDir;
             });
             return list;
         }
@@ -7141,14 +7171,23 @@ function claveTalleMaterial(valor) {
     const m=texto.match(patron);
     return {base:m?texto.replace(patron,' ').replace(/\s+/g,' ').trim():texto,talle:m?Number(m[1].replace(',','.')):null};
 }
+const ordenMateriales=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
+const ordenNumerico=new Intl.Collator(undefined,{numeric:true});
+const clavesTalle=new Map();
+function claveTalleGuardada(valor) {
+    const k=String(valor??'');
+    let c=clavesTalle.get(k);
+    if(!c){if(clavesTalle.size>20000)clavesTalle.clear();c=claveTalleMaterial(k);clavesTalle.set(k,c);}
+    return c;
+}
 function compararTextoMateriales(a,b) {
-    const x=claveTalleMaterial(a),y=claveTalleMaterial(b);
-    const base=x.base.localeCompare(y.base,'es',{numeric:true,sensitivity:'base'});
+    const x=claveTalleGuardada(a),y=claveTalleGuardada(b);
+    const base=ordenMateriales.compare(x.base,y.base);
     if(base)return base;
     if(x.talle!==null&&y.talle!==null&&x.talle!==y.talle)return x.talle-y.talle;
     if(x.talle===null&&y.talle!==null)return 1;
     if(x.talle!==null&&y.talle===null)return -1;
-    return String(a??'').localeCompare(String(b??''),'es',{numeric:true,sensitivity:'base'});
+    return ordenMateriales.compare(String(a??''),String(b??''));
 }
 function compararMateriales(a,b) {
     return compararTextoMateriales(a.descripcion,b.descripcion)
@@ -7342,7 +7381,7 @@ function compararMateriales(a,b) {
                 document.body.classList.toggle('modo-herramientas', esHerramientas);
                 document.getElementById('brandTitle').textContent = esHerramientas ? 'Panel de Herramientas / Control por unidad' : 'Panel de Depósitos / Stock';
                 document.querySelectorAll('.side-btn[data-side-tab]').forEach(b => b.classList.toggle('active', b.dataset.sideTab === state.activeTab));
-                document.getElementById('panel-stock').style.display = state.activeTab === 'stock' ? '' : 'none';
+                document.getElementById('panel-stock').classList.toggle('panel-oculto', state.activeTab !== 'stock');
                 document.getElementById('panel-herramientas').style.display = state.activeTab === 'herramientas' ? '' : 'none';
                 document.getElementById('panel-movherr').style.display = state.activeTab === 'movherr' ? '' : 'none';
                 document.getElementById('panel-mov').style.display = state.activeTab === 'mov' ? '' : 'none';
@@ -7804,6 +7843,12 @@ function compararMateriales(a,b) {
             if (!table || !stickyTable) return;
 
             const totalW = table.scrollWidth;
+            // Stock: encabezado y filas tienen las mismas columnas fijas, no hace falta copiar anchos.
+            if (tableId === 'stockTable') {
+                const inner = topWrap && topWrap.querySelector('.top-scrollbar-inner');
+                if (inner && totalW > 0) inner.style.width = (totalW > table.parentElement.clientWidth ? totalW : 0) + 'px';
+                return;
+            }
             if (totalW > 0) {
                 stickyTable.style.width = totalW + 'px';
                 stickyTable.style.minWidth = totalW + 'px';
@@ -7869,18 +7914,44 @@ function compararMateriales(a,b) {
             const logoImg = document.getElementById('sideLogoImg');
             if (logoImg && RPM_LOGO_DATA) logoImg.src = RPM_LOGO_DATA;
             const toggle = document.getElementById('sideToggle');
+            // En Herramientas el contenido (otra página adentro) se acomoda una sola vez y se desliza.
+            // En las demás pestañas alcanza con la transición de CSS.
+            function deslizarContenido(cambiar) {
+                const quieto = window.innerWidth <= 700 || !document.body.classList.contains('modo-herramientas') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+                const items = quieto ? [] : Array.from(document.querySelector('.app').children)
+                    .filter(el => el.id !== 'sideBar' && el.offsetWidth && !el.classList.contains('panel-oculto'));
+                if (!items.length) { cambiar(); return; }
+                const antes = items[0].getBoundingClientRect().left;
+                cambiar();
+                items.forEach(el => el.getAnimations().forEach(a => { if (a.id === 'barra') a.cancel(); }));
+                const dx = antes - items[0].getBoundingClientRect().left;
+                if (!dx) return;
+                document.documentElement.style.overflowX = 'clip';
+                const anims = items.map(el => el.animate(
+                    [{ transform: `translateX(${dx}px)` }, { transform: 'none' }],
+                    { id: 'barra', duration: 240, easing: 'cubic-bezier(.4,0,.2,1)' }));
+                const ultima = anims[0];
+                deslizarContenido.ultima = ultima;
+                ultima.finished.catch(() => { }).then(() => {
+                    if (deslizarContenido.ultima === ultima) document.documentElement.style.overflowX = '';
+                });
+            }
             function setSideCollapsed(collapsed) {
                 document.body.classList.toggle('side-collapsed', collapsed);
+                // La clase de los detalles va en la barra y no en body: así no se revisa el resto de la página.
+                document.getElementById('sideBar').classList.toggle('contraida', collapsed);
                 toggle.setAttribute('aria-expanded', String(!collapsed));
                 toggle.title = collapsed ? 'Expandir menú' : 'Contraer menú';
                 document.querySelectorAll('.side-btn').forEach(btn => { btn.title = collapsed ? btn.textContent.trim() : ''; });
                 try { localStorage.setItem('panel_side_collapsed', collapsed ? '1' : '0'); } catch (_) { }
-                requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+                // Recién al terminar el movimiento, para no interrumpirlo.
+                clearTimeout(setSideCollapsed.aviso);
+                setSideCollapsed.aviso = setTimeout(() => window.dispatchEvent(new Event('resize')), 280);
             }
             let startCollapsed = false;
             try { startCollapsed = localStorage.getItem('panel_side_collapsed') === '1'; } catch (_) { }
             setSideCollapsed(startCollapsed);
-            toggle.addEventListener('click', () => setSideCollapsed(!document.body.classList.contains('side-collapsed')));
+            toggle.addEventListener('click', () => deslizarContenido(() => setSideCollapsed(!document.body.classList.contains('side-collapsed'))));
             document.getElementById('sideLogout').addEventListener('click', () => document.getElementById('btnLogout').click());
 
             // Celular: abrir/cerrar el menú lateral con la hamburguesa
