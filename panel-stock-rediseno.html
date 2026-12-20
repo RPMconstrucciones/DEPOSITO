@@ -1376,7 +1376,7 @@
 
         @media print {
             .app, .cart-order-bar, .toast, #loginOverlay, .lightbox, #cartelFalla,
-            .overlay:not(#fichaOverlay), .side, #modernSidebar, #themeSelectorContainer,
+            .overlay:not(#fichaOverlay), .side, #modernSidebar,
             #themeDropdownMenu { display: none !important; }
             html, body { width: 100% !important; height: auto !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
             body { background: #fff !important; }
@@ -1990,14 +1990,12 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 <button type="button" class="side-btn" data-side-tab="reporte"><span class="side-ico"><i class="fa-solid fa-clock-rotate-left"></i></span><span>Salidas acumuladas</span></button>
             </nav>
             <div class="side-footer">
+                <!-- CLARO / OSCURO -->
+                <button id="temaBtn" type="button" class="tema-sw" role="switch" aria-checked="false" aria-label="Pantalla clara" title="Cambiar a pantalla clara"><span class="tema-riel"><span class="tema-perilla"></span><i class="fa-solid fa-moon" aria-hidden="true"></i><i class="fa-solid fa-sun" aria-hidden="true"></i></span></button>
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
             </div>
         </aside>
 
-        <!-- CLARO / OSCURO -->
-        <div id="themeSelectorContainer">
-            <button id="temaBtn" type="button" class="tema-btn" aria-pressed="false" title="Cambiar entre pantalla clara y oscura"><i class="fa-solid fa-sun" aria-hidden="true"></i><span id="temaTxt">Pantalla clara</span></button>
-        </div>
         <style>
             .ts-open {
                 display: block !important;
@@ -6948,14 +6946,14 @@ function compararMateriales(a,b) {
             const tb = document.getElementById('temaBtn');
             if (tb) {
                 const esClaro = key === 'claro';
-                tb.setAttribute('aria-pressed', String(esClaro));
-                tb.querySelector('i').className = 'fa-solid ' + (esClaro ? 'fa-moon' : 'fa-sun');
-                document.getElementById('temaTxt').textContent = esClaro ? 'Pantalla oscura' : 'Pantalla clara';
+                tb.setAttribute('aria-checked', String(esClaro));
+                tb.title = esClaro ? 'Cambiar a pantalla oscura' : 'Cambiar a pantalla clara';
             }
-            try { const w = document.getElementById('cxFrame').contentWindow; if (w && w.__cxTema) w.__cxTema(); } catch (e) {}
             const bgHex = (theme['--bg'] || '#000000').replace('#', '');
             const lum = (parseInt(bgHex.substr(0, 2), 16) * 299 + parseInt(bgHex.substr(2, 2), 16) * 587 + parseInt(bgHex.substr(4, 2), 16) * 114) / 1000;
             root.dataset.tone = lum < 128 ? 'dark' : 'light';
+            // Después de marcar claro/oscuro: Herramientas lo lee de acá.
+            try { const w = document.getElementById('cxFrame').contentWindow; if (w && w.__cxTema) w.__cxTema(); } catch (e) {}
             // Actualizar puntos de vista previa
             const dotsContainer = document.getElementById('themeActiveDots');
             if (dotsContainer) {
@@ -7112,7 +7110,21 @@ function compararMateriales(a,b) {
             try { t = localStorage.getItem('rpm_tema') === 'claro' ? 'claro' : 'oscuro'; } catch (e) {}
             applyTheme(t, true);
             const tb = document.getElementById('temaBtn');
-            if (tb) tb.addEventListener('click', () => applyTheme(document.documentElement.dataset.tone === 'light' ? 'oscuro' : 'claro'));
+            if (tb) tb.addEventListener('click', () => {
+                const cambiar = () => applyTheme(document.documentElement.dataset.tone === 'light' ? 'oscuro' : 'claro', true);
+                // La pantalla nueva se abre en un círculo que crece desde el botón.
+                // Si el navegador no lo permite o se pidió menos movimiento, cambia directo.
+                if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) { cambiar(); return; }
+                const b = tb.getBoundingClientRect();
+                const x = b.left + b.width / 2, y = b.top + b.height / 2;
+                const radio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+                const vt = document.startViewTransition(cambiar);
+                vt.ready.then(() => document.documentElement.animate(
+                    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radio}px at ${x}px ${y}px)`] },
+                    { duration: 550, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' }
+                )).catch(() => { });
+                vt.finished.catch(() => { });
+            });
         })();
     </script>
 
@@ -7475,9 +7487,18 @@ thead th,.stat-label,.filter-step-label,.field label{font-size:12px!important;co
 .toast{background:var(--bg-elev)!important;color:var(--txt)!important;border:1px solid var(--line)!important;box-shadow:0 6px 24px rgba(0,0,0,.3)!important;font-size:14px!important}
 
 /* Claro / oscuro */
-#themeSelectorContainer{display:flex;align-items:center;margin-bottom:12px}
-.tema-btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg-elev);color:var(--txt-dim);font:600 13px/1 inherit;cursor:pointer}
-.tema-btn:hover{color:var(--txt);background:var(--hover-bg)}
+/* Llave luna/sol abajo en la barra. Con la barra achicada se ve solo el modo activo. */
+.tema-sw{display:block;position:relative;width:74px;height:32px;margin:0 0 10px 3px;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--txt-faint);cursor:pointer;transition:width .24s cubic-bezier(.4,0,.2,1)}
+.tema-sw:hover{border-color:var(--txt-faint)}
+.tema-riel{position:absolute;left:0;top:0;width:72px;height:30px;display:grid;grid-template-columns:36px 36px;place-items:center;font-size:13px;transition:transform .24s cubic-bezier(.4,0,.2,1)}
+.tema-riel i{position:relative;transition:color .2s linear}
+.tema-perilla{position:absolute;left:3px;top:3px;width:30px;height:24px;border-radius:999px;background:var(--bg-card);border:1px solid var(--line);box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+html:not([data-tone="light"]) .tema-riel .fa-moon,html[data-tone="light"] .tema-riel .fa-sun{color:var(--txt)}
+html[data-tone="light"] .tema-perilla{transform:translateX(36px)}
+@media(min-width:701px){.side.contraida .tema-sw{width:38px}html[data-tone="light"] .side.contraida .tema-riel{transform:translateX(-36px)}}
+/* Cambio de pantalla en círculo: la vieja queda quieta abajo y la nueva se abre encima */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:0}::view-transition-new(root){z-index:1}
 
 /* Cartel de rediseño: arriba al centro, sin tapar nada */
 #cartelPrueba{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;background:var(--amber-soft);color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 40%,transparent);border-top:0;font:600 12px/1 system-ui,sans-serif;padding:5px 12px 6px;border-radius:0 0 10px 10px}
@@ -7486,7 +7507,7 @@ thead th,.stat-label,.filter-step-label,.field label{font-size:12px!important;co
 /* Herramientas: un solo encabezado (el del circuito) y una sola barra de desplazamiento */
 body.modo-herramientas .topbar{display:none!important}
 body.modo-herramientas #cxFrame{height:calc(100dvh - 92px);min-height:520px;background:var(--bg)}
-@media (max-width:900px){body.modo-herramientas #cxFrame{height:calc(100dvh - 84px);min-height:460px;border-radius:10px}body.modo-herramientas #themeSelectorContainer{display:none}#cartelPrueba .cp-largo{display:none}#cartelPrueba{left:auto;right:8px;transform:none}}
+@media (max-width:900px){body.modo-herramientas #cxFrame{height:calc(100dvh - 84px);min-height:460px;border-radius:10px}#cartelPrueba .cp-largo{display:none}#cartelPrueba{left:auto;right:8px;transform:none}}
 </style>
 <script type="text/plain" id="cxSrc"><!DOCTYPE html>
 <html lang="es">
