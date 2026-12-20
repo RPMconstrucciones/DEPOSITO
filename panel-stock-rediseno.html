@@ -1461,15 +1461,17 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     /* Anchos escritos directo (sin variable en body): una variable heredada obliga a
        recalcular los estilos de toda la tabla en cada toque de la flechita. */
     body{padding-left:236px}
+    /* Contenido y barra cambian de ancho juntos, con el mismo ritmo */
+    @media(min-width:701px){body:not(.modo-herramientas){transition:padding-left .24s cubic-bezier(.4,0,.2,1)}}
     .tabs{display:none}
-    .side{position:fixed;top:0;left:0;bottom:0;width:224px;z-index:50;display:flex;flex-direction:column;padding:16px 12px 14px;background:var(--bg-elev);border-right:1px solid var(--line);transition:width .2s cubic-bezier(.22,1,.36,1);overflow:hidden}
+    .side{position:fixed;top:0;left:0;bottom:0;width:224px;z-index:50;display:flex;flex-direction:column;padding:16px 12px 14px;background:var(--bg-elev);border-right:1px solid var(--line);transition:width .24s cubic-bezier(.4,0,.2,1);overflow:hidden}
     .side-brand{display:flex;align-items:center;gap:8px;padding-bottom:16px;border-bottom:1px solid var(--line-soft)}
     .side-logo{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:10px;padding:7px 10px}
     .side-logo img{display:block;width:100%;max-width:124px;height:auto}
     .side-logo-mini{display:none;width:40px;height:40px;place-items:center;border-radius:11px;background:var(--accent);color:#fff;font-size:13px;font-weight:800;letter-spacing:.03em}
     .side-toggle{flex:none;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bg-card);color:var(--txt-dim);font-size:11px;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease}
     .side-toggle:hover{color:var(--accent);border-color:var(--accent)}
-    .side-toggle i{transition:transform .2s cubic-bezier(.22,1,.36,1)}
+    .side-toggle i{transition:transform .24s cubic-bezier(.4,0,.2,1)}
     .side-title{padding:18px 8px 8px;color:var(--txt-faint);font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap}
     .side-nav{display:flex;flex-direction:column;gap:4px}
     .side-btn{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--txt-dim);text-align:left;font:600 13px var(--sans);cursor:pointer;white-space:nowrap;transition:background .16s ease,color .16s ease,border-color .16s ease}
@@ -1655,6 +1657,21 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     #stockTable, #stickyStockTable { table-layout: fixed; min-width: 1262px; }
     #stockTable td, #stickyStockTable th { box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; }
     #stockTable td:nth-child(n), #stickyStockTable th:nth-child(n) { min-width: 0; }
+    /* Cada fila es una grilla con las mismas columnas que el encabezado. En una tabla común el
+       navegador ignora content-visibility y trabaja con todas las filas; así, solo con las visibles.
+       Si cambia un ancho acá, cambiarlo también en el colgroup del encabezado (stickyStockTable). */
+    @media (min-width: 701px) {
+        #stockTable, #stockBody { display: block; }
+        #stockTable { box-sizing: border-box; }
+        #stockTable colgroup { display: none; }
+        #stockBody > tr[data-row-id] {
+            display: grid;
+            grid-template-columns: 56px 76px 200px minmax(0, 1fr) 140px 150px 70px 90px 110px 90px;
+            contain-intrinsic-size: auto 78px;
+        }
+        #stockBody > tr[data-row-id] > td { display: block; max-width: none; align-content: center; }
+        #stockBody > tr.empty-row, #stockBody > tr.empty-row > td { display: block; }
+    }
 
     /* Foto */
     .thumb{width:32px;height:32px;border-radius:8px;border:1px solid color-mix(in srgb,var(--txt) 20%,transparent);box-shadow:0 4px 10px rgba(0,0,0,.3);transition:border-color .2s ease}
@@ -1717,7 +1734,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     html[data-tone="dark"] .side-logo img{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
     /* Un solo recuadro para los dos logos: al contraer pasa de rectangular a cuadrado (46x46)
        mientras un logo se desvanece y aparece el otro. */
-    .side-logo{position:relative;flex:none;height:61px;padding:0;overflow:hidden;transition:height .2s cubic-bezier(.22,1,.36,1),margin .2s cubic-bezier(.22,1,.36,1)}
+    .side-logo{position:relative;flex:none;height:61px;padding:0;overflow:hidden;transition:height .24s cubic-bezier(.4,0,.2,1),margin .24s cubic-bezier(.4,0,.2,1)}
     .side-logo img{position:absolute;left:50%;top:50%;width:124px;max-width:none;transform:translate(-50%,-50%);transition:opacity .12s linear}
     .side-logo-mini{position:absolute;left:50%;top:50%;display:block;width:36px;height:26px;transform:translate(-50%,-50%);border-radius:0;opacity:0;transition:opacity .12s linear;background:#0b1526;-webkit-mask:var(--logo-mini) center/contain no-repeat;mask:var(--logo-mini) center/contain no-repeat}
     html[data-tone="dark"] .side-logo-mini{background:#b5dcff}
@@ -6966,6 +6983,12 @@ function compararMateriales(a,b) {
             if (!table || !stickyTable) return;
 
             const totalW = table.scrollWidth;
+            // Stock: encabezado y filas tienen las mismas columnas fijas, no hace falta copiar anchos.
+            if (tableId === 'stockTable') {
+                const inner = topWrap && topWrap.querySelector('.top-scrollbar-inner');
+                if (inner && totalW > 0) inner.style.width = (totalW > table.parentElement.clientWidth ? totalW : 0) + 'px';
+                return;
+            }
             if (totalW > 0) {
                 stickyTable.style.width = totalW + 'px';
                 stickyTable.style.minWidth = totalW + 'px';
@@ -7031,9 +7054,10 @@ function compararMateriales(a,b) {
             const logoImg = document.getElementById('sideLogoImg');
             if (logoImg && RPM_LOGO_DATA) logoImg.src = RPM_LOGO_DATA;
             const toggle = document.getElementById('sideToggle');
-            // El contenido se acomoda una sola vez y se desliza junto con la barra.
+            // En Herramientas el contenido (otra página adentro) se acomoda una sola vez y se desliza.
+            // En las demás pestañas alcanza con la transición de CSS.
             function deslizarContenido(cambiar) {
-                const quieto = window.innerWidth <= 700 || matchMedia('(prefers-reduced-motion:reduce)').matches;
+                const quieto = window.innerWidth <= 700 || !document.body.classList.contains('modo-herramientas') || matchMedia('(prefers-reduced-motion:reduce)').matches;
                 const items = quieto ? [] : Array.from(document.querySelector('.app').children)
                     .filter(el => el.id !== 'sideBar' && el.offsetWidth && !el.classList.contains('panel-oculto'));
                 if (!items.length) { cambiar(); return; }
@@ -7045,7 +7069,7 @@ function compararMateriales(a,b) {
                 document.documentElement.style.overflowX = 'clip';
                 const anims = items.map(el => el.animate(
                     [{ transform: `translateX(${dx}px)` }, { transform: 'none' }],
-                    { id: 'barra', duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' }));
+                    { id: 'barra', duration: 240, easing: 'cubic-bezier(.4,0,.2,1)' }));
                 const ultima = anims[0];
                 deslizarContenido.ultima = ultima;
                 ultima.finished.catch(() => { }).then(() => {
@@ -7060,7 +7084,9 @@ function compararMateriales(a,b) {
                 toggle.title = collapsed ? 'Expandir menú' : 'Contraer menú';
                 document.querySelectorAll('.side-btn').forEach(btn => { btn.title = collapsed ? btn.textContent.trim() : ''; });
                 try { localStorage.setItem('panel_side_collapsed', collapsed ? '1' : '0'); } catch (_) { }
-                requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+                // Recién al terminar el movimiento, para no interrumpirlo.
+                clearTimeout(setSideCollapsed.aviso);
+                setSideCollapsed.aviso = setTimeout(() => window.dispatchEvent(new Event('resize')), 280);
             }
             let startCollapsed = false;
             try { startCollapsed = localStorage.getItem('panel_side_collapsed') === '1'; } catch (_) { }
