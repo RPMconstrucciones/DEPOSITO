@@ -31,6 +31,13 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - PROD-1044 (pipeta Percan-Plast 1 1/4"): ahora dice `PIPETA | PVC | 1 1/4" (32 MM) | GRIS` en Stock y en Movimientos (fila 1549, ING-608), con `actualizar-datos`. Hecho y verificado; stock sigue en 2.
 - **Productos de 40 y 50 mm** (Franco no recordaba si había dicho que faltaba alguno; no quedó escrito en ningún lado). Hoy en Stock: conectores completos 40 mm Sica 30 (1022), Genrod 10 (1023), sin marca 3 (1024); conector incompleto 40 mm sin marca 5 (1444); conectores completos 50 mm Sica 30 (1026), Genrod 2 (1027), sin marca 12 (1025); curvas 40 mm Sica 36 (1038), Genrod 27 (1039); curvas 50 mm Tubelectric 27 (1040), Sica 30 (1041, en realidad 13); uniones 40 mm Genrod 17 (1003); uniones 50 mm Sica 30 (1005), Tubelectric 27 (1004). No hay unión 40 mm Sica ni curva 50 mm Genrod. **Ojo:** muchos tienen justo 30 o 27, como la curva 1041 que estaba mal: conviene contarlos también (1022, 1026, 1005, 1004, 1040, 1039).
 
+## Idea: asistente con IA en el panel (anotado el 22/12/2026)
+
+- Nada empezado ni decidido. Franco quiere ver primero si vale la pena frente al buscador.
+- Para buscar un producto alcanza el buscador. El asistente sumaría en preguntas que cruzan Stock con Movimientos (consumo por obra o persona, cuánto alcanza, qué no se mueve) y en listas de materiales pegadas (qué hay y qué falta).
+- El script ya usa Gemini para leer remitos (`remito-analizar-ia`, clave `GEMINI_API_KEY` en las propiedades del script): se podría usar la misma conexión. Falta ver si esa cuenta es gratis o paga.
+- Condiciones propuestas: empezar en `panel-stock-prueba.html`, solo consultas (no cambia stock), exigir el usuario del panel, no mandar nombres de personas con la versión gratis, y que las cuentas las haga el script y no la IA.
+
 ## Observaciones: nota del producto (17/12/2026, PC INSPIRON)
 
 - **Cómo queda** (decidido con Franco):
