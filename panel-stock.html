@@ -2000,6 +2000,56 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
   #panel-informes .inf-table-wrap::before{content:'Deslizá la tabla para ver todas las columnas';display:block;font-size:10px;color:var(--inf-muted);padding:6px 0}
 }
 </style>
+<style id="barra-lateral-css">
+/* ===== BARRA LATERAL del panel de rediseño (22/12/2026). Va al final para ganarle a lo anterior. ===== */
+:root{--accent-btn:#2563eb}
+.side{background:var(--bg-elev)!important;border-color:var(--line)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.side-btn.active .side-ico{box-shadow:none!important;background:color-mix(in srgb,var(--accent) 22%,transparent)!important;color:var(--accent)!important}
+.side-btn.active{color:var(--txt)!important;border-color:var(--line)!important;background:color-mix(in srgb,var(--accent) 14%,transparent)!important}
+.side-title{font-size:12px!important;letter-spacing:.04em!important;color:var(--txt-dim)!important;text-transform:none!important;font-weight:600!important}
+.side-btn:focus-visible,.side-toggle:focus-visible,.ts-opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.side-footer .side-btn{margin-bottom:4px}
+/* Flechita redonda apoyada en el borde de la barra, a la altura de la línea debajo del logo.
+   left = borde derecho de la barra menos medio círculo (236-14 abierta, 76-14 achicada). */
+.side-toggle{display:none}
+@media(min-width:701px){
+.side-toggle{position:fixed;left:222px;top:92px;z-index:41;width:28px;height:28px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--bg-card);color:var(--txt);font-size:11px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:left .24s cubic-bezier(.4,0,.2,1),background .15s ease,color .15s ease,border-color .15s ease}
+.side-toggle::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+.side-toggle:hover{background:var(--accent-btn);border-color:var(--accent-btn);color:#fff}
+.side-toggle i{transition:transform .24s cubic-bezier(.4,0,.2,1)}
+/* Título de las opciones: al achicar cierra su lugar con el mismo ritmo, para que no quede un hueco */
+.side-title{box-sizing:border-box;height:44px;overflow:hidden;transition:height .24s cubic-bezier(.4,0,.2,1),opacity .12s linear}
+.side.contraida .side-title{height:22px}
+.side.contraida + .side-toggle{left:62px}
+.side.contraida + .side-toggle i{transform:rotate(180deg)}
+}
+/* Usuario que inició sesión */
+.side-user{display:flex;align-items:center;gap:11px;padding:6px 9px;margin-bottom:4px;border:1px solid transparent;overflow:hidden;white-space:nowrap;cursor:default}
+.side-user[hidden]{display:none}
+.side-user-ico{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--accent-btn);color:#fff;font-size:12px}
+.side-user-txt{display:grid;line-height:1.25;transition:opacity .12s linear}
+.side-user-txt small{font-size:12px;color:var(--txt-dim)}
+.side-user-txt b{font-size:13px;color:var(--txt)}
+@media(min-width:701px){.side.contraida .side-user-txt{opacity:0}}
+/* Cartelito con el nombre, al costado de la barra */
+#sideTip{position:fixed;z-index:60;padding:7px 11px;border-radius:8px;background:var(--txt);color:var(--bg);font:600 13px/1.2 var(--sans);white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.28);pointer-events:none;opacity:0;visibility:hidden;transform:translate(-6px,-50%);transition:opacity .12s ease-out,transform .12s ease-out,visibility 0s .12s}
+#sideTip::before{content:"";position:absolute;left:-4px;top:50%;width:8px;height:8px;margin-top:-4px;background:inherit;transform:rotate(45deg);border-radius:1px}
+#sideTip.ver{opacity:1;visibility:visible;transform:translate(0,-50%);transition-delay:0s}
+@media print{#sideTip{display:none}}
+/* Diseños: el botón vive abajo en la barra y la lista se abre al costado */
+.side-dis{display:flex;align-items:center;gap:8px}
+#themeActiveDots{display:inline-flex;gap:4px}
+#themeDropdownMenu{display:none;position:fixed;left:248px;bottom:12px;z-index:70;min-width:230px;max-height:calc(100dvh - 24px);overflow:auto;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg-elev);box-shadow:0 8px 24px rgba(0,0,0,.28)}
+@media(min-width:701px){body.side-collapsed #themeDropdownMenu{left:88px}}
+@media(max-width:700px){#themeDropdownMenu{left:12px;right:12px}.ts-opt{padding:10px 6px;font-size:14px}}
+.ts-opt.elegido{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--txt)}
+@media print{.side-toggle,#themeDropdownMenu{display:none!important}}
+/* Cambio de pantalla en círculo: la vieja queda quieta abajo y la nueva se abre encima */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:0}::view-transition-new(root){z-index:1}
+
+</style>
+
 </head>
 
 <body>
@@ -2029,7 +2079,6 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         <aside id="sideBar" class="side" aria-label="Navegación del panel">
             <div class="side-brand">
                 <div class="side-logo"><img id="sideLogoImg" alt="RPM Construcciones"><span class="side-logo-mini" aria-hidden="true"></span></div>
-                <button type="button" id="sideToggle" class="side-toggle" aria-expanded="true" title="Contraer menú"><i class="fa-solid fa-chevron-left"></i></button>
             </div>
             <div class="side-title">Espacios de trabajo</div>
             <nav class="side-nav" aria-label="Secciones del panel">
@@ -2041,75 +2090,64 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 <button type="button" class="side-btn" data-side-tab="reporte"><span class="side-ico"><i class="fa-solid fa-clock-rotate-left"></i></span><span>Salidas acumuladas</span></button>
             </nav>
             <div class="side-footer">
+                <button type="button" id="themeDropdownBtn" class="side-btn" aria-haspopup="true" aria-expanded="false" aria-controls="themeDropdownMenu" data-tip="Diseños"><span class="side-ico"><i class="fa-solid fa-palette" aria-hidden="true"></i></span><span class="side-dis">Diseños <span id="themeActiveDots"></span></span></button>
+                <div class="side-user" id="sideUser" hidden><span class="side-user-ico"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="side-user-txt"><small>Usuario</small><b id="sideUserNombre"></b></span></div>
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.2.5 · 20/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.3.0 · 22/12/2026</div>
             </div>
         </aside>
 
-        <!-- SELECTOR DE DISEÑO -->
-        <!-- SELECTOR DE DISEÑO -->
-        <div id="themeSelectorContainer"
-            style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px; position: relative;">
-            <button id="themeDropdownBtn" type="button"
-                onclick="document.getElementById('themeDropdownMenu').classList.toggle('ts-open')"
-                style="display:flex;align-items:center;gap:7px;background:var(--bg-elev);border:1.5px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer;font-size:12px;font-weight:600;color:var(--txt-dim);letter-spacing:0.3px;">
-                <span style="font-size:13px;">🎨</span> Diseños
-                <span style="font-size:9px;margin-left:2px;opacity:0.6;">▾</span>
-            </button>
-            <div id="themeDropdownMenu"
-                style="display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:999;background:var(--bg-elev);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,0.22);min-width:220px;">
-                <div
-                    style="font-size:10px;font-weight:700;color:var(--txt-faint);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">
-                    Elegir combinación de colores</div>
-                <div id="themeDotsRow" style="display:flex;flex-direction:column;gap:4px;">
+        <!-- Va fuera de la barra porque sobresale de su borde -->
+        <button type="button" id="sideToggle" class="side-toggle" aria-controls="sideBar" aria-expanded="true" aria-label="Contraer menú" data-tip="Contraer menú"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+
+        <!-- DISEÑOS: se abre desde el botón "Diseños" de abajo de la barra -->
+        <div id="themeDropdownMenu" aria-label="Diseños">
+            <div id="themeDotsRow" style="display:flex;flex-direction:column;gap:4px;">
                     <div
-                        style="font-size:9.5px;font-weight:700;color:var(--txt-faint);letter-spacing:0.8px;text-transform:uppercase;margin:2px 0 1px 4px;">
+                        style="font-size:12px;font-weight:700;color:var(--txt-faint);letter-spacing:0.8px;text-transform:uppercase;margin:2px 0 1px 4px;">
                         — Paletas Claras —</div>
                     <button type="button" class="ts-opt"
-                        onclick="applyTheme('naranjaBlanco');document.getElementById('themeDropdownMenu').classList.remove('ts-open')"><span
+                        data-diseno="naranjaBlanco" onclick="elegirDiseno('naranjaBlanco')"><span
                             class="ts-dot" style="background:#ffffff;border:2px solid #f97316;"></span> Naranja y Blanco
                         (Claro)</button>
                     <button type="button" class="ts-opt"
-                        onclick="applyTheme('lightBlue');document.getElementById('themeDropdownMenu').classList.remove('ts-open')"><span
+                        data-diseno="lightBlue" onclick="elegirDiseno('lightBlue')"><span
                             class="ts-dot" style="background:#ffffff;border:2px solid #2563eb;"></span> Blanco y Azul
                         (Claro)</button>
                     <button type="button" class="ts-opt"
-                        onclick="applyTheme('corporateNavy');document.getElementById('themeDropdownMenu').classList.remove('ts-open')"><span
+                        data-diseno="corporateNavy" onclick="elegirDiseno('corporateNavy')"><span
                             class="ts-dot" style="background:#eef1f6;border:2px solid #1f3d73;"></span> Azul Marino
                         (Claro)</button>
                     <button type="button" class="ts-opt"
-                        onclick="applyTheme('nordLight');document.getElementById('themeDropdownMenu').classList.remove('ts-open')"><span
+                        data-diseno="nordLight" onclick="elegirDiseno('nordLight')"><span
                             class="ts-dot" style="background:#eceff4;border:2px solid #5e81ac;"></span> Gris Claro
                         Suave</button>
                     <button type="button" class="ts-opt"
-                        onclick="applyTheme('oceanTeal');document.getElementById('themeDropdownMenu').classList.remove('ts-open')"><span
+                        data-diseno="oceanTeal" onclick="elegirDiseno('oceanTeal')"><span
                             class="ts-dot" style="background:#ecfeff;border:2px solid #0891b2;"></span> Turquesa Océano
                         (Claro)</button>
                     <button type="button" class="ts-opt"
-                        onclick="applyTheme('amberWarm');document.getElementById('themeDropdownMenu').classList.remove('ts-open')"><span
+                        data-diseno="amberWarm" onclick="elegirDiseno('amberWarm')"><span
                             class="ts-dot" style="background:#fef7e0;border:2px solid #d97706;"></span> Ámbar y Crema
                         (Cálido)</button>
                     <button type="button" class="ts-opt"
-                        onclick="applyTheme('lavenderLight');document.getElementById('themeDropdownMenu').classList.remove('ts-open')"><span
+                        data-diseno="lavenderLight" onclick="elegirDiseno('lavenderLight')"><span
                             class="ts-dot" style="background:#f5f3ff;border:2px solid #7c3aed;"></span> Lavanda Pastel
                         (Claro)</button>
 
                     <div
-                        style="font-size:9.5px;font-weight:700;color:var(--txt-faint);letter-spacing:0.8px;text-transform:uppercase;margin:6px 0 1px 4px;border-top:1px solid var(--line-soft);padding-top:6px;">
+                        style="font-size:12px;font-weight:700;color:var(--txt-faint);letter-spacing:0.8px;text-transform:uppercase;margin:6px 0 1px 4px;border-top:1px solid var(--line-soft);padding-top:6px;">
                         — Paletas Oscuras —</div>
                     <button type="button" class="ts-opt"
-                        onclick="applyTheme('maestroSlate');document.getElementById('themeDropdownMenu').classList.remove('ts-open')"><span
+                        data-diseno="maestroSlate" onclick="elegirDiseno('maestroSlate')"><span
                             class="ts-dot" style="background:#0f172a;border:2px solid #3b82f6;"></span> Gris Grafito
                         (Oscuro)</button>
                     <button type="button" class="ts-opt"
-                        onclick="applyTheme('slateDark');document.getElementById('themeDropdownMenu').classList.remove('ts-open')"><span
+                        data-diseno="slateDark" onclick="elegirDiseno('slateDark')"><span
                             class="ts-dot" style="background:#090d16;border:2px solid #38bdf8;"></span> Noche Negra
                         (Oscuro)</button>
                 </div>
-            </div>
-            <!-- puntos de referencia de paleta activa -->
-            <div id="themeActiveDots" style="display:flex;gap:5px;align-items:center;"></div>
         </div>
         <style>
             .ts-open {
@@ -2869,9 +2907,22 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             return auth.currentUser ? await auth.currentUser.getIdToken() : '';
         }
 
+        // Quién está usando el panel (abajo en la barra lateral)
+        function mostrarUsuarioBarra(user) {
+            const caja = document.getElementById('sideUser');
+            const id = String(user?.email || '').split('@')[0].toLowerCase();
+            const conocidos = { deposito: ['Depósito', 'fa-warehouse'], gerencia: ['Gerencia', 'fa-user-tie'] };
+            const [nombre, icono] = conocidos[id] || [id.charAt(0).toUpperCase() + id.slice(1), 'fa-user'];
+            caja.hidden = !id;
+            document.getElementById('sideUserNombre').textContent = nombre;
+            caja.querySelector('i').className = 'fa-solid ' + icono;
+            caja.dataset.tip = 'Usuario: ' + nombre;
+        }
+
         auth.onAuthStateChanged(user => {
             document.getElementById('loginOverlay').style.display = user ? 'none' : 'flex';
             actualizarAccesoInformes();
+            mostrarUsuarioBarra(user);
             if (user) { cargarTodo(false); }
             else { state.stock = []; state.mov = []; state.herramientas=[];state.herramientasMov=[];state.herramientasCargadas=false; if(typeof tenLimpiar==='function')tenLimpiar(); renderAll(); }
         });
@@ -8175,6 +8226,7 @@ function compararMateriales(a,b) {
             const bgHex = (theme['--bg'] || '#000000').replace('#', '');
             const lum = (parseInt(bgHex.substr(0, 2), 16) * 299 + parseInt(bgHex.substr(2, 2), 16) * 587 + parseInt(bgHex.substr(4, 2), 16) * 114) / 1000;
             root.dataset.tone = lum < 128 ? 'dark' : 'light';
+            document.querySelectorAll('.ts-opt[data-diseno]').forEach(b => b.classList.toggle('elegido', b.dataset.diseno === key));
             // Actualizar puntos de vista previa
             const dotsContainer = document.getElementById('themeActiveDots');
             if (dotsContainer) {
@@ -8185,12 +8237,31 @@ function compararMateriales(a,b) {
             }
         }
 
+        function cerrarDisenos() {
+            document.getElementById('themeDropdownMenu').classList.remove('ts-open');
+            document.getElementById('themeDropdownBtn').setAttribute('aria-expanded', 'false');
+        }
+        // Elegir un diseño: la pantalla nueva se abre en un círculo que crece desde el botón.
+        // Si el navegador no lo permite o se pidió menos movimiento, cambia directo.
+        function elegirDiseno(key) {
+            const cambiar = () => applyTheme(key);
+            cerrarDisenos();
+            if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) { cambiar(); return; }
+            const b = document.getElementById('themeDropdownBtn').getBoundingClientRect();
+            const x = Math.max(0, b.left + b.width / 2), y = b.top + b.height / 2;
+            const radio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+            const vt = document.startViewTransition(cambiar);
+            vt.ready.then(() => document.documentElement.animate(
+                { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radio}px at ${x}px ${y}px)`] },
+                { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => { });
+        }
+
         // Cerrar dropdown al hacer clic fuera
         document.addEventListener('click', function (e) {
             const menu = document.getElementById('themeDropdownMenu');
             const btn = document.getElementById('themeDropdownBtn');
             if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
-                menu.classList.remove('ts-open');
+                cerrarDisenos();
             }
         });
 
@@ -8278,7 +8349,7 @@ function compararMateriales(a,b) {
             function deslizarContenido(cambiar) {
                 const quieto = window.innerWidth <= 700 || !document.body.classList.contains('modo-herramientas') || matchMedia('(prefers-reduced-motion:reduce)').matches;
                 const items = quieto ? [] : Array.from(document.querySelector('.app').children)
-                    .filter(el => el.id !== 'sideBar' && el.offsetWidth && !el.classList.contains('panel-oculto'));
+                    .filter(el => el.id !== 'sideBar' && el !== toggle && el.offsetWidth && !el.classList.contains('panel-oculto'));
                 if (!items.length) { cambiar(); return; }
                 const antes = items[0].getBoundingClientRect().left;
                 cambiar();
@@ -8300,8 +8371,8 @@ function compararMateriales(a,b) {
                 // La clase de los detalles va en la barra y no en body: así no se revisa el resto de la página.
                 document.getElementById('sideBar').classList.toggle('contraida', collapsed);
                 toggle.setAttribute('aria-expanded', String(!collapsed));
-                toggle.title = collapsed ? 'Expandir menú' : 'Contraer menú';
-                document.querySelectorAll('.side-btn').forEach(btn => { btn.title = collapsed ? btn.textContent.trim() : ''; });
+                toggle.dataset.tip = collapsed ? 'Expandir menú' : 'Contraer menú';
+                toggle.setAttribute('aria-label', toggle.dataset.tip);
                 try { localStorage.setItem('panel_side_collapsed', collapsed ? '1' : '0'); } catch (_) { }
                 // Recién al terminar el movimiento, para no interrumpirlo.
                 clearTimeout(setSideCollapsed.aviso);
@@ -8313,6 +8384,45 @@ function compararMateriales(a,b) {
             toggle.addEventListener('click', () => deslizarContenido(() => setSideCollapsed(!document.body.classList.contains('side-collapsed'))));
             document.getElementById('sideLogout').addEventListener('click', () => document.getElementById('btnLogout').click());
 
+            // Cartelito con el nombre al pasar por la barra. Las opciones y el usuario lo muestran
+            // solo con la barra achicada; la flechita, siempre (no tiene texto).
+            const barra = document.getElementById('sideBar');
+            const cartel = document.createElement('div');
+            cartel.id = 'sideTip';
+            cartel.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(cartel);
+            let cartelDe = null, cartelReloj = 0;
+            const ocultarCartel = () => { clearTimeout(cartelReloj); cartelDe = null; cartel.classList.remove('ver'); };
+            const mostrarCartel = el => {
+                if (el === cartelDe) return;
+                const yaVisible = cartel.classList.contains('ver');
+                ocultarCartel();
+                const achicada = barra.classList.contains('contraida');
+                if (!el || window.innerWidth <= 700 || (!achicada && !el.matches('#sideToggle'))) return;
+                cartelDe = el;
+                cartelReloj = setTimeout(() => {
+                    const r = el.getBoundingClientRect();
+                    cartel.textContent = el.dataset.tip || el.textContent.trim();
+                    cartel.style.left = (achicada && el !== toggle ? barra.getBoundingClientRect().right : r.right) + 10 + 'px';
+                    cartel.style.top = r.top + r.height / 2 + 'px';
+                    cartel.classList.add('ver');
+                }, yaVisible ? 0 : 120);
+            };
+            const conCartel = e => e.target.closest?.('.side-btn,.side-user,#sideToggle');
+            [barra, toggle].forEach(zona => {
+                zona.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') mostrarCartel(conCartel(e)); });
+                zona.addEventListener('pointerleave', ocultarCartel);
+                zona.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) mostrarCartel(conCartel(e)); });
+                zona.addEventListener('focusout', ocultarCartel);
+                zona.addEventListener('click', ocultarCartel);
+            });
+
+            // Diseños: abrir y cerrar la lista
+            document.getElementById('themeDropdownBtn').addEventListener('click', e => {
+                const abierto = document.getElementById('themeDropdownMenu').classList.toggle('ts-open');
+                e.currentTarget.setAttribute('aria-expanded', String(abierto));
+            });
+
             // Celular: abrir/cerrar el menú lateral con la hamburguesa
             const mBtn = document.getElementById('mMenuBtn');
             const setMenu = open => {
@@ -8322,7 +8432,7 @@ function compararMateriales(a,b) {
             if (mBtn) mBtn.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
             document.getElementById('mBackdrop')?.addEventListener('click', () => setMenu(false));
             document.querySelectorAll('.side-btn').forEach(b => b.addEventListener('click', () => setMenu(false)));
-            window.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+            window.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); cerrarDisenos(); } });
         })();
 
         // Inicializar puntos con tema por defecto al cargar

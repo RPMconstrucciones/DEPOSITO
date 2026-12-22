@@ -4,7 +4,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 17/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.2.5** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.3.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Contexto para pegar en un chat nuevo (16/12/2026)
 
@@ -31,12 +31,20 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - PROD-1044 (pipeta Percan-Plast 1 1/4"): ahora dice `PIPETA | PVC | 1 1/4" (32 MM) | GRIS` en Stock y en Movimientos (fila 1549, ING-608), con `actualizar-datos`. Hecho y verificado; stock sigue en 2.
 - **Productos de 40 y 50 mm** (Franco no recordaba si había dicho que faltaba alguno; no quedó escrito en ningún lado). Hoy en Stock: conectores completos 40 mm Sica 30 (1022), Genrod 10 (1023), sin marca 3 (1024); conector incompleto 40 mm sin marca 5 (1444); conectores completos 50 mm Sica 30 (1026), Genrod 2 (1027), sin marca 12 (1025); curvas 40 mm Sica 36 (1038), Genrod 27 (1039); curvas 50 mm Tubelectric 27 (1040), Sica 30 (1041, en realidad 13); uniones 40 mm Genrod 17 (1003); uniones 50 mm Sica 30 (1005), Tubelectric 27 (1004). No hay unión 40 mm Sica ni curva 50 mm Genrod. **Ojo:** muchos tienen justo 30 o 27, como la curva 1041 que estaba mal: conviene contarlos también (1022, 1026, 1005, 1004, 1040, 1039).
 
-## Idea: asistente con IA en el panel (anotado el 22/12/2026)
+## Asistente del stock: solo en `panel-stock-rediseno.html` (22/12/2026)
 
-- Nada empezado ni decidido. Franco quiere ver primero si vale la pena frente al buscador.
-- Para buscar un producto alcanza el buscador. El asistente sumaría en preguntas que cruzan Stock con Movimientos (consumo por obra o persona, cuánto alcanza, qué no se mueve) y en listas de materiales pegadas (qué hay y qué falta).
-- El script ya usa Gemini para leer remitos (`remito-analizar-ia`, clave `GEMINI_API_KEY` en las propiedades del script): se podría usar la misma conexión. Falta ver si esa cuenta es gratis o paga.
-- Condiciones propuestas: empezar en `panel-stock-prueba.html`, solo consultas (no cambia stock), exigir el usuario del panel, no mandar nombres de personas con la versión gratis, y que las cuentas las haga el script y no la IA.
+- Botón flotante "Asistente". Se escribe o se **dicta** una lista ("5 cintas aisladoras blancas, 10 metros de cable 35 rojo") y va buscando y **seleccionando** en la tabla, con la cantidad cargada. "Hacer movimiento" abre el movimiento en lote con esas cantidades. **No guarda nada solo** y en el rediseño los movimientos siguen bloqueados.
+- Elige solo si hay **un** producto que coincide. Si hay varios, o se parece pero no es igual, muestra opciones. Avisa "Hay X: faltan Y".
+- Preguntas: dónde está / cuánto hay, qué está sin stock, para cuánto alcanza (salidas de los últimos 90 días, no descuenta devoluciones). También "sacá las cintas" y "borrá todo".
+- Funciona **sin IA**: lo entiende el código de la página (`AsisLogica`, entre las marcas `ASISTENTE DEL STOCK`). El dictado es el del navegador (Chrome o Edge): el audio lo procesa el navegador por internet.
+- Refuerzo opcional con Gemini para frases que no entiende: necesita pegar `ACTUALIZACION_2026-12-22_1144.gs` (claude-base, `script-deposito/`). Manda solo el texto del pedido, exige usuario y no escribe en la planilla. **Sin probar con Gemini real.** Falta ver si esa cuenta es gratis o paga.
+- Probado con el stock real (solo lectura) y con dictado simulado. **Falta probar con voz real.**
+
+## Barra lateral igual al rediseño en los otros paneles (22/12/2026)
+
+- `panel-stock.html`, `panel-stock-prueba.html` y `panel-stock-prueba-1.html`: flechita redonda, cartelito con el nombre al pasar el mouse con la barra achicada, usuario abajo, y **"Diseños" pasó de arriba a abajo** en la barra (siguen los 9). Solo la barra: nada más del rediseño.
+- Más adelante Franco quiere dejar solo dos diseños, uno claro y uno oscuro. El diseño elegido no se recuerda al volver a entrar (como antes).
+- En los dos de prueba, el cartel "PRUEBA" pasó arriba a la derecha porque tapaba el pie de la barra.
 
 ## Observaciones: nota del producto (17/12/2026, PC INSPIRON)
 
@@ -84,6 +92,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Protectores auditivos en Stock: 0808 Quantum nuevo (4), 0675 sin marca usado (2), 0668 Libus usado de copa (2). Franco va a mandar fotos para saber cuál es cuál.
 
 ## Esperando respuesta
+
 
 
 - Anteojos: "¿Juntamos PROD-1410 (NEGRO) con PROD-0674 (OSCURO), o le cambio el nombre a 1410 para que diga OSCURO?"
@@ -295,6 +304,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 |---|---|---|
 | 20/12/2026 | PC principal | Solo `panel-stock-rediseno.html` (pedido de Franco): (1) **cartelito con el nombre** al pasar el mouse por la barra achicada (`#sideTip`; la flechita y la llave luna/sol lo muestran siempre). (2) **Usuario** abajo en la barra: Depósito o Gerencia, según quién inició sesión (`mostrarUsuarioBarra`; si se crea otro usuario, muestra su nombre). (3) El cartel "Rediseño de prueba" ya no pisa los botones de arriba. (4) **Flechita redonda** en el borde derecho de la barra, en lugar del botón ancho debajo del logo; responde también un poco alrededor del círculo. Está fuera de la barra en el código (`.side.contraida + .side-toggle`): si cambia el ancho de la barra, cambiar también su `left`. Con la barra achicada, el lugar del título "Espacios de trabajo" se cierra y los íconos suben (antes quedaba un hueco). Probado con la sesión de Gerencia y los 1.338 productos reales, sin cambiar datos; compu (clara y oscura) y celular. Subido. |
 | 20/12/2026 | PC principal | Solo `panel-stock-rediseno.html` (idea de un video que pasó Franco): el cambio **pantalla clara / oscura** es ahora una llave luna/sol abajo en la barra lateral (con la barra achicada se ve solo el modo activo) y la pantalla nueva se abre en un círculo que crece desde la llave. Se sacó el botón de arriba. Si el navegador no puede o se pidió menos movimiento, cambia directo. Arreglo: en Herramientas algunos colores quedaban con el modo anterior. Otras ideas del video, sin hacer: cartelito con el nombre al pasar por los íconos con la barra achicada, flechita redonda en el borde, numerito de avisos y usuario abajo. Subido. |
+| 22/12/2026 | PC principal | **v1.3.0** `panel-stock.html` y los dos de prueba (pedido de Franco): barra lateral como la del rediseño (flechita redonda, cartelitos, usuario) y "Diseños" abajo en la barra. `panel-stock-rediseno.html`: asistente que busca y selecciona lo escrito o dictado. |
 | 20/12/2026 | PC principal | **v1.2.5** `panel-stock.html`, `panel-stock-prueba.html` y `panel-stock-prueba-1.html` (pedido de Franco, "en todos los paneles"): se pasó lo hecho hoy en el rediseño (ver los renglones de abajo): logo chico cuadrado con la barra achicada, barra lateral sin tirones, filas de Stock como grilla, cambio de pestañas más rápido y ventanas sin desenfoque de fondo. Cada panel conserva sus diseños de color y lo suyo. Probado con 1.300 productos de ejemplo (pestañas, búsqueda, columnas alineadas, celular en el oficial), sin datos reales. Las copias viejas no se tocaron. Subido. |
 | 20/12/2026 | PC principal | `panel-stock-rediseno.html` (pedido de Franco, la barra lateral seguía trabándose): (1) en compu cada fila de Stock es una **grilla** con las mismas columnas que el encabezado, así el navegador trabaja solo con las filas visibles (siguen estando todas). **Si se cambia un ancho de columna, cambiarlo en dos lugares:** `grid-template-columns` de `#stockBody` y el `colgroup` de `stickyStockTable`. (2) Barra y contenido cambian de ancho juntos, en 0,24 s; en Herramientas el contenido se acomoda una vez y se desliza. Medido con 1.300 productos de ejemplo: el primer cuadro del movimiento pasó de 142 a ~4,5 ms, los demás de ~30 a ~4,5 ms. Probado en compu y celular, sin datos reales. Los otros paneles no se tocaron. Subido. |
 | 20/12/2026 | PC principal | `panel-stock-rediseno.html` (pedido de Franco): **más fluido**. (1) La barra se abre y cierra en un solo movimiento de 0,2 s: logo, flechita y contenido van juntos y los íconos no cambian de lugar. El ancho ya no es una variable en `body` (obligaba a revisar toda la tabla) y la clase de la barra achicada es `.contraida`, en la propia barra. (2) El logo chico queda en un recuadro **cuadrado** (46x46). (3) Al cambiar de pestaña, Stock se esconde sin desarmarse (`panel-oculto`). (4) Ordenar los productos reutiliza las cuentas; el orden da igual que antes. (5) Las ventanas ya no desenfocan el fondo. Medido con 1.300 productos de ejemplo: flechita de ~150 a ~39 ms, volver a Stock de ~550 a ~32 ms. Probado en compu (clara y oscura) y celular, sin datos reales. Los otros paneles no se tocaron. Subido. |

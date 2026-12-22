@@ -2980,8 +2980,8 @@ function imprimirPdfHerramientasActual(){
                 return { ok: true, id: 'DEMO-000', envio: 'ENV-DEMO' };
             }
             // PANEL DE PRUEBA: solo se guarda en las hojas propias "CIRC …". Nada cambia Stock ni Movimientos.
-            // (remito-analizar-ia solo lee la foto)
-            if (!/^(base-subir|relev-subir|circ-guardar|circ-catalogo|circ-resumen|circ-corregir|circ-reiniciar|remito-analizar-ia)$/.test(payload.accion || '')) {
+            // (remito-analizar-ia solo lee la foto; asistente-interpretar solo entiende un texto)
+            if (!/^(base-subir|relev-subir|circ-guardar|circ-catalogo|circ-resumen|circ-corregir|circ-reiniciar|remito-analizar-ia|asistente-interpretar)$/.test(payload.accion || '')) {
                 return { ok: false, error: 'Panel de PRUEBA: esto no se guarda. Para cambiar el stock real usá el panel de siempre.' };
             }
             if (!navigator.onLine) {
@@ -10912,6 +10912,545 @@ $('egIngreso').addEventListener('click',function(e){
 window.rnAbrir=function(id){return id?abrirOriginal(id):abrir()};
 })();
 
+</script>
+<!-- ===== ASISTENTE DEL STOCK (22/12/2026) ===== -->
+<style id="asistente-css">
+#asisAbrir{position:fixed;right:18px;bottom:18px;z-index:39;display:flex;align-items:center;gap:9px;height:46px;padding:0 18px;border:0;border-radius:999px;background:var(--accent-btn);color:#fff;font:600 14px var(--sans);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#asisAbrir:hover{filter:brightness(1.08)}
+body.modo-herramientas #asisAbrir,body.asis-abierto #asisAbrir{display:none}
+#asis{position:fixed;top:12px;right:12px;bottom:12px;width:372px;z-index:42;display:none;flex-direction:column;background:var(--bg-elev);border:1px solid var(--line);border-radius:18px;color:var(--txt);font:14px/1.45 var(--sans);box-shadow:0 8px 28px rgba(0,0,0,.28);overflow:hidden}
+body.asis-abierto #asis{display:flex}
+body.modo-herramientas #asis{display:none}
+.asis-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 12px 12px 18px;border-bottom:1px solid var(--line)}
+.asis-cab h2{margin:0;font-size:16px;font-weight:700}
+.asis-cab div{display:flex;gap:4px}
+.asis-x{height:34px;min-width:34px;padding:0 9px;border:0;border-radius:9px;background:transparent;color:var(--txt-dim);font:600 13px var(--sans);cursor:pointer}
+.asis-x:hover{background:var(--hover-bg);color:var(--txt)}
+#asisLista{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.asis-ayuda p{margin:0 0 10px;color:var(--txt-dim)}
+.asis-ej{display:block;width:100%;margin-bottom:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--txt);font:inherit;text-align:left;cursor:pointer}
+.asis-ej:hover{background:var(--hover-bg)}
+.asis-it{border:1px solid var(--line);border-radius:12px;background:var(--bg-card);padding:11px 12px}
+.asis-pide{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;color:var(--txt-dim);font-size:13px}
+.asis-prod{margin-top:4px;font-weight:600;overflow-wrap:anywhere}
+.asis-dato{font-size:13px;color:var(--txt-dim)}
+.asis-ok{color:var(--ok-fg);font-weight:600}.asis-mal{color:var(--bad-fg);font-weight:600}
+.asis-fila{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.asis-fila input{width:84px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--txt);font:inherit}
+.asis-b{padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--txt);font:600 13px var(--sans);cursor:pointer}
+.asis-b:hover{background:var(--hover-bg)}
+.asis-op{display:block;width:100%;margin-top:6px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg-elev);color:var(--txt);font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.asis-op:hover{border-color:var(--accent)}
+.asis-op small{display:block;font-size:12px;color:var(--txt-dim)}
+.asis-pie{padding:12px 14px 14px;border-top:1px solid var(--line)}
+#asisEstado{min-height:20px;margin-bottom:8px;font-size:13px;color:var(--txt-dim);overflow-wrap:anywhere}
+.asis-escribir{display:flex;gap:8px;align-items:flex-end}
+#asisTexto{flex:1;min-width:0;min-height:44px;max-height:130px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--txt);font:inherit;resize:none}
+.asis-red{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--txt);font-size:16px;cursor:pointer}
+.asis-red:hover{background:var(--hover-bg)}
+#asisEnviar{background:var(--accent-btn);border-color:var(--accent-btn);color:#fff}
+#asisMic.oye{background:var(--bad-fg);border-color:var(--bad-fg);color:#fff}
+.asis-total[hidden]{display:none}
+.asis-total:not([hidden]){display:flex;gap:8px;margin-bottom:10px}
+.asis-total .asis-b{flex:1}
+.asis-total .fuerte{background:var(--accent-btn);border-color:var(--accent-btn);color:#fff}
+@media(min-width:1100px){body.asis-abierto:not(.modo-herramientas){padding-right:384px}body.asis-abierto:not(.modo-herramientas) .cart-order-bar{left:calc(50% - 70px);max-width:calc(100vw - 660px);flex-wrap:wrap;justify-content:center}body.asis-abierto.side-collapsed:not(.modo-herramientas) .cart-order-bar{left:calc(50% - 145px);max-width:calc(100vw - 510px)}}
+@media(max-width:700px){#asis{inset:0;width:auto;border-radius:0;border:0;z-index:54}#asisTexto{font-size:16px}#asisAbrir{bottom:14px;right:14px}body.asis-carrito #asisAbrir{bottom:128px}body.asis-abierto .cart-order-bar{display:none!important}}
+@media print{#asis,#asisAbrir{display:none!important}}
+</style>
+<button type="button" id="asisAbrir" aria-controls="asis" aria-expanded="false"><i class="fa-solid fa-microphone" aria-hidden="true"></i> Asistente</button>
+<section id="asis" aria-label="Asistente del stock">
+    <div class="asis-cab"><h2>Asistente</h2><div>
+        <button type="button" class="asis-x" id="asisVaciar">Empezar de nuevo</button>
+        <button type="button" class="asis-x" id="asisCerrar" aria-label="Cerrar asistente"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </div></div>
+    <div id="asisLista"></div>
+    <div class="asis-pie">
+        <div class="asis-total" id="asisTotal" hidden>
+            <button type="button" class="asis-b" id="asisVer">Ver en la tabla</button>
+            <button type="button" class="asis-b fuerte" id="asisMover">Hacer movimiento</button>
+        </div>
+        <div id="asisEstado" role="status" aria-live="polite"></div>
+        <div class="asis-escribir">
+            <textarea id="asisTexto" rows="1" aria-label="Qué necesitás" placeholder="Escribí o dictá qué necesitás"></textarea>
+            <button type="button" class="asis-red" id="asisMic" aria-label="Dictar" aria-pressed="false"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button>
+            <button type="button" class="asis-red" id="asisEnviar" aria-label="Buscar"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+        </div>
+    </div>
+</section>
+<script>
+/* ===== ASISTENTE (22/12/2026): entiende un pedido escrito o dictado y lo busca en el stock.
+   Esta parte no usa internet ni IA: separa los renglones, las cantidades y las medidas. ===== */
+const AsisLogica = (() => {
+    const NUM = { cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintiuna: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, doscientos: 200, doscientas: 200, trescientos: 300, trescientas: 300, cuatrocientos: 400, cuatrocientas: 400, quinientos: 500, quinientas: 500, seiscientos: 600, seiscientas: 600, setecientos: 700, setecientas: 700, ochocientos: 800, ochocientas: 800, novecientos: 900, novecientas: 900 };
+    const set = s => new Set(s.split(' '));
+    // Medidas: un número seguido de esto es parte del producto y no una cantidad.
+    const MEDIDAS = set('a ma p mm cm m in w kw v kv kg g l grados x modulos conductores hilos puntos bornes');
+    const ENVASES = set('m kg g l cm unidad unidades rollo rollos caja cajas bolsa bolsas paquete paquetes barra barras tira tiras lata latas balde baldes tambor tambores par pares bobina bobinas pieza piezas tubo tubos');
+    const PREVIAS = set('de del para por x talle t numero nro n con marca tipo clase curva ip nh serie modelo desde hasta en a');
+    const ADJETIVOS = set('rojo roja negro negra blanco blanca azul verde amarillo amarilla marron gris celeste naranja violeta bordo beige transparente grande chico chica grandes chicos chicas mediano usado usada usados usadas nuevo nueva nuevos nuevas ojal tubular macho hembra led completo completos incompleto incompletos calido frio pvc cobre aluminio y e o x por de');
+    const VACIAS = set('de del la las el los lo un una unos unas y e o u para por con sin en a al que me te se mi su necesito necesitamos quiero queremos busca buscame buscar agrega agregame agregar dame pone poneme poner selecciona seleccioname anota anotame suma sumale tambien despues ahora favor eh este esta bueno dale mas ademas pasame preparame hola che hay tengo tenemos queda quedan tenes cuanto cuanta cuantos cuantas donde stock cantidad material materiales producto productos fijate mira seria serian son es unidad unidades estan estas estos esas esos esa ese cual cuales nos tienen tenias encuentro encuentra encuentran ubicado ubicada ubicados ubicadas guardado guardada guardados guardadas decime mostrame todos todas todo otro otra ahi aca hacer falta faltan ver no si');
+    const SINONIMOS = { foco: ['foco', 'lampara'], lamparita: ['lampara'], bombita: ['lampara'], termomagnetica: ['termica', 'termomagnetica'], unipolar: ['unipolar', '1p'], bipolar: ['bipolar', '2p'], tripolar: ['tripolar', '3p'], tetrapolar: ['tetrapolar', '4p'], lentes: ['anteojos', 'antiparras'], gafas: ['anteojos', 'antiparras'], borcegos: ['botines'], borceguies: ['botines'], zapatos: ['botines'], teflon: ['teflon'], fluo: ['fluorescente'], tomas: ['toma'] };
+
+    const base = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[²]/g, '').replace(/[×*]/g, 'x').replace(/["”“″]/g, ' in ').replace(/\bmm2\b/g, 'mm');
+
+    // Unidades escritas de una sola forma: "25 amper" y "25A" quedan iguales.
+    const unidades = t => t
+        .replace(/\bmiliamper(?:es|ios?)?\b/g, 'ma').replace(/\b(?:amperes|amperios?|amper|amps?|am)\b/g, 'a')
+        .replace(/(\d)(amperes|amperios?|amper|amps?|am)\b/g, '$1a')
+        .replace(/\bpolos?\b/g, 'p').replace(/\bmilimetros?(?: cuadrados?)?\b/g, 'mm').replace(/\bcentimetros?\b/g, 'cm')
+        .replace(/\b(?:metros?|mts?)\b/g, 'm').replace(/(\d)mts?\b/g, '$1m').replace(/\bpulgadas?\b/g, 'in')
+        .replace(/\b(?:watts?|vatios?)\b/g, 'w').replace(/\b(?:volts?|voltios?|vac|vdc)\b/g, 'v').replace(/(\d)(?:vac|vdc)\b/g, '$1v')
+        .replace(/\b(?:kilos?|kilogramos?|kgs)\b/g, 'kg').replace(/\bgramos?\b/g, 'g').replace(/\b(?:litros?|lts?)\b/g, 'l').replace(/(\d)lts?\b/g, '$1l');
+
+    function numerosDichos(t) {
+        t = t.replace(/\bmedia docena\b/g, '6').replace(/\b(\w+) docenas\b/g, (m, n) => (NUM[n] ?? Number(n)) ? String((NUM[n] ?? Number(n)) * 12) : m).replace(/\b(?:una )?docena\b/g, '12')
+            .replace(/\btres cuartos\b/g, '3/4').replace(/\bcinco octavos\b/g, '5/8').replace(/\bsiete octavos\b/g, '7/8').replace(/\bun cuarto\b/g, '1/4')
+            .replace(/\bmedia (in|pulgadas?)\b/g, '1/2 in');
+        const salida = [], ps = t.split(/(\s+|[,;.\n])/);
+        for (let i = 0; i < ps.length; i++) {
+            if (!(ps[i] in NUM) && ps[i] !== 'mil') { salida.push(ps[i]); continue; }
+            let total = 0, parte = 0, ultimo = Infinity, j = i, fin = i;
+            while (j < ps.length) {
+                const p = ps[j];
+                if (p === 'mil') { total += (parte || 1) * 1000; parte = 0; ultimo = 1000; fin = j; }
+                else if (p in NUM) {
+                    const n = NUM[p], orden = n >= 100 ? 100 : n >= 30 || n === 20 ? 10 : 1;
+                    if (orden >= ultimo) break;
+                    parte += n; ultimo = orden; fin = j;
+                } else if (!(p === 'y' && ultimo === 10 && NUM[ps[j + 2]] > 0 && NUM[ps[j + 2]] < 10) && !/^[ \t]+$/.test(p)) break;
+                j++;
+            }
+            salida.push(String(total + parte)); i = fin;
+        }
+        return salida.join('').replace(/(\d) coma (\d)/g, '$1.$2').replace(/(\d+) y medi[oa]\b/g, '$1.5').replace(/(\d) punto (\d)/g, '$1.$2');
+    }
+
+    const normalizar = s => unidades(numerosDichos(unidades(base(s))))
+        .replace(/\b(\d{1,3})\.(\d{3})\b(?!\s*x)/g, '$1$2').replace(/(\d),(\d)/g, '$1.$2')
+        .replace(/(\d)\s*(?:x|por)\s*(\d)/g, '$1 x $2').replace(/(\d)\s*\/\s*(\d)/g, '$1/$2')
+        .replace(/\b(\d+)\s+(\d\/\d)/g, '$1+$2');
+
+    const valor = v => /^[\d.]+$/.test(v) ? String(Number(v)) : v;
+    const RE = /(\d+\+\d\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(ma|mm|cm|kw|kv|kg|in|a|p|w|v|m|g|l)?(?![a-z])|\d+(?:\.\d+)?|[a-z]+/g;
+    function partes(t) {
+        const palabras = [], numeros = [];
+        for (const m of t.matchAll(RE)) {
+            if (m[1]) numeros.push({ v: valor(m[1]), u: m[2] || '' });
+            else if (/^\d/.test(m[0])) numeros.push({ v: valor(m[0]), u: '' });
+            else palabras.push(m[0]);
+        }
+        return { palabras, numeros };
+    }
+    const raiz = w => w.length > 4 && /[^aeiou]es$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w;
+    function distancia(a, b, max) {
+        if (Math.abs(a.length - b.length) > max) return false;
+        let ant = Array.from({ length: b.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= a.length; i++) {
+            const act = [i];
+            for (let j = 1; j <= b.length; j++) act[j] = Math.min(act[j - 1] + 1, ant[j] + 1, ant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            if (Math.min(...act) > max) return false;
+            ant = act;
+        }
+        return ant[b.length] <= max;
+    }
+    // 2 = igual, 1 = empieza igual, .5 = quizás mal escrita (se ofrece, no se elige sola), 0 = no
+    function parecida(q, lista) {
+        const r = raiz(q); let mejor = 0;
+        for (const w of lista) {
+            if (w === q || raiz(w) === r) return 2;
+            if (r.length >= 4 && w.length >= 4 && (w.startsWith(r) || r.startsWith(raiz(w))) && Math.abs(w.length - r.length) <= 3) mejor = 1;
+            else if (!mejor && r.length >= 5 && w.length >= 5 && r.slice(0, 2) === w.slice(0, 2) && distancia(r, raiz(w), r.length >= 8 ? 2 : 1)) mejor = .5;
+        }
+        return mejor;
+    }
+
+    const guardado = new WeakMap();
+    function ficha(p) {
+        let f = guardado.get(p);
+        if (f) return f;
+        const desc = String(p.descripcion || '').split('|').filter(x => !/^\s*(n[°º]? ?bobina|c[oó]d|lote|presentaci[oó]n)/i.test(x)).join(' | ');
+        const fam = partes(normalizar(p.familia)), d = partes(normalizar(desc)), marca = partes(normalizar(p.marca));
+        f = { familia: fam.palabras, inicio: d.palabras.slice(0, 1), palabras: [...fam.palabras, ...d.palabras, ...marca.palabras], numeros: [...d.numeros, ...fam.numeros, ...marca.numeros] };
+        guardado.set(p, f);
+        return f;
+    }
+
+    /* Busca un material. Devuelve { exactos, parecidos }: exactos = coincide todo lo pedido. */
+    function buscar(texto, stock) {
+        const t = normalizar(texto);
+        const id = t.match(/\bprod\D{0,3}(\d{1,5})\b/);
+        if (id) { const p = stock.find(x => Number(String(x.id).replace(/\D/g, '')) === Number(id[1])); return { exactos: p ? [p] : [], parecidos: [] }; }
+        const q = partes(t.replace(/(\w) para cables?\b/g, '$1'));
+        let palabras = q.palabras.filter(w => !VACIAS.has(w) && w !== 'x' && w !== 'in' && w !== 'talle' && w !== 't');
+        // "llave térmica" y "llave de luz": la palabra llave sola no define el producto.
+        if (palabras.length > 1) palabras = palabras.filter(w => !/^llaves?$/.test(w));
+        if (!palabras.length && !q.numeros.length) return { exactos: [], parecidos: [] };
+        const total = palabras.reduce((s, _, i) => s + (i ? 2 : 4), 0) + q.numeros.length * 2;
+        const res = [];
+        for (const p of stock) {
+            const f = ficha(p); let puntos = 0, todo = true, nivel = 0;
+            palabras.forEach((w, i) => {
+                const alt = SINONIMOS[w] || SINONIMOS[raiz(w)] || [w];
+                let m = 0;
+                for (const a of alt) {
+                    const n = a.match(/^(\d)p$/);
+                    m = Math.max(m, n ? (f.numeros.some(x => x.v === n[1] && x.u === 'p') ? 2 : 0) : parecida(a, f.palabras));
+                }
+                if (m < 1) todo = false;
+                if (!m) return;
+                puntos += (i ? 2 : 4) * (m === 2 ? 1 : .8);
+                if (!i) nivel = Math.max(...alt.map(a => parecida(a, f.familia.slice(0, 1)) ? 3 : parecida(a, f.familia) ? 2 : parecida(a, f.inicio) === 2 ? 1.5 : 1));
+            });
+            q.numeros.forEach(n => {
+                if (f.numeros.some(x => x.v === n.v && (!n.u || !x.u || x.u === n.u))) puntos += 2; else todo = false;
+            });
+            if (palabras.length && !nivel) continue;
+            res.push({ p, puntos: puntos / total, todo, nivel });
+        }
+        const orden = (a, b) => b.nivel - a.nivel || b.puntos - a.puntos || (b.p.stock_actual > 0) - (a.p.stock_actual > 0) || b.p.stock_actual - a.p.stock_actual;
+        let ex = res.filter(r => r.todo).sort(orden);
+        if (ex.length) { const n = ex[0].nivel; ex = ex.filter(r => r.nivel === n); }
+        const pa = ex.length ? [] : res.filter(r => r.puntos >= .5).sort((a, b) => b.puntos - a.puntos || orden(a, b)).slice(0, 8);
+        return { exactos: ex.map(r => r.p), parecidos: pa.map(r => r.p) };
+    }
+
+    /* Separa lo dictado en renglones: [{ cantidad, texto }] */
+    function separar(texto) {
+        const t = normalizar(texto).replace(/\b(necesito|necesitamos|quiero|buscame|agregame|agrega|dame|poneme|seleccioname|anotame|sumale|tambien|ademas|despues)\b/g, ' ');
+        const tk = t.match(/\d+\+\d\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[a-z]+|[,;\n]|\.(?=\s|$)/g) || [];
+        const esNum = x => /^\d/.test(x || ''), esPal = x => /^[a-z]/.test(x || ''), corte = x => /^[,;.\n]$/.test(x || '');
+        const items = []; let act = null, trasCorte = true;
+        const abrir = c => { act = { cantidad: c, tk: [] }; items.push(act); };
+        for (let i = 0; i < tk.length; i++) {
+            const x = tk[i], ant = tk[i - 1], sig = tk[i + 1], sig2 = tk[i + 2];
+            if (corte(x)) { trasCorte = true; continue; }
+            if (trasCorte) {
+                trasCorte = false;
+                // ", de 25" y ", 20 unidades" siguen siendo del renglón anterior
+                if (act && act.tk.length && (/^(de|del|marca|color|talle)$/.test(x))) { act.tk.push(x); continue; }
+                if (!esNum(x)) { abrir(null); if (x !== 'y') act.tk.push(x); continue; }
+            }
+            if (esNum(x) && !/[/+]/.test(x)) {
+                const soloUnidades = /^(unidad|unidades)$/.test(sig || '') && (corte(sig2) || !sig2 || sig2 === 'y');
+                if (soloUnidades && act && act.tk.length && act.cantidad == null) { act.cantidad = Number(x); i++; continue; }
+                const medida = MEDIDAS.has(sig) && sig2 !== 'de';
+                const pegado = ant && !corte(ant) && PREVIAS.has(ant);
+                const vacio = !act || !act.tk.some(w => !VACIAS.has(w));
+                if (esPal(sig) && !medida && !pegado && (vacio || !ADJETIVOS.has(sig))) {
+                    if (act && vacio && act.cantidad == null) { act.cantidad = Number(x); act.tk = []; } else abrir(Number(x));
+                    if (ENVASES.has(sig)) { i++; if (tk[i + 1] === 'de') i++; }
+                    else if (sig === 'de') i++;
+                    continue;
+                }
+            }
+            if (!act) abrir(null);
+            act.tk.push(x);
+        }
+        return items.map(it => ({ cantidad: it.cantidad, texto: it.tk.join(' ').replace(/^(?:y |e |o |de |del |la |las |el |los )+|(?: y| e| o| de| con)+$/g, '').replace(/(\d) in\b/g, '$1"').replace(/(\d)\+(\d\/)/g, '$1 $2').trim() }))
+            .filter(it => it.texto && it.texto.split(' ').some(w => !VACIAS.has(w)));
+    }
+
+    /* "guantes y cascos": si junto no existe pero cada parte sí, son dos renglones. */
+    function resolver(texto, stock) {
+        const salida = [];
+        separar(texto).forEach(it => {
+            const r = buscar(it.texto, stock), ps = it.texto.split(/ y /);
+            if (!r.exactos.length && ps.length > 1) {
+                const rs = ps.map(x => buscar(x, stock));
+                if (rs.every((x, i) => x.exactos.length && partes(ps[i]).palabras.some(w => !VACIAS.has(w) && !ADJETIVOS.has(w)))) {
+                    ps.forEach((x, i) => salida.push({ cantidad: i ? null : it.cantidad, texto: x, ...rs[i] }));
+                    return;
+                }
+            }
+            salida.push({ ...it, ...r });
+        });
+        return salida;
+    }
+
+    /* Qué se está pidiendo */
+    function intencion(texto) {
+        const t = base(texto).replace(/[¿?¡!]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (/^(limpia|limpiar|borra|borrar|vacia|vaciar|saca|sacar|quita|quitar)( me)? ?(todo|toda|la lista|la seleccion|lista|seleccion)( la lista| la seleccion)?$/.test(t)) return { tipo: 'limpiar' };
+        let m = t.match(/^(?:no )?(?:sacame|saca|sacar|quitame|quita|quitar|elimina|eliminar|borra|borrar) (.+)$/);
+        if (m) return { tipo: 'quitar', texto: m[1] };
+        if (/\b(alcanza|alcanzan|salio|salieron|usamos|usaron|se uso|gastamos|gastaron|se gasto|consumo|consumimos)\b/.test(t))
+            return { tipo: 'consumo', texto: t.replace(/\b(para cuanto(?: tiempo)?|cuant[oa]s?|me|nos|se|alcanzan?|salio|salieron|usamos|usaron|uso|gastamos|gastaron|gasto|consumo|consumimos|tiempo|dias|el|los|las|la|ultimos?|este|mes(?:es)?|semana|que|tengo|tenemos|hay|quedan?|con|va|al ritmo)\b/g, ' ').replace(/\s+/g, ' ').trim() };
+        if (/\b(sin stock|agotad[oa]s?|en cero|reponer|comprar|que falta|que nos falta|se termino|se terminaron)\b/.test(t))
+            return { tipo: 'reponer', texto: t.replace(/\b(sin stock|agotad[oa]s?|en cero|reponer|comprar|faltan?|termino|terminaron|que|nos|se|hay|esta|estan|productos?|materiales|cuales|son|tenemos|mostrame|decime)\b/g, ' ').replace(/\s+/g, ' ').trim() };
+        const pregunta = /\b(cuant[oa]s?|donde|hay|quedan?|tenemos|tengo|tenes)\b/.test(t);
+        if (pregunta && !separar(t).some(x => x.cantidad != null)) return { tipo: 'consulta', texto: t.replace(/\b(cuant[oa]s?) (?:metros|mts?|rollos|kilos|kg|litros|cajas|bolsas|paquetes|barras|tiras|latas|baldes|tambores|pares|bobinas|piezas)\b(?: de)?(?= \w)/, '$1') };
+        return { tipo: 'lista', texto };
+    }
+    return { base, normalizar, buscar, separar, resolver, intencion };
+})();
+</script>
+<script>
+/* ===== ASISTENTE: ventana, dictado y selección. Solo busca y selecciona: nunca guarda nada. ===== */
+(() => {
+    const $ = id => document.getElementById(id);
+    const lista = $('asisLista'), texto = $('asisTexto'), estado = $('asisEstado'), mic = $('asisMic');
+    let items = [], sigId = 1, conIA = null, trabajando = false;
+    const prod = id => state.stock.find(p => p.id === id);
+    const uni = p => escapeHtml(String(p.unidad || 'un').toLowerCase());
+    const cant = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+    const nombre = p => escapeHtml([String(p.familia || '').trim(), String(p.descripcion || '').replace(/\s*\|\s*/g, ' · ')].filter(Boolean).join(' '));
+    const marca = p => /^(no especificado|sin marca|s\/ ?marca)?$/i.test(String(p.marca || '').trim()) ? 'sin marca' : escapeHtml(p.marca);
+    const lugar = p => escapeHtml(ubicacionStr(p) || 'sin ubicación');
+    const decir = t => { estado.textContent = t || ''; };
+
+    const AYUDA = `<div class="asis-ayuda"><p>Decime qué necesitás y lo voy buscando y seleccionando en la tabla. Podés dictar varias cosas seguidas.</p>${[
+        '20 térmicas de 25 dos polos, 100 terminales de ojal grande de 35 y 3 cintas aisladoras negras',
+        '¿Dónde están los guantes?', '¿Para cuánto me alcanza el cable 2,5 negro?', '¿Qué térmicas están sin stock?'
+    ].map(e => `<button type="button" class="asis-ej">${e}</button>`).join('')}</div>`;
+
+    // ---------- Selección en la tabla ----------
+    function ponerCantidad(id) {
+        const suma = items.filter(i => i.elegido === id).reduce((s, i) => s + (Number(i.cantidad) || 0), 0);
+        if (suma > 0) state.batchDraftQtys[id] = suma; else delete state.batchDraftQtys[id];
+    }
+    function soltar(it) {
+        const id = it.elegido; it.elegido = null;
+        if (!id) return;
+        if (items.some(i => i.elegido === id)) ponerCantidad(id);
+        else { state.selectedIds.delete(id); delete state.batchDraftQtys[id]; }
+    }
+    function elegir(it, id) { soltar(it); it.elegido = id; state.selectedIds.add(id); ponerCantidad(id); }
+    // Los elegidos suben al principio de la tabla (igual que tocar el título "Sel.")
+    function seleccionArriba() {
+        if (state.stockUi.sortKey !== 'seleccion') document.querySelector('#stickyStockTable thead th[data-sort="seleccion"]')?.click();
+        else renderStock();
+    }
+    const contarBarra = updateCartOrderBar;
+    updateCartOrderBar = function () {
+        contarBarra();
+        document.body.classList.toggle('asis-carrito', state.selectedIds.size > 0);
+        // Si algo se destildó en la tabla (o se limpió la selección), acá también se suelta.
+        let cambio = false;
+        items.forEach(i => { if (i.elegido && !state.selectedIds.has(i.elegido)) { i.elegido = null; cambio = true; } });
+        if (cambio) pintar();
+    };
+
+    // ---------- Tarjetas ----------
+    const opcion = (it, p) => `<button type="button" class="asis-op" data-elegir="${it.id}" data-prod="${escapeAttr(p.id)}">${nombre(p)}<small>${marca(p)} · hay ${cant(p.stock_actual)} ${uni(p)} · ${lugar(p)}</small></button>`;
+    function tarjeta(it) {
+        const quitar = `<button type="button" class="asis-x" data-quitar="${it.id}" aria-label="Quitar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;
+        if (it.html) return `<div class="asis-it"><div class="asis-pide"><span>${escapeHtml(it.texto)}</span>${quitar}</div>${it.html}</div>`;
+        const cab = `<div class="asis-pide"><span>Pediste: ${it.cantidad ? cant(it.cantidad) + ' × ' : ''}${escapeHtml(it.texto)}</span>${quitar}</div>`;
+        const p = it.elegido && prod(it.elegido);
+        if (p) {
+            const hay = Number(p.stock_actual) || 0, pide = items.filter(i => i.elegido === p.id).reduce((s, i) => s + (Number(i.cantidad) || 0), 0);
+            const aviso = hay <= 0 ? '<span class="asis-mal">No queda stock</span>' : pide > hay ? `<span class="asis-mal">Hay ${cant(hay)}: faltan ${cant(pide - hay)}</span>` : `<span class="asis-ok">Hay ${cant(hay)} ${uni(p)}</span>`;
+            const otros = it.opciones.length > 1 ? `<button type="button" class="asis-b" data-cambiar="${it.id}">Cambiar</button>` : '';
+            return `<div class="asis-it">${cab}<div class="asis-prod">${nombre(p)}</div><div class="asis-dato">${aviso} · ${marca(p)} · ${lugar(p)}</div>
+                <div class="asis-fila"><label class="asis-dato" for="asisC${it.id}">Cantidad</label><input id="asisC${it.id}" type="number" min="0" step="any" data-cant="${it.id}" value="${it.cantidad ?? ''}" placeholder="1">${otros}</div></div>`;
+        }
+        const ops = it.opciones.map(prod).filter(Boolean), ver = it.todas ? ops : ops.slice(0, 5);
+        const titulo = !ops.length ? '<div class="asis-prod asis-mal">No lo encontré en el stock</div><div class="asis-dato">Probá decirlo de otra forma.</div>'
+            : it.exacto ? `<div class="asis-prod">¿Cuál de estos ${ops.length}?</div>` : '<div class="asis-prod">No está igual. ¿Es alguno de estos?</div>';
+        const mas = ops.length > ver.length ? `<button type="button" class="asis-b" style="margin-top:8px" data-todas="${it.id}">Ver ${ops.length - ver.length} más</button>` : '';
+        return `<div class="asis-it">${cab}${titulo}${ver.map(x => opcion(it, x)).join('')}${mas}</div>`;
+    }
+    function pintar(bajar) {
+        lista.innerHTML = items.length ? items.map(tarjeta).join('') : AYUDA;
+        $('asisTotal').hidden = !items.some(i => i.elegido);
+        if (bajar) lista.scrollTop = lista.scrollHeight;
+    }
+    function resumen(nuevos) {
+        const el = nuevos.filter(i => i.elegido).length, dudas = nuevos.filter(i => !i.elegido && i.opciones?.length).length, no = nuevos.filter(i => !i.html && !i.elegido && !i.opciones.length).length;
+        decir([el && `${el} seleccionado${el > 1 ? 's' : ''}`, dudas && `${dudas} para elegir`, no && `${no} sin encontrar`].filter(Boolean).join(' · '));
+    }
+    function agregarLista(renglones) {
+        const nuevos = renglones.map(r => {
+            const ops = r.exactos.length ? r.exactos : r.parecidos;
+            const it = { id: sigId++, texto: r.texto, cantidad: r.cantidad, exacto: r.exactos.length > 0, opciones: ops.map(p => p.id), elegido: null };
+            items.push(it);
+            if (r.exactos.length === 1) elegir(it, r.exactos[0].id);   // solo si no hay dudas
+            return it;
+        });
+        if (nuevos.some(i => i.elegido)) seleccionArriba();
+        pintar(true); resumen(nuevos);
+        return nuevos;
+    }
+    function agregarRespuesta(titulo, html) { items.push({ id: sigId++, texto: titulo, html, opciones: [] }); pintar(true); decir(''); }
+    const renglon = p => `<div class="asis-prod">${nombre(p)}</div><div class="asis-dato"><span class="${p.stock_actual > 0 ? 'asis-ok' : 'asis-mal'}">Hay ${cant(p.stock_actual)} ${uni(p)}</span> · ${marca(p)} · ${lugar(p)}</div>`;
+    const conMas = (ps, n) => ps.slice(0, n).map(renglon).join('') + (ps.length > n ? `<div class="asis-dato" style="margin-top:8px">Y ${ps.length - n} más. Pedilo con más detalle para achicar la lista.</div>` : '');
+
+    // ---------- Preguntas ----------
+    function consulta(original, q) {
+        const r = AsisLogica.buscar(q, state.stock), ps = r.exactos.length ? r.exactos : r.parecidos;
+        if (!ps.length) return false;
+        agregarRespuesta(original, (r.exactos.length ? '' : '<div class="asis-dato">No está igual. Lo más parecido:</div>') + conMas(ps, 8));
+        return true;
+    }
+    function reponer(original, q) {
+        const base = q ? AsisLogica.buscar(q, state.stock).exactos : state.stock;
+        if (!base.length) return false;
+        const ps = base.filter(p => (Number(p.stock_actual) || 0) <= (Number(p.stock_minimo) || 0));
+        agregarRespuesta(original, `<div class="asis-prod">${ps.length ? `${ps.length} sin stock o en el mínimo` : 'No falta nada: todos tienen stock'}</div>${conMas(ps, 12)}`);
+        return true;
+    }
+    const aFecha = s => { const m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], m[2] - 1, +m[1]).getTime() : NaN; };
+    async function consumo(original, q) {
+        const ps = AsisLogica.buscar(q, state.stock).exactos;
+        if (!ps.length) return false;
+        decir('Leyendo las salidas…');
+        const clave = o => AsisLogica.base([o.familia, o.marca, o.descripcion].map(x => String(x || '').trim()).join('|')).replace(/\s+/g, ' ');
+        const claves = new Map(ps.map(p => [clave(p), p.id])), usado = new Map();
+        const familias = [...new Set(ps.map(p => String(p.familia || '').trim()))];
+        const hoy = Date.now(), DIAS = 90;
+        for (const f of familias.slice(0, 4)) {
+            const r = await apiBuscarMovimientos(f, 'SALIDA');
+            r.movimientos.forEach(m => {
+                const id = claves.get(clave(m)), t = aFecha(m.fecha);
+                if (id && hoy - t <= DIAS * 864e5) usado.set(id, (usado.get(id) || 0) + (Number(m.cantidad) || 0));
+            });
+        }
+        const filas = ps.slice().sort((a, b) => (usado.get(b.id) || 0) - (usado.get(a.id) || 0)).slice(0, 6).map(p => {
+            const u = usado.get(p.id) || 0, hay = Number(p.stock_actual) || 0, dias = u ? Math.round(hay / (u / DIAS)) : 0;
+            const dura = !u ? 'No tuvo salidas en ese tiempo' : hay <= 0 ? '<span class="asis-mal">Ya no queda</span>' : `A ese ritmo alcanza para <b>${dias > 730 ? 'más de 2 años' : dias > 60 ? 'unos ' + Math.round(dias / 30) + ' meses' : 'unos ' + dias + ' días'}</b>`;
+            return `<div class="asis-prod">${nombre(p)}</div><div class="asis-dato">${marca(p)} · hay ${cant(hay)} ${uni(p)} · salieron ${cant(u)} en ${DIAS} días</div><div class="asis-dato">${dura}</div>`;
+        }).join('');
+        agregarRespuesta(original, filas + (ps.length > 6 ? `<div class="asis-dato" style="margin-top:8px">Hay ${ps.length - 6} más: estos son los que más salen.</div>` : '') + '<div class="asis-dato" style="margin-top:8px">No descuenta devoluciones.</div>');
+        return true;
+    }
+
+    // ---------- Refuerzo con Gemini (solo si el script ya lo tiene) ----------
+    async function hayIA() {
+        if (conIA !== null) return conIA;
+        try {
+            const u = new URL(CONFIG.WEB_APP_URL); u.searchParams.set('action', 'asistente-estado'); u.searchParams.set('token', await getIdToken());
+            const r = await fetch(u, { signal: AbortSignal.timeout(12000) }).then(x => x.json());
+            conIA = r?.asistente === 1 && r.listo === true;
+        } catch (_) { conIA = false; }
+        return conIA;
+    }
+    async function interpretar(t) {
+        if (isDemo || !auth.currentUser || !await hayIA()) return null;
+        decir('Pensando…');
+        try { const r = await apiPost({ accion: 'asistente-interpretar', texto: t.slice(0, 1500) }); return r?.ok ? r : null; } catch (_) { return null; }
+    }
+
+    // ---------- Entrada ----------
+    async function responder(tipo, original, q) {
+        if (tipo === 'consumo') return consumo(original, q);
+        if (tipo === 'reponer') return reponer(original, q);
+        if (tipo === 'consulta') return consulta(original, q);
+        return false;
+    }
+    async function procesar(t) {
+        t = String(t || '').trim();
+        if (!t) return;
+        if (!state.stock.length) { decir('Esperá a que cargue el stock y probá de nuevo.'); return; }
+        const que = AsisLogica.intencion(t);
+        if (que.tipo === 'limpiar') { vaciar(); return; }
+        if (que.tipo === 'quitar') {
+            const ids = new Set(AsisLogica.resolver(que.texto, state.stock).flatMap(r => r.exactos.map(p => p.id)));
+            const fuera = items.filter(i => i.elegido ? ids.has(i.elegido) : i.opciones.some(o => ids.has(o)));
+            fuera.forEach(soltar); items = items.filter(i => !fuera.includes(i));
+            renderStock(); pintar(); decir(fuera.length ? 'Listo, lo saqué.' : 'Eso no estaba en la lista.');
+            return;
+        }
+        if (que.tipo !== 'lista') {
+            if (await responder(que.tipo, t, que.texto)) return;
+            const ia = await interpretar(t);
+            for (const x of ia?.items || []) if (await responder(ia.intencion, t, x.material)) return;
+            agregarRespuesta(t, '<div class="asis-prod asis-mal">No lo encontré en el stock</div><div class="asis-dato">Probá decirlo de otra forma.</div>');
+            return;
+        }
+        let r = AsisLogica.resolver(t, state.stock);
+        if (!r.length || r.some(x => !x.exactos.length)) {
+            const ia = await interpretar(t);
+            if (ia?.items?.length) {
+                if (ia.intencion !== 'lista' && ia.intencion !== 'otro' && await responder(ia.intencion, t, ia.items[0].material)) return;
+                const r2 = ia.items.map(x => ({ cantidad: x.cantidad || null, texto: x.material, ...AsisLogica.buscar(x.material, state.stock) }));
+                const bien = l => l.filter(x => x.exactos.length).length;
+                if (bien(r2) > bien(r) || !r.length) r = r2;
+            }
+        }
+        if (!r.length) { decir('No entendí qué buscar. Decime el material y la cantidad.'); return; }
+        agregarLista(r);
+    }
+    // De a uno: si se dicta rápido, los pedidos esperan su turno y no se mezclan.
+    let cola = Promise.resolve();
+    const pedir = t => (cola = cola.then(() => procesar(t)).catch(e => { console.error('[asistente]', e); decir('No pude leer los datos. Probá de nuevo.'); }));
+    function vaciar() { items.forEach(soltar); items = []; renderStock(); pintar(); decir('Lista vacía.'); }
+
+    // ---------- Dictado (el del navegador: Chrome o Edge) ----------
+    const Voz = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let voz = null, oyendo = false, dicho = '', reloj = 0;
+    function soltarDicho() { clearTimeout(reloj); const t = dicho.trim(); dicho = ''; if (t) { texto.value = ''; pedir(t); } }
+    function parar() { oyendo = false; mic.classList.remove('oye'); mic.setAttribute('aria-pressed', 'false'); mic.setAttribute('aria-label', 'Dictar'); try { voz?.stop(); } catch (_) { } soltarDicho(); }
+    function oir() {
+        voz = new Voz(); voz.lang = 'es-AR'; voz.continuous = true; voz.interimResults = true;
+        voz.onresult = e => {
+            let parcial = '';
+            for (let i = e.resultIndex; i < e.results.length; i++) {
+                if (e.results[i].isFinal) dicho += ' ' + e.results[i][0].transcript; else parcial += e.results[i][0].transcript;
+            }
+            texto.value = (dicho + ' ' + parcial).trim();
+            clearTimeout(reloj);
+            if (dicho.trim() && !parcial) reloj = setTimeout(soltarDicho, 1300);   // una pausa = buscar lo dicho
+        };
+        voz.onerror = e => {
+            if (e.error === 'no-speech' || e.error === 'aborted') return;
+            oyendo = false; parar();
+            decir(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'El navegador no dejó usar el micrófono. Permitilo en el candado, al lado de la dirección.' : e.error === 'audio-capture' ? 'No encontré un micrófono.' : 'Se cortó el dictado. Tocá el micrófono para seguir.');
+        };
+        voz.onend = () => { if (oyendo) try { oir(); } catch (_) { parar(); } };   // Chrome corta solo cada tanto
+        voz.start();
+    }
+    mic.onclick = () => {
+        if (oyendo) { parar(); return; }
+        if (!Voz) { decir('Este navegador no permite dictar. Usá Chrome o Edge, o escribilo.'); return; }
+        try { oyendo = true; oir(); mic.classList.add('oye'); mic.setAttribute('aria-pressed', 'true'); mic.setAttribute('aria-label', 'Parar de dictar'); decir('Te escucho. Hacé una pausa y lo busco.'); }
+        catch (_) { parar(); decir('No pude abrir el micrófono.'); }
+    };
+
+    // ---------- Botones ----------
+    const enviar = () => { const t = texto.value; texto.value = ''; texto.style.height = ''; pedir(t); };
+    $('asisEnviar').onclick = enviar;
+    texto.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); } });
+    texto.addEventListener('input', () => { texto.style.height = 'auto'; texto.style.height = texto.scrollHeight + 2 + 'px'; });
+    lista.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.classList.contains('asis-ej')) { pedir(b.textContent); return; }
+        const d = b.dataset, it = items.find(i => i.id === Number(d.elegir || d.quitar || d.cambiar || d.todas));
+        if (!it) return;
+        if (d.elegir) { elegir(it, d.prod); seleccionArriba(); }
+        else if (d.quitar) { soltar(it); items = items.filter(i => i !== it); renderStock(); }
+        else if (d.cambiar) { soltar(it); renderStock(); }
+        else it.todas = true;
+        pintar();
+    });
+    lista.addEventListener('change', e => {
+        const it = items.find(i => i.id === Number(e.target.dataset.cant)); if (!it) return;
+        it.cantidad = Number(e.target.value) > 0 ? Number(e.target.value) : null;
+        ponerCantidad(it.elegido); pintar();
+    });
+    const irAStock = () => { if (state.activeTab !== 'stock') document.querySelector('.tab-btn[data-tab="stock"]').click(); };
+    $('asisVer').onclick = () => {
+        irAStock();
+        // Se sacan los filtros para que no tapen lo elegido
+        const b = $('stockSearch'); if (b.value) { b.value = ''; b.dispatchEvent(new Event('input', { bubbles: true })); }
+        Object.assign(state.stockUi, { search: '', familia: '', estado: '', producto: '' }); state.zona = ''; state.dep = '';
+        renderAll(); seleccionArriba();
+        if (innerWidth <= 700) abrir(false);
+        $('panel-stock').scrollIntoView({ block: 'start' });
+    };
+    $('asisMover').onclick = () => { if (innerWidth <= 700) abrir(false); openBatchAdjustModal(); };
+    $('asisVaciar').onclick = vaciar;
+    function abrir(si) {
+        document.body.classList.toggle('asis-abierto', si);
+        $('asisAbrir').setAttribute('aria-expanded', String(si));
+        if (si) { pintar(); if (innerWidth > 700) texto.focus(); } else { if (oyendo) parar(); $('asisAbrir').focus(); }
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+    }
+    $('asisAbrir').onclick = () => abrir(true);
+    $('asisCerrar').onclick = () => abrir(false);
+    $('asis').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); abrir(false); } });
+})();
 </script>
 <div id="cartelPrueba" role="note">Rediseño de prueba<span class="cp-largo"> · no cambia Stock ni Movimientos</span></div>
 </body>
