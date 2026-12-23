@@ -543,6 +543,7 @@
       <button class="tipo-btn" data-tipo="rotulos" onclick="mostrarTipo('rotulos')">Rótulos (nombres)</button>
       <button class="tipo-btn" data-tipo="referencias" onclick="mostrarTipo('referencias')">Referencias (familias)</button>
       <button class="tipo-btn" data-tipo="listado" onclick="mostrarTipo('listado')">Desde listado</button>
+      <button class="tipo-btn" data-tipo="obras" onclick="mostrarTipo('obras')">Obras (hoja entera)</button>
     </div>
 
     <!-- ===================== DESDE LISTADO (pegar y generar) ===================== -->
@@ -606,6 +607,61 @@
           <label style="flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" id="l-uniforme" checked style="width:auto;"> Misma letra en todos</label>
           <button class="imprimir-btn" onclick="imprimirListado()">Imprimir</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ===================== OBRAS (un nombre por hoja entera) ===================== -->
+    <div class="bloque-tipo" id="bloque-obras">
+      <div class="grupo-controles">
+        <p class="grupo-titulo">1 · Escribí el nombre de la obra</p>
+        <textarea id="o-texto" rows="5" aria-label="Nombres de las obras" style="width:100%;padding:12px;font:700 18px/1.5 Arial,sans-serif;resize:vertical;margin-bottom:6px;" placeholder="LOS MOLINOS&#10;CIUDAD DE NIEVA"></textarea>
+        <p style="font-size:12px;color:#52677c;margin:0 0 10px;">Cada renglón es un cartel que ocupa toda la hoja. La letra se agranda sola. Para cortar el nombre donde vos quieras, poné una barra con espacios: <b>CIUDAD / DE NIEVA</b>.</p>
+      </div>
+
+      <div class="grupo-controles">
+        <p class="grupo-titulo">2 · Cómo sale</p>
+        <div class="fila-controles fila-imprimir">
+          <label>Lo que escribí va
+            <select id="o-modo">
+              <option value="separado">Una hoja por renglón</option>
+              <option value="junto">Todo junto en una hoja</option>
+            </select>
+          </label>
+          <label>Hoja
+            <select id="o-hoja">
+              <option value="A4">A4</option>
+              <option value="A3">A3</option>
+              <option value="Carta">Carta</option>
+              <option value="Oficio">Oficio</option>
+            </select>
+          </label>
+          <label>Orientación
+            <select id="o-orientacion">
+              <option value="auto">Automática (letra más grande)</option>
+              <option value="landscape">Horizontal</option>
+              <option value="portrait">Vertical</option>
+            </select>
+          </label>
+          <label>Marco
+            <select id="o-marco">
+              <option value="0">Sin marco</option>
+              <option value="1.5">Fino</option>
+              <option value="4">Grueso</option>
+            </select>
+          </label>
+          <label>Color
+            <input type="hidden" id="o-color" value="#0B5CAB">
+            <button type="button" class="color-swatch-btn" data-target="o-color" aria-label="Elegir color" style="background:#0B5CAB;" onclick="abrirColorPicker('o-color', this)"></button>
+          </label>
+        </div>
+        <div class="fila-controles fila-imprimir">
+          <label style="flex:1 1 220px;">Renglón chico abajo (opcional) <input type="text" id="o-pie" style="width:100%;" placeholder="Ej. RPM CONSTRUCCIONES"></label>
+          <label>Copias de cada uno <input type="number" id="o-copias" value="1" min="1" max="50"></label>
+          <label style="flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" id="o-mayus" checked style="width:auto;"> Todo en mayúsculas</label>
+          <label style="flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" id="o-estirar" checked style="width:auto;"> Estirar la letra a lo alto</label>
+          <button type="button" class="imprimir-btn" onclick="imprimirObras()">Imprimir</button>
+        </div>
+        <p id="o-resumen" aria-live="polite" style="font-size:12px;color:#52677c;margin:6px 0 10px;"></p>
       </div>
     </div>
 
@@ -1027,6 +1083,7 @@
   <div id="sheet-rotulos" class="sheet"></div>
   <div id="sheet-referencias" class="sheet"></div>
   <div id="sheet-listado" class="sheet"></div>
+  <div id="sheet-obras" class="sheet"></div>
 
 <script>
 /* ---------- Navegación de tabs ---------- */
@@ -1974,6 +2031,7 @@ function mostrarTipo(tipo){
   if(tipo==='rotulos') document.getElementById('sheet-rotulos').classList.add('activa');
   if(tipo==='referencias') document.getElementById('sheet-referencias').classList.add('activa');
   if(tipo==='listado') document.getElementById('sheet-listado').classList.add('activa');
+  if(tipo==='obras') document.getElementById('sheet-obras').classList.add('activa');
 }
 
 /* ---------- Guardado automático de los últimos valores usados ---------- */
@@ -2648,6 +2706,175 @@ document.getElementById('l-texto').addEventListener('keydown', e => {
 });
 
 generarListado();
+</script>
+
+<style id="rpm-estilo-obras">
+  /* ================= OBRAS: un nombre por hoja entera ================= */
+  #sheet-obras.sheet{ max-width:1120px!important; padding:16px; gap:16px; flex-wrap:wrap; justify-content:center; align-items:flex-start; }
+  #sheet-obras.sheet:not(.activa){ display:none; }
+  .o-pagina{ display:block; flex-shrink:0; background:white; box-shadow:0 0 0 1px #c9d9e8, 0 6px 18px rgba(16,42,67,.12); }
+  .o-pagina text{ font-family:'Arial Black', Arial, sans-serif; font-weight:900; text-anchor:middle; }
+  @media screen{ .o-pagina{ width:min(100%, 480px); height:auto; } }
+  @media print{
+    #sheet-obras.sheet{ padding:0; border:0; box-shadow:none; min-height:0; max-width:none!important; }
+    #sheet-obras.sheet.activa{ display:block; }
+    .o-pagina{ box-shadow:none; break-after:page; page-break-after:always; }
+    .o-pagina:last-child{ break-after:auto; page-break-after:auto; }
+  }
+</style>
+<script>
+/* ---------- OBRAS: cada nombre ocupa una hoja entera, con la letra más grande que entra ---------- */
+const O_STORAGE_KEY = 'rpm_carteleria_obras_v1';
+const O_CAMPOS = ['o-texto','o-modo','o-hoja','o-orientacion','o-marco','o-color','o-pie','o-copias','o-mayus','o-estirar'];
+const O_MARGEN = 8; // mm: casi ninguna impresora llega al borde del papel
+const O_PASO = 0.95; // distancia entre renglones, en letras
+const O_ESTIRE_MAX = 1.6; // más que esto deforma demasiado la letra
+let oHojaImpresion = { w:297, h:210 };
+
+/* Medidas reales de un renglón, para una letra de tamaño 1 */
+function oMedir(linea){
+  const ctx = oMedir.ctx || (oMedir.ctx = document.createElement('canvas').getContext('2d'));
+  ctx.font = "900 100px 'Arial Black', Arial, sans-serif";
+  const m = ctx.measureText(linea);
+  return { ancho: m.width / 100, sube: m.actualBoundingBoxAscent / 100, baja: Math.max(m.actualBoundingBoxDescent / 100, 0) };
+}
+
+/* Letra más grande (mm) con la que esos renglones entran en el espacio */
+function oLetra(lineas, ancho, alto){
+  const med = lineas.map(oMedir);
+  const sube = med[0].sube, baja = med[med.length-1].baja;
+  const altura = sube + (lineas.length - 1) * O_PASO + baja;
+  return { lineas, sube, altura, letra: Math.min(ancho / Math.max(...med.map(m => m.ancho), 0.1), alto / Math.max(altura, 0.1)) };
+}
+
+/* Prueba todos los cortes entre palabras y se queda con el que da la letra más grande */
+function oMejorCorte(nombre, ancho, alto){
+  if(nombre.length > 1) return oLetra(nombre, ancho, alto); // cortes elegidos a mano
+  const palabras = nombre[0].split(/\s+/);
+  const maxCortes = Math.min(palabras.length, 6);
+  let mejor = oLetra([palabras.join(' ')], ancho, alto);
+  for(let n=2; n<=maxCortes; n++){
+    let delN = null;
+    const probar = (desde, faltan, lineas) => {
+      if(faltan === 1){
+        const r = oLetra([...lineas, palabras.slice(desde).join(' ')], ancho, alto);
+        if(!delN || r.letra > delN.letra) delN = r;
+        return;
+      }
+      for(let h=desde+1; h<=palabras.length-faltan+1; h++) probar(h, faltan-1, [...lineas, palabras.slice(desde, h).join(' ')]);
+    };
+    probar(0, n, []);
+    // Un renglón más solo vale la pena si la letra crece de verdad
+    if(delN.letra > mejor.letra * 1.08) mejor = delN;
+  }
+  return mejor;
+}
+
+/* Lista de carteles; cada uno es una lista de renglones */
+function oNombres(){
+  let texto = document.getElementById('o-texto').value;
+  if(document.getElementById('o-mayus').checked) texto = texto.toLocaleUpperCase('es');
+  const renglones = texto.split(/\r?\n/)
+    .map(r => r.split(/\s+\/\s+/).map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean))
+    .filter(r => r.length);
+  if(!renglones.length) return [];
+  return document.getElementById('o-modo').value === 'junto' ? [renglones.flat()] : renglones;
+}
+
+function generarObras(){
+  const val = id => document.getElementById(id).value;
+  const nombres = oNombres();
+  const hoja = document.getElementById('sheet-obras');
+  const resumen = document.getElementById('o-resumen');
+  if(!nombres.length){
+    hoja.innerHTML = '';
+    resumen.textContent = 'Escribí un nombre para ver el cartel.';
+    return;
+  }
+  const base = HOJAS_MM[val('o-hoja')] || HOJAS_MM.A4;
+  const marco = parseFloat(val('o-marco')) || 0;
+  const borde = O_MARGEN + (marco ? marco + 6 : 0);
+  const pie = val('o-pie').trim();
+  const color = val('o-color');
+  const copias = Math.min(Math.max(parseInt(val('o-copias')) || 1, 1), 50);
+  const estirar = document.getElementById('o-estirar').checked;
+
+  const armar = (w, h) => {
+    const ancho = w - 2*borde;
+    const letraPie = pie ? Math.min(h * 0.06, ancho / oMedir(pie).ancho) : 0;
+    const altoPie = pie ? letraPie * 1.5 : 0;
+    const alto = h - 2*borde - altoPie;
+    const carteles = nombres.map(n => oMejorCorte(n, ancho, alto));
+    return { w, h, alto, letraPie, carteles, suma: carteles.reduce((t, c) => t + c.letra, 0) };
+  };
+  const orient = val('o-orientacion');
+  const vertical = armar(base.w, base.h), horizontal = armar(base.h, base.w);
+  const plan = orient === 'portrait' ? vertical : orient === 'landscape' ? horizontal
+    : (vertical.suma > horizontal.suma ? vertical : horizontal);
+  const { w, h } = plan;
+  oHojaImpresion = { w, h };
+
+  // Alto 0,5 mm menor que la hoja: evita que el navegador agregue una página en blanco
+  const alto = h - 0.5;
+  hoja.innerHTML = plan.carteles.map(c => {
+    const estire = estirar ? Math.min(plan.alto / (c.altura * c.letra), O_ESTIRE_MAX) : 1;
+    const arriba = borde + (plan.alto - c.altura * c.letra * estire) / 2;
+    const textos = c.lineas.map((l, i) =>
+      `<text transform="translate(${w/2} ${(arriba + (c.sube + i * O_PASO) * c.letra * estire).toFixed(2)}) scale(1 ${estire.toFixed(3)})" font-size="${c.letra.toFixed(2)}">${escapeHTML(l)}</text>`).join('');
+    const textoPie = pie ? `<text x="${w/2}" y="${(h - borde - plan.letraPie * 0.25).toFixed(2)}" font-size="${plan.letraPie.toFixed(2)}">${escapeHTML(pie)}</text>` : '';
+    const rect = marco ? `<rect x="${O_MARGEN + marco/2}" y="${O_MARGEN + marco/2}" width="${w - 2*O_MARGEN - marco}" height="${h - 2*O_MARGEN - marco}" fill="none" stroke="${color}" stroke-width="${marco}"/>` : '';
+    return `<svg class="o-pagina" xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${alto}mm" viewBox="0 0 ${w} ${alto}" fill="${color}">${rect}${textos}${textoPie}</svg>`.repeat(copias);
+  }).join('');
+
+  const total = nombres.length * copias;
+  resumen.textContent = `${total} ${total === 1 ? 'hoja' : 'hojas'} ${val('o-hoja')}, ${w > h ? 'horizontal' : 'vertical'}.`;
+}
+
+function imprimirObras(){
+  const hoja = document.getElementById('sheet-obras');
+  if(!hoja.innerHTML.trim()){ alert('Escribí primero el nombre de la obra.'); return; }
+  const nueva = window.open('', '_blank');
+  if(!nueva){ alert('Tu navegador bloqueó la ventana nueva. Habilitá los popups para este sitio y probá de nuevo.'); return; }
+  const estilos = document.getElementById('rpm-estilo-obras').textContent;
+  nueva.document.open();
+  nueva.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Carteles de obra</title>
+    <style>
+      * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      body{ margin:0; background:white; }
+      ${estilos}
+      @page{ size:${oHojaImpresion.w}mm ${oHojaImpresion.h}mm; margin:0; }
+    </style></head><body><div id="sheet-obras" class="sheet activa">${hoja.innerHTML}</div></body></html>`);
+  nueva.document.close();
+  nueva.focus();
+  setTimeout(() => nueva.print(), 350);
+}
+
+function oGuardar(){
+  try{
+    const datos = {};
+    O_CAMPOS.forEach(id => {
+      const el = document.getElementById(id);
+      datos[id] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    localStorage.setItem(O_STORAGE_KEY, JSON.stringify(datos));
+  }catch(e){ /* localStorage no disponible */ }
+}
+
+try{
+  const datos = JSON.parse(localStorage.getItem(O_STORAGE_KEY) || '{}');
+  O_CAMPOS.forEach(id => {
+    if(datos[id] === undefined) return;
+    const el = document.getElementById(id);
+    if(el.type === 'checkbox') el.checked = !!datos[id]; else el.value = datos[id];
+    const btn = document.querySelector(`[data-target="${id}"]`);
+    if(btn) btn.style.background = datos[id];
+  });
+}catch(e){ /* localStorage no disponible */ }
+
+// Permite que el selector de color regenere esta pestaña
+RPM_FUNCION_POR_PREFIJO['o-'] = () => { oGuardar(); generarObras(); };
+['input','change'].forEach(ev => document.getElementById('bloque-obras').addEventListener(ev, () => { oGuardar(); generarObras(); }));
+generarObras();
 </script>
 <script src="conexion-protegida.js"></script>
 </body>
