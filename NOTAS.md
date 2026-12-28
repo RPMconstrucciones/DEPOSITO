@@ -31,6 +31,19 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - PROD-1044 (pipeta Percan-Plast 1 1/4"): ahora dice `PIPETA | PVC | 1 1/4" (32 MM) | GRIS` en Stock y en Movimientos (fila 1549, ING-608), con `actualizar-datos`. Hecho y verificado; stock sigue en 2.
 - **Productos de 40 y 50 mm** (Franco no recordaba si había dicho que faltaba alguno; no quedó escrito en ningún lado). Hoy en Stock: conectores completos 40 mm Sica 30 (1022), Genrod 10 (1023), sin marca 3 (1024); conector incompleto 40 mm sin marca 5 (1444); conectores completos 50 mm Sica 30 (1026), Genrod 2 (1027), sin marca 12 (1025); curvas 40 mm Sica 36 (1038), Genrod 27 (1039); curvas 50 mm Tubelectric 27 (1040), Sica 30 (1041, en realidad 13); uniones 40 mm Genrod 17 (1003); uniones 50 mm Sica 30 (1005), Tubelectric 27 (1004). No hay unión 40 mm Sica ni curva 50 mm Genrod. **Ojo:** muchos tienen justo 30 o 27, como la curva 1041 que estaba mal: conviene contarlos también (1022, 1026, 1005, 1004, 1040, 1039).
 
+## Carga sin cantidad y tapas de luz (28/12/2026, PC INSPIRON)
+
+- **Script** `ACTUALIZACION_2026-12-28_0939.gs` (claude-base, `script-deposito/`): **falta pegarlo**. Incluye el del 22/12.
+- **`tapas-luz.html`** (sin subir): antes no enviaba nada, porque el script no conocía estas familias. Ahora:
+  - Tapas: fijas solo Configuración y Marca. Bastidor, corriente, voltaje, tipo, uso, color, línea/modelo y otro dato se agregan con "+" y se sacan con "✕ Sacar". Arriba se ve cómo queda el nombre: `TAPA DE LUZ | 3 MÓDULOS CIEGOS | MARCA TAAD | CON BASTIDOR | …`. La marca va en el nombre (así lo pidió Franco) y también en su columna: si se corrige, cambiarla en los dos lados.
+  - "Cantidad a confirmar": solo en ENTRADA, en todas las familias del formulario. Movimientos guarda `PENDIENTE` y Stock no suma.
+  - Antes de enviar pregunta al script si es el nuevo (`?action=carga-estado`); si no lo es, avisa y no manda nada.
+  - Las otras familias guardan "COLOR NO ESPECIFICADO", "MATERIAL NO ESPECIFICADO", etc.
+- **`panel-stock-prueba.html`** (sin subir): botón "Falta cantidad (N)" solo para Gerencia, con Confirmar y Modificar datos. El panel de prueba **no guarda** (sigue bloqueado): para confirmar de verdad hay que pasarlo al panel oficial, cuando Franco lo pida.
+- Al confirmar cambian solo la cantidad del renglón en Movimientos y las entradas y el stock en Stock. Las fechas no se tocan.
+- Probado con planilla simulada y con envíos interceptados en el navegador. **No probado** con la planilla real ni con el login de Gerencia.
+- Sin averiguar: PROD-1305 (filtro de aire Volvo) tiene 1 devolución en Movimientos (DEV-032, 01/12) y 0 en Stock.
+
 ## Asistente del stock: solo en `panel-stock-rediseno.html` (22/12/2026)
 
 - Botón flotante "Asistente". Se escribe o se **dicta** una lista ("5 cintas aisladoras blancas, 10 metros de cable 35 rojo") y va buscando y **seleccionando** en la tabla, con la cantidad cargada. "Hacer movimiento" abre el movimiento en lote con esas cantidades. **No guarda nada solo** y en el rediseño los movimientos siguen bloqueados.
@@ -93,8 +106,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 ## Esperando respuesta
 
-- **Precarga sin cantidad (28/12/2026, PC INSPIRON).** Franco quiere cargar productos sin cantidad (formulario `tapas-luz.html` y/o panel) y que después Gerencia ponga solo la cantidad, sin cambiar la fecha. Todavía no se cambió nada de código. Propuesta: en el formulario, casilla "Cantidad a confirmar" (solo en ENTRADA) que guarda el renglón en Movimientos con la cantidad PENDIENTE y el producto en Stock sin sumar; en el panel, lista "Falta cantidad" solo para Gerencia. Al confirmar, el script completa la cantidad de ese mismo renglón y la suma al Stock, sin tocar fechas. Hay que cambiar el script (partir de `ACTUALIZACION_2026-12-22_1144.gs`) y pegarlo ANTES de publicar el formulario. Pregunta sin contestar: "¿Lo armo así, primero con tapas de luz y el panel de prueba?"
-- **Visto de paso (28/12), sin arreglar:** (1) `tapas-luz.html` manda las devoluciones como `DEVOLUCION` (sin acento) y `procesarDeposito` solo suma `DEVOLUCIÓN`: por lectura del código, una devolución cargada desde ese formulario no sumaría al Stock (no probado; en Movimientos no hay ninguna así). (2) PROD-1305 (filtro de aire Volvo): Movimientos tiene 1 devolución (DEV-032, 01/12) y Stock dice 0 devoluciones; causa sin averiguar.
+- **¿Subo el formulario de tapas y el panel de prueba?** (28/12). Ver la sección "Carga sin cantidad y tapas de luz".
 
 
 
