@@ -93,7 +93,6 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 ## Esperando respuesta
 
-- **Cartelería, pestaña "Obras (hoja entera)" (23/12):** hecha en `carteleria.html` y probada, sin commit. Pregunta: "¿Subo la pestaña nueva de cartelería?"
 
 
 
