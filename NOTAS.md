@@ -93,6 +93,9 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 ## Esperando respuesta
 
+- **Precarga sin cantidad (28/12/2026, PC INSPIRON).** Franco quiere cargar productos sin cantidad (formulario `tapas-luz.html` y/o panel) y que después Gerencia ponga solo la cantidad, sin cambiar la fecha. Todavía no se cambió nada de código. Propuesta: en el formulario, casilla "Cantidad a confirmar" (solo en ENTRADA) que guarda el renglón en Movimientos con la cantidad PENDIENTE y el producto en Stock sin sumar; en el panel, lista "Falta cantidad" solo para Gerencia. Al confirmar, el script completa la cantidad de ese mismo renglón y la suma al Stock, sin tocar fechas. Hay que cambiar el script (partir de `ACTUALIZACION_2026-12-22_1144.gs`) y pegarlo ANTES de publicar el formulario. Pregunta sin contestar: "¿Lo armo así, primero con tapas de luz y el panel de prueba?"
+- **Visto de paso (28/12), sin arreglar:** (1) `tapas-luz.html` manda las devoluciones como `DEVOLUCION` (sin acento) y `procesarDeposito` solo suma `DEVOLUCIÓN`: por lectura del código, una devolución cargada desde ese formulario no sumaría al Stock (no probado; en Movimientos no hay ninguna así). (2) PROD-1305 (filtro de aire Volvo): Movimientos tiene 1 devolución (DEV-032, 01/12) y Stock dice 0 devoluciones; causa sin averiguar.
+
 
 
 
