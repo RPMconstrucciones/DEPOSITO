@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 
 <head>
@@ -2094,7 +2094,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 <div class="side-user" id="sideUser" hidden><span class="side-user-ico"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="side-user-txt"><small>Usuario</small><b id="sideUserNombre"></b></span></div>
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.3.0 · 22/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.4.1 · 29/12/2026</div>
             </div>
         </aside>
 
@@ -2526,6 +2526,10 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             <div class="field">
                 <label>Obra / destino (opcional)</label>
                 <input type="text" id="adjustObra" placeholder="Obra 1, Depósito, Mantenimiento…">
+            </div>
+            <div class="field">
+                <label>N.º de remito (opcional)</label>
+                <input type="text" id="adjustRemito" placeholder="Ej: R-000123" style="text-transform:uppercase;">
             </div>
             <div class="field">
                 <label>Observaciones generales del envío (opcional)</label>
@@ -6866,7 +6870,10 @@ function detalleCompletoInformeTool(h) {
                 return;
             }
             const normStockKey = v => String(v || '').trim().toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-            const stockItem = state.stock.find(p => normStockKey(p.descripcion) === normStockKey(g.descripcion) && normStockKey(p.marca) === normStockKey(g.marca) && normStockKey(p.familia) === normStockKey(g.familia) && normStockKey(p.unidad) === normStockKey(g.unidad));
+            // "S/ MARCA", "SIN MARCA", "NO ESPECIFICADO" y vacío son lo mismo: el grupo muestra "—" y la planilla dice "S/ MARCA"
+            const marcaClave = v => { const k = normStockKey(v); return ['', '—', '-', 'sin marca', 's/ marca', 's/marca', 'no especificada', 'no especificado'].includes(k) ? '' : k; };
+            const stockItem = g.movimientos.map(m => getMovProductInfo(m).product).find(Boolean)
+                || state.stock.find(p => normStockKey(p.descripcion) === normStockKey(g.descripcion) && marcaClave(p.marca) === marcaClave(g.marca) && normStockKey(p.familia) === normStockKey(g.familia) && normStockKey(p.unidad) === normStockKey(g.unidad));
             const stockActual = stockItem ? `${escapeHtml(String(stockItem.stock_actual ?? 0))} ${escapeHtml(stockItem.unidad || g.unidad)}` : 'No disponible';
             const categoriaHistorial = normStockKey(`${g.familia || ''} ${g.descripcion || ''}`);
             // Todo el depósito de Lubricantes y Fluidos (aceites, grasas, refrigerante) lleva quién retira, equipo y kilometraje
@@ -6881,7 +6888,7 @@ function detalleCompletoInformeTool(h) {
             try {
                 // Lo que realmente ingresó (un tacho usado puede traer menos que la presentación del envase)
                 const filtrarIngresos = lista => lista.filter(m => /^(entrada|ingreso)/.test(normStockKey(m.tipo))
-                    && ['descripcion', 'marca', 'familia'].every(c => normStockKey(m[c]) === normStockKey(g[c])));
+                    && ['descripcion', 'familia'].every(c => normStockKey(m[c]) === normStockKey(g[c])) && marcaClave(m.marca) === marcaClave(g.marca));
                 const sumarCantidad = lista => lista.reduce((n, m) => n + (Number(m.cantidad) || 0), 0);
                 let ingresos = filtrarIngresos(state.mov);
                 // Si lo ya cargado no explica el total de entradas, buscar los ingresos viejos en la planilla
@@ -7475,6 +7482,7 @@ function detalleCompletoInformeTool(h) {
             document.getElementById('adjustResponsable').value = '';
             document.getElementById('adjustObra').value = '';
             document.getElementById('adjustObsGeneral').value = '';
+            document.getElementById('adjustRemito').value = '';
             document.getElementById('adjustRetira').value = '';
             llenarPersonalRetira();
             document.getElementById('adjustErr').style.display = 'none';
@@ -7505,6 +7513,7 @@ function detalleCompletoInformeTool(h) {
             const responsable = document.getElementById('adjustResponsable').value.trim().toUpperCase();
             const obra = document.getElementById('adjustObra').value.trim().toUpperCase();
             const obsGeneral = document.getElementById('adjustObsGeneral').value.trim().toUpperCase();
+            const nroRemito = remitoConCeros(document.getElementById('adjustRemito').value).toUpperCase();
             const retira = adjustTipo === 'SALIDA' ? document.getElementById('adjustRetira').value.trim().replace(/\s+/g, ' ').toUpperCase() : '';
             const errBox = document.getElementById('adjustErr');
 
@@ -7526,6 +7535,7 @@ function detalleCompletoInformeTool(h) {
                     responsable, obra,
                     obs_general: obsConRetira(retira, obsGeneral),
                     firmante: retira,
+                    nro_remito: nroRemito,
                     items: [{ id: p.id, cantidad }],
                 };
                 const resp = await apiPostSeguro(payload);

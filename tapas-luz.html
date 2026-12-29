@@ -2253,6 +2253,11 @@
             </div>
 
             <div class="f-card">
+      <label>N.º de remito <span style="font-weight:400;color:#9ca3af;">(opcional)</span></label>
+      <input type="text" id="nro_remito" placeholder="Ej: R-000123" autocomplete="off">
+    </div>
+
+    <div class="f-card">
                 <label>Observaciones generales</label>
                 <textarea id="observaciones" rows="3"
                     placeholder="Cualquier aclaración sobre este movimiento..."></textarea>
@@ -3142,6 +3147,8 @@
                 '<input type="text" id="carrito_obra_otro" placeholder="Escribí la obra" style="display:none;width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:14px;background:#0f172a;color:#f8fafc;">' +
                 '<label style="display:block;text-align:left;font-size:11px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">Observaciones generales <span style="font-weight:400;color:#64748b;">(opcional)</span></label>' +
                 '<input type="text" id="carrito_obs_general" placeholder="Aclaración sobre este envío" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:14px;background:#0f172a;color:#f8fafc;">' +
+                '<label style="display:block;text-align:left;font-size:11px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">N.º de remito <span style="font-weight:400;color:#64748b;">(opcional)</span></label>' +
+                '<input type="text" id="carrito_remito" placeholder="Ej: R-000123" autocomplete="off" style="width:100%;padding:8px;border:1.5px solid #334155;border-radius:6px;margin-bottom:14px;background:#0f172a;color:#f8fafc;text-transform:uppercase;">' +
                 '<button class="modal-btn primary" id="btn_confirmar_carrito">Registrar movimiento</button>' +
                 '<button class="modal-btn cancel" id="btn_cancelar_carrito">Cancelar</button>' +
                 '</div>';
@@ -3153,6 +3160,7 @@
             forzarMayusculas(document.getElementById('carrito_responsable_otro'));
             forzarMayusculas(document.getElementById('carrito_obra_otro'));
         }
+function remitoConCeros(v){const t=String(v||'').trim();const m=t.match(/^(R\s*-?\s*)?(\d{1,5})$/i);if(!m)return t;return (m[1]?'R-':'')+m[2].padStart(6,'0');}
         async function enviarCarritoRapido(overlay) {
             let responsable = document.getElementById("carrito_responsable").value;
             if (responsable === "OTRO") responsable = document.getElementById("carrito_responsable_otro").value.trim();
@@ -3163,6 +3171,7 @@
                 return;
             }
             const obsGeneral = document.getElementById("carrito_obs_general").value.trim();
+            const nroRemito=remitoConCeros((document.getElementById("carrito_remito")||{}).value).toUpperCase();
             if (!responsable || !obra) { toastDep("⚠ Completá Responsable y Obra", "error"); return; }
             const btn = overlay.querySelector("#btn_confirmar_carrito");
             btn.disabled = true; btn.textContent = "Enviando...";
@@ -3172,6 +3181,7 @@
                 tipo_movimiento: carritoRapido.tipo,
                 responsable, obra,
                 obs_general: obsGeneral,
+                nro_remito:nroRemito,
                 fecha: new Date().toLocaleString("es-AR", { hour12: false }),
                 items: carritoRapido.items.map(it => ({ id: it.id, familia: it.familia, marca: it.marca, descripcion: it.descripcion, cantidad: it.cantidad, unidad: it.unidad }))
             };
@@ -3839,6 +3849,7 @@
                 obra: document.getElementById('obra').value,
                 obra_otro: document.getElementById('obra_otro').value,
                 observaciones: document.getElementById('observaciones').value,
+                nro_remito: document.getElementById('nro_remito').value,
                 nuevo_descripcion: document.getElementById('nuevo_descripcion').value,
                 nuevo_cantidad: document.getElementById('nuevo_cantidad').value,
                 nuevo_unidad: document.getElementById('nuevo_unidad').value,
@@ -3896,6 +3907,7 @@
             document.getElementById('obra_otro').value = estado.obra_otro || '';
             document.getElementById('obra_otro').style.display = estado.obra === 'OTRO' ? 'block' : 'none';
             document.getElementById('observaciones').value = estado.observaciones || '';
+            document.getElementById('nro_remito').value = estado.nro_remito || '';
             document.getElementById('nuevo_descripcion').value = estado.nuevo_descripcion || '';
             document.getElementById('nuevo_cantidad').value = estado.nuevo_cantidad || '';
             document.getElementById('nuevo_unidad').value = estado.nuevo_unidad || 'un';
@@ -4034,6 +4046,7 @@
             const infoNuevo = document.getElementById('info_ubic_nuevo');
             if (infoNuevo) { infoNuevo.style.display = 'none'; infoNuevo.textContent = ''; }
             document.getElementById('observaciones').value = '';
+            document.getElementById('nro_remito').value = '';
             document.querySelectorAll('.acordeon-body').forEach(b => b.classList.remove('open'));
             document.querySelectorAll('.acordeon-btn').forEach(b => b.classList.remove('open', 'has-err'));
             document.querySelectorAll('.err').forEach(el => el.classList.remove('err'));
@@ -4173,6 +4186,7 @@
                 obra,
                 zona: ZONA_FIJA,
                 observaciones: document.getElementById('observaciones').value.trim(),
+                nro_remito: remitoConCeros(document.getElementById('nro_remito').value).toUpperCase(),
             };
 
             FAMILIES.forEach(f => { payload[f] = collectItems(f); });
@@ -4261,6 +4275,7 @@
             forzarMayusculas(document.getElementById('nuevo_descripcion'));
             forzarMayusculas(document.getElementById('nuevo_observacion'));
             forzarMayusculas(document.getElementById('observaciones'));
+            forzarMayusculas(document.getElementById('nro_remito'));
 
             const depSel = document.getElementById('nuevo_deposito');
             if (depSel) depSel.innerHTML = '<option value="">— Seleccioná —</option>' + UBIC_DEPOSITO_OPTS.map(v => '<option value="' + v + '">' + v + '</option>').join('');
