@@ -1153,6 +1153,21 @@
             display: none;
         }
 
+        /* Tapas de luz: datos que se agregan o se sacan */
+        .opc-campo { display: none; }
+        .opc-campo.on { display: block; }
+        .opc-cab { display: flex; justify-content: space-between; align-items: center; }
+        .opc-sacar { background: none; border: none; color: #b91c1c; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 6px 0 6px 12px; }
+        .opc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .opc-chip { background: #f0f4ff; border: 1.5px dashed #2563eb; border-radius: 20px; color: #1d4ed8; font: inherit; font-size: 12px; font-weight: 600; padding: 9px 13px; cursor: pointer; }
+        .opc-chip.off { display: none; }
+        .nombre-previo { background: #fff; border: 1px solid #c7d2fe; border-radius: 9px; padding: 10px 12px; margin-bottom: 14px; font-size: 13px; font-weight: 600; color: #1e293b; overflow-wrap: anywhere; }
+        .nombre-previo span { display: block; font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 3px; }
+        label.cant-pend { display: none; align-items: center; gap: 9px; margin: -4px 0 14px; padding: 6px 0; font-size: 12.5px; font-weight: 600; color: #92400e; text-transform: none; letter-spacing: 0; cursor: pointer; }
+        label.cant-pend.on { display: flex; }
+        label.cant-pend input { width: 19px; height: 19px; flex: none; margin: 0; }
+        .qty-unit input:disabled { background: #f3f4f6; color: #6b7280; }
+
         .campo-condicional.visible {
             display: block;
         }
@@ -2164,7 +2179,7 @@
 
             <div class="f-card">
                 <div class="f-section-title">Productos a registrar</div>
-                <p style="font-size:12px;color:#9ca3af;margin-bottom:14px;">“PARA” INDICA ESPACIOS DISPONIBLES, SIN CONFIRMAR MÓDULOS INCLUIDOS. SI NO SE CONOCE UN DATO, ELEGÍ NO ESPECIFICADO. NO APLICA ES PARA CORRIENTE O TENSIÓN DE COMPONENTES PASIVOS. Tocá la familia para desplegar. Podés cargar
+                <p style="font-size:12px;color:#9ca3af;margin-bottom:14px;">“PARA” INDICA ESPACIOS DISPONIBLES, SIN CONFIRMAR MÓDULOS INCLUIDOS. EN TAPAS DE LUZ, TOCÁ LOS BOTONES “+” PARA AGREGAR SOLO LOS DATOS QUE QUIERAS. EN LAS OTRAS FAMILIAS, SI NO SE CONOCE UN DATO, ELEGÍ NO ESPECIFICADO. NO APLICA ES PARA CORRIENTE O TENSIÓN DE COMPONENTES PASIVOS. Tocá la familia para desplegar. Podés cargar
                     varias en un mismo envío. La ubicación se pide en ENTRADA y DEVOLUCIÓN; en SALIDA no hace falta.</p>
 
 <button class="acordeon-btn" onclick="toggleAcordeon(this,'bloque_tapas_luz')" style="margin-top:8px">💡 TAPAS DE LUZ<span class="acordeon-arrow">▾</span></button><div id="bloque_tapas_luz" class="acordeon-body"><div id="items_tapas_luz"></div><button class="btn-add" onclick="addItem('tapas_luz')">+ AGREGAR PRODUCTO</button></div>
@@ -2190,6 +2205,7 @@
                             <option value="kit">kit</option>
                         </select>
                     </div>
+                    <label class="cant-pend"><input type="checkbox" onchange="marcarCantidadPendiente(this)"> Cantidad a confirmar (la pone Gerencia después)</label>
                     <label>Observación <span class="opc">(opcional)</span></label>
                     <input type="text" id="nuevo_observacion" placeholder="Aclaraciones sobre el ítem">
 
@@ -2274,7 +2290,6 @@
         // ============================================================
         const CONFIG = {
             zona: "INSTALACIÓN ELÉCTRICA",
-            integracionConfirmada: false, // ACTIVAR TRAS ADAPTAR EL APPS SCRIPT A LAS NUEVAS FAMILIAS.
             appsScriptUrl: "https://script.google.com/macros/s/AKfycbw5o6UAwEEJUs727rnHvchCL97Z66QlVJ1UZZg5y12_-1qkgs9_gXBX1Bj-8LUmoosd/exec",
             storageKey: "rpm_borrador_tapas_luz_v1",
             pollingIntervalMs: 25000,
@@ -3229,11 +3244,75 @@
         // ── 3.6.2 LÓGICA DE ÍTEMS ──
         const counters = {"tapas_luz":0,"modulos":0,"bastidores":0,"cajas_ie":0,"tomas_industriales":0};
         const FAMILIES = Object.keys(counters);
-        const REQUIRED = {"tapas_luz":[["tipo","TIPO DE TAPA"],["configuracion","CONFIGURACIÓN"],["bastidor","BASTIDOR"],["uso","USO"],["corriente","CORRIENTE NOMINAL"],["tension","TENSIÓN NOMINAL"],["marca","MARCA"],["color","COLOR"],["cantidad","CANTIDAD"]],"modulos":[["tipo","TIPO DE MÓDULO"],["corriente","CORRIENTE NOMINAL"],["tension","TENSIÓN NOMINAL"],["marca","MARCA"],["color","COLOR"],["cantidad","CANTIDAD"]],"bastidores":[["tipo","TIPO DE BASTIDOR"],["material","MATERIAL"],["capacidad","CAPACIDAD"],["marca","MARCA"],["color","COLOR"],["cantidad","CANTIDAD"]],"cajas_ie":[["formato","FORMATO"],["material","MATERIAL"],["medida","MEDIDA"],["marca","MARCA"],["color","COLOR"],["cantidad","CANTIDAD"]],"tomas_industriales":[["tipo","TIPO"],["corriente","CORRIENTE NOMINAL"],["tension","TENSIÓN NOMINAL"],["marca","MARCA"],["color","COLOR"],["cantidad","CANTIDAD"]]};
+        const REQUIRED = {"tapas_luz":[["configuracion","CONFIGURACIÓN"],["marca","MARCA"],["cantidad","CANTIDAD"]],"modulos":[["tipo","TIPO DE MÓDULO"],["corriente","CORRIENTE NOMINAL"],["tension","TENSIÓN NOMINAL"],["marca","MARCA"],["color","COLOR"],["cantidad","CANTIDAD"]],"bastidores":[["tipo","TIPO DE BASTIDOR"],["material","MATERIAL"],["capacidad","CAPACIDAD"],["marca","MARCA"],["color","COLOR"],["cantidad","CANTIDAD"]],"cajas_ie":[["formato","FORMATO"],["material","MATERIAL"],["medida","MEDIDA"],["marca","MARCA"],["color","COLOR"],["cantidad","CANTIDAD"]],"tomas_industriales":[["tipo","TIPO"],["corriente","CORRIENTE NOMINAL"],["tension","TENSIÓN NOMINAL"],["marca","MARCA"],["color","COLOR"],["cantidad","CANTIDAD"]]};
         const UNITS = {"tapas_luz":["UN","CAJA"],"modulos":["UN","CAJA"],"bastidores":["UN","CAJA"],"cajas_ie":["UN","CAJA"],"tomas_industriales":["UN","CAJA"]};
         const FAM_NAMES = {"tapas_luz":"💡 TAPAS DE LUZ","modulos":"🔌 MÓDULOS ELÉCTRICOS","bastidores":"🔩 BASTIDORES","cajas_ie":"📦 CAJAS PARA EMBUTIR","tomas_industriales":"⚡ TOMACORRIENTES INDUSTRIALES"};
         const CAMPOS = {"tapas_luz":[["tipo","TIPO DE TAPA",["ESTÁNDAR","MIGNON","TAPA CIEGA","NO ESPECIFICADO","OTRO"]],["configuracion","CONFIGURACIÓN",["3 MÓDULOS CIEGOS","1 PUNTO","2 PUNTOS","3 PUNTOS","4 PUNTOS","1 TOMA","2 TOMAS","1 PUNTO Y 1 TOMA","2 PUNTOS Y 1 TOMA","2 MÓDULOS DOBLE PUNTO Y 1 MÓDULO CIEGO","PARA 1 MÓDULO","PARA 3 MÓDULOS","PARA 1 PUNTO","PARA 2 PUNTOS","PARA 3 PUNTOS","PARA 1 TOMA","PARA 2 TOMAS","PARA 1 PUNTO Y 1 TOMA","1 PUNTO Y ESPACIO PARA 1 TOMA","3 MÓDULOS (CONTENIDO NO ESPECIFICADO)","CIEGA (SIN ABERTURAS)","NO ESPECIFICADO","OTRO"]],["bastidor","BASTIDOR",["CON BASTIDOR","CON BASTIDOR METÁLICO","SIN BASTIDOR","NO ESPECIFICADO","OTRO"]],["uso","USO",["INTERIOR","EXTERIOR","NO ESPECIFICADO","OTRO"]],["corriente","CORRIENTE NOMINAL",["10 A","20 A","32 A","NO APLICA","NO ESPECIFICADO","OTRO"]],["tension","TENSIÓN NOMINAL",["220 V","250 V","380 V","NO APLICA","NO ESPECIFICADO","OTRO"]],["marca","MARCA",["KALOP","CAMBRE","CIOCCA PLAST","SICA","TAAD","JELUZ","EXULTT","INFAT","EDY","TECLASTAR","NO ESPECIFICADO","OTRO"]],["color","COLOR",["BLANCO","GRIS","NEGRO","MARFIL","NO ESPECIFICADO","OTRO"]]],"modulos":[["tipo","TIPO DE MÓDULO",["INTERRUPTOR DE 1 PUNTO","INTERRUPTOR DOBLE PUNTO","TOMACORRIENTE","INTERNET RJ45","MÓDULO CIEGO","NO ESPECIFICADO","OTRO"]],["corriente","CORRIENTE NOMINAL",["10 A","20 A","32 A","NO APLICA","NO ESPECIFICADO","OTRO"]],["tension","TENSIÓN NOMINAL",["220 V","250 V","380 V","NO APLICA","NO ESPECIFICADO","OTRO"]],["marca","MARCA",["KALOP","CAMBRE","CIOCCA PLAST","SICA","TAAD","JELUZ","EXULTT","INFAT","EDY","TECLASTAR","NO ESPECIFICADO","OTRO"]],["color","COLOR",["BLANCO","GRIS","NEGRO","MARFIL","NO ESPECIFICADO","OTRO"]]],"bastidores":[["tipo","TIPO DE BASTIDOR",["ESTÁNDAR","MIGNON","NO ESPECIFICADO","OTRO"]],["material","MATERIAL",["METÁLICO","PLÁSTICO","NO ESPECIFICADO","OTRO"]],["capacidad","CAPACIDAD",["1 MÓDULO","2 MÓDULOS","3 MÓDULOS","NO ESPECIFICADO","OTRO"]],["marca","MARCA",["KALOP","CAMBRE","CIOCCA PLAST","SICA","TAAD","JELUZ","EXULTT","INFAT","EDY","TECLASTAR","NO ESPECIFICADO","OTRO"]],["color","COLOR",["BLANCO","GRIS","NEGRO","MARFIL","NO ESPECIFICADO","OTRO"]]],"cajas_ie":[["formato","FORMATO",["RECTANGULAR","CUADRADA","NO ESPECIFICADO","OTRO"]],["material","MATERIAL",["PLÁSTICO PVC","CHAPA","NO ESPECIFICADO","OTRO"]],["medida","MEDIDA",["10 X 10 CM","NO ESPECIFICADO","OTRO"]],["marca","MARCA",["KALOP","CAMBRE","CIOCCA PLAST","SICA","TAAD","JELUZ","EXULTT","INFAT","EDY","TECLASTAR","NO ESPECIFICADO","OTRO"]],["color","COLOR",["BLANCO","GRIS","NEGRO","MARFIL","NO ESPECIFICADO","OTRO"]]],"tomas_industriales":[["tipo","TIPO",["TOMACORRIENTE TRIFÁSICO","NO ESPECIFICADO","OTRO"]],["corriente","CORRIENTE NOMINAL",["10 A","20 A","32 A","NO APLICA","NO ESPECIFICADO","OTRO"]],["tension","TENSIÓN NOMINAL",["220 V","250 V","380 V","NO APLICA","NO ESPECIFICADO","OTRO"]],["marca","MARCA",["KALOP","CAMBRE","CIOCCA PLAST","SICA","TAAD","JELUZ","EXULTT","INFAT","EDY","TECLASTAR","NO ESPECIFICADO","OTRO"]],["color","COLOR",["BLANCO","GRIS","NEGRO","MARFIL","NO ESPECIFICADO","OTRO"]]]};
+        // ── TAPAS DE LUZ: solo configuración y marca son fijas; lo demás se agrega o se saca ──
+        const TAPA_OPCIONALES = [["bastidor","BASTIDOR"],["corriente","CORRIENTE"],["tension","VOLTAJE"],["tipo","TIPO DE TAPA"],["uso","USO"],["color","COLOR"],["modelo","LÍNEA / MODELO"],["otro_dato","OTRO DATO"]];
+        // Mismo orden que arma el script (dep_nombreTapa_).
+        const TAPA_ORDEN_NOMBRE = ['tipo', 'bastidor', 'corriente', 'tension', 'uso', 'color', 'modelo', 'otro_dato'];
+        function plantillaTapa(n, qtyRow) {
+            const valores = c => (CAMPOS.tapas_luz.find(x => x[0] === c) || [])[2];
+            const sel = (c, lista) => '<select data-fam="tapas_luz" data-campo="' + c + '"><option value="">— SELECCIONÁ —</option>' + opts(lista) + '</select>';
+            const sinSaber = v => v !== 'NO ESPECIFICADO' && v !== 'NO APLICA';
+            return '<div class="nombre-previo"><span>Así queda el nombre</span><b data-previo style="font-weight:600">TAPA DE LUZ</b></div>' +
+                lbl('tapas_luz', 'configuracion', 'CONFIGURACIÓN') + sel('configuracion', valores('configuracion').filter(sinSaber)) +
+                lbl('tapas_luz', 'marca', 'MARCA') + sel('marca', valores('marca')) +
+                TAPA_OPCIONALES.map(([c, label]) => '<div class="opc-campo" data-opc="' + c + '"><div class="opc-cab"><label>' + label + '</label>' +
+                    '<button type="button" class="opc-sacar" onclick="sacarDatoTapa(this)" aria-label="Sacar ' + label + '">✕ Sacar</button></div>' +
+                    (valores(c) ? sel(c, valores(c).filter(sinSaber)) : '<input type="text" data-fam="tapas_luz" data-campo="' + c + '" placeholder="ESCRIBÍ EL DATO">') + '</div>').join('') +
+                '<label>AGREGAR UN DATO <span class="opc">(opcional)</span></label><div class="opc-chips">' +
+                TAPA_OPCIONALES.map(([c, label]) => '<button type="button" class="opc-chip" data-chip="' + c + '" onclick="agregarDatoTapa(this)">+ ' + label + '</button>').join('') + '</div>' +
+                lbl('tapas_luz', 'cantidad', 'CANTIDAD') + qtyRow +
+                '<label>OBSERVACIONES (OPCIONAL)</label><input type="text" name="tapas_luz_observaciones_' + n + '" placeholder="DETALLES ADICIONALES">';
+        }
+        function agregarDatoTapa(chip) {
+            const bloque = chip.closest('.item-block');
+            const campo = bloque.querySelector('[data-opc="' + chip.dataset.chip + '"]');
+            campo.classList.add('on');
+            chip.classList.add('off');
+            campo.querySelector('[data-campo]').focus();
+        }
+        function sacarDatoTapa(btn) {
+            const campo = btn.closest('.opc-campo');
+            const bloque = campo.closest('.item-block');
+            const el = campo.querySelector('[data-campo="' + campo.dataset.opc + '"]');
+            el.value = '';
+            el.classList.remove('err');
+            campo.classList.remove('on');
+            bloque.querySelector('[data-chip="' + campo.dataset.opc + '"]').classList.remove('off');
+            el.dispatchEvent(new Event('change', { bubbles: true }));   // limpia "OTRO" y el nombre
+        }
+        function nombreTapa(bloque) {
+            const v = c => {
+                const el = bloque.querySelector('[data-campo="' + c + '"]');
+                let s = el ? el.value.trim() : '';
+                if (s === 'OTRO') s = (bloque.querySelector('[data-campo="' + c + '_otro"]')?.value || '').trim();
+                return s === 'NO ESPECIFICADO' || s === 'NO APLICA' ? '' : s.toUpperCase();
+            };
+            return ['TAPA DE LUZ', v('configuracion'), v('marca') ? 'MARCA ' + v('marca') : ''].concat(TAPA_ORDEN_NOMBRE.map(v)).filter(Boolean).join(' | ');
+        }
+
+        // ── CANTIDAD A CONFIRMAR: solo en ENTRADA. La completa Gerencia desde el panel ──
+        function marcarCantidadPendiente(chk) {
+            const cant = (chk.closest('.item-block') || document.getElementById('bloque_nuevo')).querySelector('.qty-unit input');
+            cant.disabled = chk.checked;
+            cant.placeholder = chk.checked ? 'A CONFIRMAR' : '0';
+            if (chk.checked) { cant.value = ''; cant.classList.remove('err'); }
+        }
+        function actualizarCantidadPendiente() {
+            const esEntrada = document.getElementById('tipo_movimiento').value === 'ENTRADA';
+            document.querySelectorAll('.cant-pend').forEach(l => {
+                l.classList.toggle('on', esEntrada);
+                const chk = l.querySelector('input');
+                if (!esEntrada && chk.checked) { chk.checked = false; marcarCantidadPendiente(chk); }
+            });
+        }
+        function cantidadPendiente(cont) { return !!cont.querySelector('.cant-pend input')?.checked; }
+
         function plantillaFamilia(fam, n, qtyRow) {
+            if (fam === 'tapas_luz') return plantillaTapa(n, qtyRow);
             return CAMPOS[fam].map(([campo, label, valores]) => lbl(fam,campo,label) + '<select data-fam="'+fam+'" data-campo="'+campo+'"><option value="">— SELECCIONÁ —</option>'+opts(valores)+'</select>').join('') +
                 '<label>LÍNEA / MODELO (OPCIONAL)</label><input type="text" data-fam="'+fam+'" data-campo="modelo" placeholder="LÍNEA O MODELO DEL FABRICANTE">' +
                 lbl(fam,'cantidad','CANTIDAD') + qtyRow + '<label>OBSERVACIONES (OPCIONAL)</label><input type="text" name="'+fam+'_observaciones_'+n+'" placeholder="DETALLES ADICIONALES">';
@@ -3592,7 +3671,8 @@
                 '<div class="qty-unit">' +
                 '<input type="number" name="' + fam + '_cantidad_' + n + '" data-fam="' + fam + '" data-campo="cantidad" min="1" placeholder="0">' +
                 '<select name="' + fam + '_unidad_' + n + '" data-fam="' + fam + '" data-campo="unidad" ' + oc + '>' + uOpts(fam) + '</select>' +
-                '</div>' + hint;
+                '</div>' + hint +
+                '<label class="cant-pend"><input type="checkbox" onchange="marcarCantidadPendiente(this)"> Cantidad a confirmar (la pone Gerencia después)</label>';
 
             const TEMPLATES = { [fam]: plantillaFamilia(fam, n, qtyRow) };
 
@@ -3619,6 +3699,12 @@
                 });
 
                 actualizarVisibilidadUbicacionItem(fam, n, document.getElementById('tipo_movimiento').value);
+                actualizarCantidadPendiente();
+                if (fam === 'tapas_luz') {
+                    const previo = () => { bloque.querySelector('[data-previo]').textContent = nombreTapa(bloque); };
+                    bloque.addEventListener('input', previo);
+                    bloque.addEventListener('change', previo);
+                }
             }
         }
 
@@ -3630,7 +3716,12 @@
         // ── 3.6.4 VALIDACIÓN, BORRADOR Y ENVÍO ──
         function validateBlock(fam, block) {
             const errs = [];
+            const pendiente = cantidadPendiente(block);
             (REQUIRED[fam] || []).forEach(([campo, label]) => {
+                if (campo === 'cantidad' && pendiente) {
+                    block.querySelector('[data-err="' + fam + '_cantidad"]')?.classList.remove('show');
+                    return;
+                }
                 const el = block.querySelector('[data-campo="' + campo + '"]');
                 if (!el) return;
                 let val = el.value ? el.value.trim() : '';
@@ -3652,6 +3743,15 @@
                 }
             });
 
+            // Un dato agregado con "+" se completa o se saca.
+            block.querySelectorAll('.opc-campo.on').forEach(c => {
+                const el = c.querySelector('[data-campo="' + c.dataset.opc + '"]');
+                const otro = c.querySelector('[data-campo="' + c.dataset.opc + '_otro"]');
+                const falta = !el.value.trim() || (el.value === 'OTRO' && !(otro && otro.value.trim()));
+                el.classList.toggle('err', falta);
+                if (falta) errs.push(c.querySelector('label').textContent + ': COMPLETALO O SACALO');
+            });
+
             const tipoMov = document.getElementById('tipo_movimiento').value;
             if (esMovimientoConUbicacion(tipoMov)) {
                 ['deposito', 'estante', 'columna', 'fila'].forEach(campo => {
@@ -3665,7 +3765,7 @@
             }
 
             const cantidad = block.querySelector('[data-campo="cantidad"]');
-            if (cantidad && (!Number.isSafeInteger(Number(cantidad.value)) || Number(cantidad.value) < 1)) {
+            if (cantidad && !pendiente && (!Number.isSafeInteger(Number(cantidad.value)) || Number(cantidad.value) < 1)) {
                 cantidad.classList.add('err'); errs.push('CANTIDAD: INGRESÁ UN ENTERO MAYOR QUE CERO');
             }
             return errs;
@@ -3705,6 +3805,14 @@
                     if (data[base] === 'OTRO' && data[k]) {
                         data[base] = data[k].trim();
                     }
+                });
+
+                if (cantidadPendiente(block)) { data.cantidad = ''; data.cantidad_pendiente = 'SI'; }
+                // Que el nombre diga QUÉ dato falta (la marca va en su propia columna).
+                if (fam !== 'tapas_luz') CAMPOS[fam].forEach(([campo, label]) => {
+                    if (campo === 'marca') return;
+                    if (data[campo] === 'NO ESPECIFICADO') data[campo] = label + ' NO ESPECIFICADO';
+                    if (data[campo] === 'NO APLICA') data[campo] = '';
                 });
 
                 return Object.values(data).some(v => v) ? data : null;
@@ -3922,6 +4030,7 @@
             ['nuevo_deposito', 'nuevo_estante', 'nuevo_columna', 'nuevo_fila'].forEach(id => {
                 const el = document.getElementById(id); if (el) el.value = '';
             });
+            actualizarCantidadPendiente();
             const infoNuevo = document.getElementById('info_ubic_nuevo');
             if (infoNuevo) { infoNuevo.style.display = 'none'; infoNuevo.textContent = ''; }
             document.getElementById('observaciones').value = '';
@@ -3940,11 +4049,19 @@
             actualizarEstadoBorrador('Borrador guardado automáticamente en este navegador.');
         }
 
+        // true = el script ya guarda tapas y cantidades a confirmar; false = es el viejo; null = sin conexión.
+        async function scriptListo() {
+            const ctrl = new AbortController();
+            const tid = setTimeout(() => ctrl.abort(), 20000);
+            try {
+                const res = await fetch(APPS_SCRIPT_URL + '?action=carga-estado&_=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
+                const texto = await res.text();
+                try { const d = JSON.parse(texto); return !!(d.ok && d.tapas_luz && d.cantidad_pendiente); } catch (e) { return false; }
+            } catch (e) { return null; }
+            finally { clearTimeout(tid); }
+        }
+
         async function submitForm() {
-            if (!CONFIG.integracionConfirmada) {
-                alert('FORMULARIO PREPARADO. FALTA ADAPTAR EL APPS SCRIPT PARA GUARDAR LAS NUEVAS FAMILIAS. LOS DATOS AÚN NO SE ENVIARON.');
-                return;
-            }
             normalizarCamposOtroAlEnviar();
 
             const tipo = document.getElementById('tipo_movimiento').value;
@@ -4016,7 +4133,7 @@
 
             if (nuevoDesc) {
                 const cantNuevo = document.getElementById('nuevo_cantidad').value;
-                if (!Number.isSafeInteger(Number(cantNuevo)) || Number(cantNuevo) < 1) {
+                if (!cantidadPendiente(document.getElementById('bloque_nuevo')) && (!Number.isSafeInteger(Number(cantNuevo)) || Number(cantNuevo) < 1)) {
                     hasError = true;
                     document.getElementById('nuevo_cantidad').classList.add('err');
                     const li = document.createElement('li');
@@ -4064,6 +4181,7 @@
                 payload.producto_nuevo = {
                     descripcion: nuevoDesc,
                     cantidad: document.getElementById('nuevo_cantidad').value,
+                    cantidad_pendiente: cantidadPendiente(document.getElementById('bloque_nuevo')) ? 'SI' : undefined,
                     unidad: document.getElementById('nuevo_unidad').value,
                     observacion: document.getElementById('nuevo_observacion').value.trim(),
                     deposito: document.getElementById('nuevo_deposito').value,
@@ -4083,6 +4201,15 @@
 
             const btn = document.getElementById('btn-submit');
             btn.disabled = true; btn.textContent = 'Enviando...';
+
+            // El script viejo descartaría estos productos sin avisar: se controla antes de mandar nada.
+            const listo = await scriptListo();
+            if (listo !== true) {
+                btn.disabled = false; btn.textContent = 'Registrar movimiento';
+                if (listo === null) mostrarCartelFallaConexion(() => submitForm());
+                else alert('FALTA PEGAR EL SCRIPT NUEVO EN APPS SCRIPT. NO SE ENVIÓ NADA: LOS DATOS SIGUEN EN PANTALLA.');
+                return;
+            }
 
             const ctrlEnvio = new AbortController();
             const tidEnvio = setTimeout(() => ctrlEnvio.abort(), 20000);
@@ -4162,6 +4289,7 @@
                         });
                     });
                     actualizarVisibilidadUbicacionNuevo(this.value);
+                    actualizarCantidadPendiente();
                 });
             }
 

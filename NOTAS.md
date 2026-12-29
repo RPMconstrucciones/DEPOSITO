@@ -34,12 +34,12 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 ## Carga sin cantidad y tapas de luz (28/12/2026, PC INSPIRON)
 
 - **Script** `ACTUALIZACION_2026-12-28_0939.gs` (claude-base, `script-deposito/`): **falta pegarlo**. Incluye el del 22/12.
-- **`tapas-luz.html`** (sin subir): antes no enviaba nada, porque el script no conocía estas familias. Ahora:
+- **`tapas-luz.html`** (subido 29/12): antes no enviaba nada, porque el script no conocía estas familias. Ahora:
   - Tapas: fijas solo Configuración y Marca. Bastidor, corriente, voltaje, tipo, uso, color, línea/modelo y otro dato se agregan con "+" y se sacan con "✕ Sacar". Arriba se ve cómo queda el nombre: `TAPA DE LUZ | 3 MÓDULOS CIEGOS | MARCA TAAD | CON BASTIDOR | …`. La marca va en el nombre (así lo pidió Franco) y también en su columna: si se corrige, cambiarla en los dos lados.
   - "Cantidad a confirmar": solo en ENTRADA, en todas las familias del formulario. Movimientos guarda `PENDIENTE` y Stock no suma.
   - Antes de enviar pregunta al script si es el nuevo (`?action=carga-estado`); si no lo es, avisa y no manda nada.
   - Las otras familias guardan "COLOR NO ESPECIFICADO", "MATERIAL NO ESPECIFICADO", etc.
-- **`panel-stock-prueba.html`** (sin subir): botón "Falta cantidad (N)" solo para Gerencia, con Confirmar y Modificar datos. El panel de prueba **no guarda** (sigue bloqueado): para confirmar de verdad hay que pasarlo al panel oficial, cuando Franco lo pida.
+- **`panel-stock-prueba.html`** (subido 29/12): botón "Falta cantidad (N)" solo para Gerencia, con Confirmar y Modificar datos. El panel de prueba **no guarda** (sigue bloqueado): para confirmar de verdad hay que pasarlo al panel oficial, cuando Franco lo pida.
 - Al confirmar cambian solo la cantidad del renglón en Movimientos y las entradas y el stock en Stock. Las fechas no se tocan.
 - Probado con planilla simulada y con envíos interceptados en el navegador. **No probado** con la planilla real ni con el login de Gerencia.
 - Sin averiguar: PROD-1305 (filtro de aire Volvo) tiene 1 devolución en Movimientos (DEV-032, 01/12) y 0 en Stock.
@@ -106,7 +106,6 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 ## Esperando respuesta
 
-- **¿Subo el formulario de tapas y el panel de prueba?** (28/12). Ver la sección "Carga sin cantidad y tapas de luz".
 
 
 
