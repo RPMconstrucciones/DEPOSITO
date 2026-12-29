@@ -2094,7 +2094,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 <div class="side-user" id="sideUser" hidden><span class="side-user-ico"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="side-user-txt"><small>Usuario</small><b id="sideUserNombre"></b></span></div>
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.4.2 · 29/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.5.1 · 29/12/2026</div>
             </div>
         </aside>
 
@@ -2546,7 +2546,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
 
 
     <div class="overlay" id="ajusteGerenciaOverlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="agTitulo">
-      <h3 id="agTitulo">Ajuste de stock · Gerencia</h3><div class="sub" id="agProducto"></div>
+      <h3 id="agTitulo">Ajuste de stock · Personal stock</h3><div class="sub" id="agProducto"></div>
       <div class="field"><label>Stock actual</label><strong id="agAnterior"></strong></div>
       <div class="field"><label for="agNuevo">Stock corregido</label><input id="agNuevo" type="number" min="0" step="0.01" oninput="actualizarDiferenciaAjuste()"></div>
       <div class="sub" id="agDiferencia" aria-live="polite"></div>
@@ -2915,7 +2915,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         function mostrarUsuarioBarra(user) {
             const caja = document.getElementById('sideUser');
             const id = String(user?.email || '').split('@')[0].toLowerCase();
-            const conocidos = { deposito: ['Depósito', 'fa-warehouse'], gerencia: ['Gerencia', 'fa-user-tie'] };
+            const conocidos = { deposito: ['Depósito', 'fa-warehouse'], gerencia: ['Personal stock', 'fa-user-tie'] };
             const [nombre, icono] = conocidos[id] || [id.charAt(0).toUpperCase() + id.slice(1), 'fa-user'];
             caja.hidden = !id;
             document.getElementById('sideUserNombre').textContent = nombre;
@@ -3025,7 +3025,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         function guardarMovimientosHerramientasLocales() { try { const saved=JSON.parse(localStorage.getItem('rpm_herramientas_v1')||'{}'); saved.movimientos=state.herramientasMov; localStorage.setItem('rpm_herramientas_v1',JSON.stringify(saved)); } catch(e) { console.warn('No se pudo guardar localmente el historial de herramientas.',e); } }
         function normalizarMovimientoHerramienta(m) { return { fecha:m.fecha||m.fecha_hora||m.fecha_hora_salida||m.fecha_salida||m.fecha_retiro||m.fecha_entrega||m.timestamp||m.fecha_movimiento||'', codigo:m.codigo||m.codigo_unidad||m.herramienta||m.codigos||'', accion:m.accion||m.tipo_movimiento||m.tipo||'', responsable:m.responsable||m.persona||m.poder||'', obra:m.obra||m.destino||'', motivo:m.motivo||m.observaciones||m.detalle||'', remito:m.remito||m.numero_remito||m.nro_remito||m.remito_numero||m.num_remito||m.numeroRemito||m.nroRemito||m.remito_salida||m['N° REMITO']||m['Nº REMITO']||m['N REMITO']||m['N° DE REMITO']||m['Nº DE REMITO']||m['NUMERO DE REMITO']||m['NÚMERO DE REMITO']||m['REMITO SALIDA']||m['REMITO ACTUAL']||'', tipo:m.familia||m.tipo_herramienta||'', estado:m.estado||m.condicion||'', descripcion:[m.tipo_herramienta,m.medida].filter(Boolean).join(' · ')||m.descripcion||m.detalle_herramienta||'' }; }
         function unificarMovimientosHerramientas(...listas) { const out=[], seen=new Set(); listas.flat().filter(Boolean).forEach(m=>{const x=normalizarMovimientoHerramienta(m); const key=[x.codigo,x.accion,x.fecha,x.responsable,x.obra,x.remito,x.motivo].join('|'); if(!seen.has(key)){seen.add(key);out.push(x);}}); return out.sort((a,b)=>(parseFechaTool(b.fecha)?.getTime()||0)-(parseFechaTool(a.fecha)?.getTime()||0)); }
-        function escTool(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+        function escTool(v) { return nombreVisible(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
         function fechaTool() { return new Date().toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}); }
         function estadoTool(e) { return ({EN_DEPOSITO:'En depósito',CON_PERSONAL:'Con personal',EN_MANTENIMIENTO:'En mantenimiento',BAJA:'Baja'})[e] || e; }
         function nombreVisibleHerramienta(valor) {
@@ -6914,6 +6914,40 @@ function detalleCompletoInformeTool(h) {
                 const filasIngreso = ingresos.map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td class="historial-celda-cantidad">${escapeHtml(String(m.cantidad ?? ''))} ${escapeHtml(m.unidad || g.unidad)}</td><td>${escapeHtml(m.responsable || '—')}</td><td>${comprobanteIngreso(m)}</td>${hayObsIngreso ? `<td>${escapeHtml(obsIngreso(m) || '—')}</td>` : ''}</tr>`).join('')
                     || `<tr><td colspan="${hayObsIngreso ? 5 : 4}">No hay un ingreso registrado en Movimientos para este producto.</td></tr>`;
                 const tablaIngreso = mostrarDatosAceites ? '' : `<div class="historial-seccion">Ingreso al depósito</div><table class="historial-registros-tabla"><colgroup>${hayObsIngreso ? '<col style="width:18%"><col style="width:15%"><col style="width:20%"><col style="width:15%"><col style="width:32%">' : '<col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%">'}</colgroup><thead><tr><th>Fecha</th><th>Cantidad<br>que ingresó</th><th>Encargado<br>que recibe</th><th>N.º de remito /<br>factura</th>${hayObsIngreso ? '<th>Observaciones</th>' : ''}</tr></thead><tbody>${filasIngreso}</tbody></table>`;
+                // Devoluciones y ajustes: también cambian el stock, así la cuenta del resumen cierra a la vista
+                const esOtroMov = m => /^(devolucion|ajuste)/.test(normStockKey(m.tipo))
+                    && ['descripcion', 'familia'].every(c => normStockKey(m[c]) === normStockKey(g[c])) && marcaClave(m.marca) === marcaClave(g.marca);
+                const esDevolucion = m => /^devolucion/.test(normStockKey(m.tipo));
+                // En un ajuste, la cantidad es la diferencia (puede ser negativa); si no, se lee de "DIFERENCIA: +1"
+                const cantidadOtro = m => {
+                    if (esDevolucion(m)) return Number(m.cantidad) || 0;
+                    const dif = String([m.obs_item, m.obs_general].join(' ')).match(/DIFERENCIA:\s*([+-]?\d+(?:[.,]\d+)?)/i);
+                    return dif ? Number(dif[1].replace(',', '.')) : (Number(m.cantidad) || 0);
+                };
+                let otrosMov = state.mov.filter(esOtroMov);
+                const sumaDev = lista => lista.filter(esDevolucion).reduce((n, m) => n + cantidadOtro(m), 0);
+                if (stockItem && Math.abs(sumaDev(otrosMov) - (Number(stockItem.devoluciones) || 0)) > 0.001) {
+                    try { otrosMov = ((await apiBuscarMovimientos(g.descripcion)).movimientos || []).filter(esOtroMov); }
+                    catch (e) { console.warn('Devoluciones: se usan los movimientos ya cargados', e); }
+                }
+                otrosMov = otrosMov.slice().sort((a, b) => claveFechaTexto(a.fecha).localeCompare(claveFechaTexto(b.fecha)));
+                const redondear = n => Math.round(n * 1000) / 1000;
+                const totalDevuelto = stockItem ? Number(stockItem.devoluciones) || 0 : sumaDev(otrosMov);
+                // Con Stock a mano, el ajuste es lo que falta para llegar al stock actual (incluye ajustes viejos que no estén en la lista)
+                const totalAjustes = redondear(stockItem
+                    ? (Number(stockItem.stock_actual) || 0) - ((Number(stockItem.entradas) || 0) - (Number(stockItem.salidas) || 0) + totalDevuelto)
+                    : otrosMov.filter(m => !esDevolucion(m)).reduce((n, m) => n + cantidadOtro(m), 0));
+                const conSigno = n => (n > 0 ? '+' : '') + redondear(n);
+                const motivoOtro = m => {
+                    const obs = [m.obs_item, m.obs_general].map(x => String(x || '').trim()).filter(Boolean);
+                    const unico = [...new Set(obs)].join(' · ');
+                    const motivo = unico.match(/MOTIVO:\s*(.+)$/i);
+                    return motivo ? motivo[1].trim() : unico;
+                };
+                const filasOtros = otrosMov.map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td>${esDevolucion(m) ? 'Devolución' : 'Ajuste de stock'}</td><td class="historial-celda-cantidad">${escapeHtml(conSigno(cantidadOtro(m)))} ${escapeHtml(m.unidad || g.unidad)}</td><td>${escapeHtml(m.responsable || '—')}</td><td>${escapeHtml(motivoOtro(m) || '—')}</td></tr>`).join('');
+                const tablaOtros = (mostrarDatosAceites || !filasOtros) ? '' : `<div class="historial-seccion">Devoluciones y ajustes</div><table class="historial-registros-tabla"><colgroup><col style="width:16%"><col style="width:15%"><col style="width:12%"><col style="width:17%"><col style="width:40%"></colgroup><thead><tr><th>Fecha</th><th>Movimiento</th><th>Cantidad</th><th>Quién lo cargó</th><th>Motivo / observación</th></tr></thead><tbody>${filasOtros}</tbody></table>`;
+                const recuadrosOtros = (totalDevuelto ? `<div><small>Devuelto</small><strong>+${escapeHtml(String(redondear(totalDevuelto)))} ${escapeHtml(g.unidad)}</strong></div>` : '')
+                    + (totalAjustes ? `<div><small>Ajustes de stock</small><strong>${escapeHtml(conSigno(totalAjustes))} ${escapeHtml(g.unidad)}</strong></div>` : '');
                 const fichas = await Promise.all(Array.from(unicas.entries()).map(async ([id, m]) => ({ id, m, ficha: await apiGetFichaSalida(id) })));
                 const claveFecha = x => claveFechaTexto(x.ficha.fecha || x.m.fecha);
                 fichas.sort((a, b) => claveFecha(a).localeCompare(claveFecha(b)));
@@ -6940,7 +6974,7 @@ function detalleCompletoInformeTool(h) {
                 const encabezadosHistorial = (mostrarDatosAceites
                     ? '<th>Fecha</th><th>Solicitante</th><th>Retira</th><th>Encargado<br>que entrega</th><th>Cantidad</th><th>Obra / destino</th><th>N.º de remito</th><th>Kilometraje /<br>horómetro</th><th>Equipo</th>'
                     : '<th>Fecha</th><th>Entregó</th><th>A quién<br>se entrega</th><th>Obra / destino</th><th>Cantidad</th><th>N.º de remito</th>') + (hayFirmas ? '<th>Firma</th>' : '');
-                area.innerHTML = `<div class="historial-membrete"><img class="historial-logo" src="${RPM_LOGO_DATA}" alt="RPM Construcciones"></div><div class="historial-cabecera"><div class="historial-kicker">Control de depósito · Historial de salidas</div><div class="historial-titulo">${escapeHtml(tituloHistorial)}</div></div><div class="historial-resumen"><div><small>Producto / descripción</small><strong>${escapeHtml(g.descripcion)}${g.marca ? ' · ' + escapeHtml(g.marca) : ''}</strong></div><div><small>Ingresó al depósito</small><strong>${escapeHtml(String(Math.round(totalIngresado * 1000) / 1000))} ${escapeHtml(g.unidad)}</strong>${detalleIngreso}</div><div><small>Total retirado</small><strong>${escapeHtml(String(Math.round(g.cantidad * 1000) / 1000))} ${escapeHtml(g.unidad)}</strong></div><div><small>Stock actual</small><strong>${escapeHtml(stockActual)}</strong></div><div><small>Cantidad de salidas</small><strong>${fichas.length}</strong></div></div>${tablaIngreso}<div class="historial-seccion">Salidas del depósito</div><table class="historial-registros-tabla"><colgroup>${columnasHistorial}</colgroup><thead><tr>${encabezadosHistorial}</tr></thead><tbody>${filas}</tbody></table>`;
+                area.innerHTML = `<div class="historial-membrete"><img class="historial-logo" src="${RPM_LOGO_DATA}" alt="RPM Construcciones"></div><div class="historial-cabecera"><div class="historial-kicker">Control de depósito · Historial de salidas</div><div class="historial-titulo">${escapeHtml(tituloHistorial)}</div></div><div class="historial-resumen"><div><small>Producto / descripción</small><strong>${escapeHtml(g.descripcion)}${g.marca ? ' · ' + escapeHtml(g.marca) : ''}</strong></div><div><small>Ingresó al depósito</small><strong>${escapeHtml(String(Math.round(totalIngresado * 1000) / 1000))} ${escapeHtml(g.unidad)}</strong>${detalleIngreso}</div><div><small>Total retirado</small><strong>${escapeHtml(String(Math.round(g.cantidad * 1000) / 1000))} ${escapeHtml(g.unidad)}</strong></div>${recuadrosOtros}<div><small>Stock actual</small><strong>${escapeHtml(stockActual)}</strong></div><div><small>Cantidad de salidas</small><strong>${fichas.length}</strong></div></div>${tablaIngreso}<div class="historial-seccion">Salidas del depósito</div><table class="historial-registros-tabla"><colgroup>${columnasHistorial}</colgroup><thead><tr>${encabezadosHistorial}</tr></thead><tbody>${filas}</tbody></table>${tablaOtros}`;
             } catch (e) {
                 area.innerHTML = `<div class="ficha-title">No se pudo preparar el historial</div><div class="ficha-firma">${escapeHtml(e.message || 'Error al cargar las fichas.')}</div>`;
             }
@@ -7137,7 +7171,7 @@ function detalleCompletoInformeTool(h) {
             const raw = document.getElementById('agNuevo').value.trim();
             const nuevo = Number(raw), motivo = document.getElementById('agMotivo').value.trim();
             try {
-                if (!esGerenciaStock()) throw Error('Solo Gerencia puede ajustar el stock.');
+                if (!esGerenciaStock()) throw Error('Solo Personal stock puede ajustar el stock.');
                 if (!raw || !Number.isFinite(nuevo) || nuevo < 0 || Math.abs(nuevo*100-Math.round(nuevo*100))>0.00001) throw Error('Ingresá un stock válido, con hasta 2 decimales.');
                 if (nuevo === ajusteGerenciaActual.anterior) throw Error('El stock corregido debe ser diferente al actual.');
                 if (!motivo) throw Error('Indicá el motivo del ajuste.');
@@ -7172,7 +7206,7 @@ function detalleCompletoInformeTool(h) {
             document.querySelectorAll('[data-side-tab="informes"], [data-tab="informes"]').forEach(b=>{b.style.display=permitido?'':'none';});
             if (!permitido) {
                 informeListo=false; informeSalidas=[];
-                document.getElementById('infContenido').textContent='Informes de gestión está disponible solo para Gerencia.';
+                document.getElementById('infContenido').textContent='Informes de gestión está disponible solo para Personal stock.';
                 document.getElementById('infPdf').disabled=true;
                 document.getElementById('panel-informes').style.display='none';
                 if(state.activeTab==='informes') document.querySelector('.tab-btn[data-tab="stock"]').click();
@@ -7243,7 +7277,7 @@ function detalleCompletoInformeTool(h) {
             return tokens.every(token=>obra.includes(token));
         }
         function modeloInforme() {
-            if(!esGerenciaStock()) throw Error('Informes de gestión está disponible solo para Gerencia.');
+            if(!esGerenciaStock()) throw Error('Informes de gestión está disponible solo para Personal stock.');
             const modo=document.getElementById('infTipo').value, obra=document.getElementById('infObra').value, persona=document.getElementById('infPersona').value;
             const desde=document.getElementById('infDesde').value,hasta=document.getElementById('infHasta').value;
             const tools=modo==='herramientas';
@@ -7434,7 +7468,7 @@ function detalleCompletoInformeTool(h) {
                         if(model.incluirDetalle){
                             heading('Detalle de salidas - '+group.nombre,11);
                             table(['Fecha / remito','Material','Responsable / obra','Cantidad'],group.registros.map(m=>[
-                                infFechaCorta(m.fecha)+'\nRemito: '+(m.remito||'Sin remito'),m.descripcion+'\n'+(m.marca||'Sin marca'),(m.responsable||'Sin responsable registrado')+'\n'+(m.obra||'Sin obra registrada'),infNumero(m.cantidad)+' '+(m.unidad||'Sin unidad')
+                                infFechaCorta(m.fecha)+'\nRemito: '+(m.remito||'Sin remito'),m.descripcion+'\n'+(m.marca||'Sin marca'),nombreVisible(m.responsable||'Sin responsable registrado')+'\n'+(m.obra||'Sin obra registrada'),infNumero(m.cantidad)+' '+(m.unidad||'Sin unidad')
                             ]),[20,34,31,15],[3],group.nombre+' - Salidas');
                         }
                     }
@@ -7786,7 +7820,9 @@ function compararMateriales(a,b) {
             showToast('Excel generado correctamente ✓');
         }
 
-        function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        // La cuenta gerencia@rpm.local se muestra como "PERSONAL STOCK" (en la planilla sigue igual)
+        function nombreVisible(s) { return String(s ?? '').replace(/\bgerencia@rpm\.local\b/gi, 'PERSONAL STOCK'); }
+        function escapeHtml(s) { return nombreVisible(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
         function escapeAttr(s) { return escapeHtml(s); }
 
         
