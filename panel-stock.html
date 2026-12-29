@@ -2094,7 +2094,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 <div class="side-user" id="sideUser" hidden><span class="side-user-ico"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="side-user-txt"><small>Usuario</small><b id="sideUserNombre"></b></span></div>
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.7.0 · 29/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.8.0 · 29/12/2026</div>
             </div>
         </aside>
 
@@ -2241,6 +2241,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                     <option value="REPONER">Reponer</option>
                 </select>
                 <button type="button" class="btn primary" id="btnFotoRemito">📷 Descontar desde foto</button>
+                <button type="button" class="btn" id="btnCantPend" style="display:none" onclick="abrirCantPend()">🔢 Falta cantidad (0)</button>
             </div>
                 <div class="sticky-top-bar">
                     <div class="top-scrollbar-wrap" id="topScrollStock">
@@ -2548,6 +2549,23 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
     </div>
 
 
+    <!-- CANTIDAD A CONFIRMAR (solo Gerencia) -->
+    <style>
+        #cantPendOverlay .modal { max-width: 640px; max-height: 88vh; display: flex; flex-direction: column; }
+        #cantPendLista { overflow-y: auto; }
+        .cp-item { border-top: 1px solid var(--line); padding: 12px 0; }
+        .cp-nombre { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+        .cp-datos { font-size: 12px; color: var(--txt-dim); margin: 3px 0 9px; }
+        .cp-fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .cp-fila input { width: 110px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 8px; color: var(--txt); font: inherit; font-size: 14px; padding: 9px 10px; }
+        .cp-err { font-size: 12px; color: var(--bad-fg); margin-top: 6px; }
+    </style>
+    <div class="overlay" id="cantPendOverlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="cpTitulo">
+      <h3 id="cpTitulo">Falta cantidad · Personal stock</h3>
+      <div class="sub">Poné la cantidad y confirmá. Se completa en Movimientos y se suma al Stock; la fecha de carga no cambia.</div>
+      <div id="cantPendLista"></div>
+      <div class="modal-actions"><button type="button" class="btn ghost" onclick="cerrarCantPend()">Cerrar</button></div>
+    </div></div>
     <div class="overlay" id="ajusteGerenciaOverlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="agTitulo">
       <h3 id="agTitulo">Ajuste de stock · Personal stock</h3><div class="sub" id="agProducto"></div>
       <div class="field"><label>Stock actual</label><strong id="agAnterior"></strong></div>
@@ -2930,6 +2948,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
             document.getElementById('loginOverlay').style.display = user ? 'none' : 'flex';
             actualizarAccesoInformes();
             mostrarUsuarioBarra(user);
+            cargarCantPend();
             if (user) { cargarTodo(false); }
             else { state.stock = []; state.mov = []; state.herramientas=[];state.herramientasMov=[];state.herramientasCargadas=false; if(typeof tenLimpiar==='function')tenLimpiar(); renderAll(); }
         });
@@ -4133,6 +4152,7 @@ function detalleCompletoInformeTool(h) {
 
                 setStatus(isDemo ? 'Modo demo activo' : ('Actualizado ' + horaAhora()), true);
                 if (!silencioso) showToast('Stock actualizado ✓');
+                if (!cantPendOcupado && !document.getElementById('cantPendOverlay').classList.contains('show')) cargarCantPend();
             } catch (err) {
                 console.error(err);
                 setStatus('Sin conexión — reintentar ↻', false);
@@ -6691,7 +6711,7 @@ function detalleCompletoInformeTool(h) {
         <td class="desc-cell">${escapeHtml(m.descripcion || '')}${m.obs_item ? `<div class="obs-tag" style="font-weight:400;">${escapeHtml(m.obs_item)}</div>` : ''}${m.obs_general && m.obs_general !== m.obs_item ? `<div class="obs-tag" style="font-weight:400;">Envío: ${escapeHtml(m.obs_general)}</div>` : ''}</td>
         <td class="marca-cell">${escapeHtml(info.marca)}</td>
         <td>${loc && loc !== '—' ? `<span class="loc-tag">${escapeHtml(loc)}</span>` : `<span class="loc-empty">—</span>`}</td>
-        <td style="font-weight:700;">${m.cantidad ?? ''}</td>
+        <td style="font-weight:700;">${m.cantidad_pendiente ? 'A confirmar' : (m.cantidad ?? '')}</td>
         <td class="marca-cell">${escapeHtml(m.responsable || '—')}</td>
         <td class="marca-cell">${escapeHtml(m.obra || '—')}</td>
         <td class="id-tag">${escapeHtml(m.remito || ((m.obs_general || '').match(/(?:^|\|\s*)REMITO:\s*([^|]+)/i)?.[1] || '').trim() || '—')}</td>
@@ -6917,7 +6937,7 @@ function detalleCompletoInformeTool(h) {
                 ingresos = ingresos.slice().sort((a, b) => claveFechaTexto(a.fecha).localeCompare(claveFechaTexto(b.fecha)));
                 // Lubricantes: el ingreso va solo en el cuadrito (stock inicial y fecha). Los demás depósitos, en una tabla
                 const detalleIngreso = mostrarDatosAceites ? ingresos.map((m, i) => {
-                    const cantidad = ingresos.length > 1 ? `: ${m.cantidad ?? ''} ${m.unidad || g.unidad}` : '';
+                    const cantidad = ingresos.length > 1 ? (m.cantidad_pendiente ? ': cantidad a confirmar' : `: ${m.cantidad ?? ''} ${m.unidad || g.unidad}`) : '';
                     return `<div class="historial-ingreso">${escapeHtml(`${i ? 'Ingreso' : 'Stock inicial'}${cantidad} · ${String(m.fecha || '').split(' ')[0]}`)}</div>`;
                 }).join('') : '';
                 // Ingreso: remito y factura, cada uno con su nombre (no se pierde ninguno; un número terminado en -R es remito aunque se haya cargado como factura);
@@ -6925,7 +6945,7 @@ function detalleCompletoInformeTool(h) {
                 // La columna de observaciones, solo si alguna tiene
                 const obsIngreso = m => [m.obs_item, m.obs_general].join('|').split('|').map(x => x.trim()).filter(Boolean).join(' · ');
                 const hayObsIngreso = ingresos.some(m => obsIngreso(m));
-                const filasIngreso = ingresos.map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td class="historial-celda-cantidad">${escapeHtml(String(m.cantidad ?? ''))} ${escapeHtml(m.unidad || g.unidad)}</td><td>${escapeHtml(m.responsable || '—')}</td><td>${comprobanteIngreso(m)}</td>${hayObsIngreso ? `<td>${escapeHtml(obsIngreso(m) || '—')}</td>` : ''}</tr>`).join('')
+                const filasIngreso = ingresos.map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td class="historial-celda-cantidad">${m.cantidad_pendiente ? 'A confirmar' : `${escapeHtml(String(m.cantidad ?? ''))} ${escapeHtml(m.unidad || g.unidad)}`}</td><td>${escapeHtml(m.responsable || '—')}</td><td>${comprobanteIngreso(m)}</td>${hayObsIngreso ? `<td>${escapeHtml(obsIngreso(m) || '—')}</td>` : ''}</tr>`).join('')
                     || `<tr><td colspan="${hayObsIngreso ? 5 : 4}">No hay un ingreso registrado en Movimientos para este producto.</td></tr>`;
                 const tablaIngreso = mostrarDatosAceites ? '' : `<div class="historial-seccion">Ingreso al depósito</div><table class="historial-registros-tabla"><colgroup>${hayObsIngreso ? '<col style="width:18%"><col style="width:15%"><col style="width:20%"><col style="width:15%"><col style="width:32%">' : '<col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%">'}</colgroup><thead><tr><th>Fecha</th><th>Cantidad<br>que ingresó</th><th>Encargado<br>que recibe</th><th>N.º de remito /<br>factura</th>${hayObsIngreso ? '<th>Observaciones</th>' : ''}</tr></thead><tbody>${filasIngreso}</tbody></table>`;
                 // Devoluciones y ajustes: también cambian el stock, así la cuenta del resumen cierra a la vista
@@ -7201,6 +7221,80 @@ function detalleCompletoInformeTool(h) {
                 await cargarTodo(true);
             } catch(e) {err.textContent=e.message;err.style.display='block';}
             finally {btn.disabled=false;document.getElementById('agCancelar').disabled=false;}
+        }
+
+        // ============================================================
+        // CANTIDAD A CONFIRMAR — entradas cargadas sin cantidad (solo Gerencia)
+        // ============================================================
+        let cantPend = [], cantPendOcupado = false;
+        async function cargarCantPend() {
+            const btn = document.getElementById('btnCantPend');
+            if (!esGerenciaStock()) { cantPend = []; btn.style.display = 'none'; cerrarCantPend(); return; }
+            try {
+                const res = await fetch(`${CONFIG.WEB_APP_URL}?action=cantidades-pendientes&token=${encodeURIComponent(await getIdToken())}&_=${Date.now()}`, { cache: 'no-store' });
+                const d = JSON.parse(await res.text());   // con el script viejo no viene JSON: el botón queda oculto
+                if (!d.ok) throw Error(d.error);
+                cantPend = d.pendientes || [];
+            } catch (e) { console.warn('Cantidades a confirmar:', e.message); return; }
+            if (!esGerenciaStock()) { cantPend = []; return; }
+            pintarBotonCantPend();
+        }
+        function pintarBotonCantPend() {
+            const btn = document.getElementById('btnCantPend');
+            btn.textContent = `🔢 Falta cantidad (${cantPend.length})`;
+            btn.style.display = cantPend.length ? '' : 'none';
+        }
+        const cpClave = x => [x.zona, x.familia, x.marca, x.descripcion].map(v => String(v || '').trim().toUpperCase()).join('¦');
+        function cpProducto(x) { const k = cpClave(x); return state.stock.find(p => cpClave(p) === k); }
+        function pintarCantPend() {
+            document.getElementById('cantPendLista').innerHTML = cantPend.length ? cantPend.map((x, i) => {
+                const p = cpProducto(x);
+                return `<div class="cp-item" data-i="${i}">
+                    <div class="cp-nombre">${escapeHtml(x.descripcion)}</div>
+                    <div class="cp-datos">${[x.marca, 'Cargado el ' + x.fecha, x.responsable, x.ubicacion && 'Ubicación ' + x.ubicacion, p && 'Stock hoy: ' + p.stock_actual, x.obs_item].filter(Boolean).map(escapeHtml).join(' · ')}</div>
+                    <div class="cp-fila"><input type="number" min="0.01" step="any" inputmode="decimal" placeholder="Cantidad" aria-label="Cantidad de ${escapeAttr(x.descripcion)}">
+                    <span>${escapeHtml(x.unidad || 'UN')}</span>
+                    <button type="button" class="btn primary" onclick="confirmarCantPend(${i})">Confirmar</button>
+                    ${p ? `<button type="button" class="btn ghost" onclick="editarCantPend(${i})">✏️ Modificar datos</button>` : ''}</div>
+                    <div class="cp-err" role="alert"></div></div>`;
+            }).join('') : '<div class="cp-item">No queda ninguna cantidad por confirmar.</div>';
+        }
+        async function abrirCantPend() {
+            if (!esGerenciaStock()) return;
+            state.modalOpen = true;
+            document.getElementById('cantPendOverlay').classList.add('show');
+            pintarCantPend();
+        }
+        function cerrarCantPend() {
+            if (cantPendOcupado) return;
+            const o = document.getElementById('cantPendOverlay');
+            if (o.classList.contains('show')) { o.classList.remove('show'); state.modalOpen = false; }
+        }
+        function editarCantPend(i) {
+            const p = cpProducto(cantPend[i]);
+            if (!p || cantPendOcupado) return;
+            cerrarCantPend();
+            openEditProductModal(p.id);
+        }
+        async function confirmarCantPend(i) {
+            const x = cantPend[i], caja = document.querySelector(`#cantPendLista [data-i="${i}"]`);
+            if (cantPendOcupado || !x || !caja || !esGerenciaStock()) return;
+            const err = caja.querySelector('.cp-err'), n = Number(caja.querySelector('input').value);
+            err.textContent = '';
+            if (!Number.isFinite(n) || n <= 0 || Math.abs(n * 100 - Math.round(n * 100)) > 0.00001) { err.textContent = 'Ingresá una cantidad mayor que cero, con hasta 2 decimales.'; return; }
+            const botones = document.querySelectorAll('#cantPendOverlay button');
+            cantPendOcupado = true; botones.forEach(b => b.disabled = true);
+            try {
+                const res = await apiPostSeguro({ accion: 'confirmar-cantidad', renglon: x.renglon, id_pedido: x.id_pedido, marca: x.marca, descripcion: x.descripcion, cantidad: n });
+                if (!res.ok) throw Error(res.error || 'No se pudo guardar la cantidad.');
+                const p = state.stock.find(s => s.id === res.id);
+                if (p) { p.entradas = res.entradas; p.stock_actual = res.stock_nuevo; p.estado = res.estado; refrescarStockEnPantalla(); }
+                cantPend.splice(i, 1);
+                pintarBotonCantPend(); pintarCantPend();
+                showToast(`Cantidad guardada: ${n} ${x.unidad || 'UN'} ✓`);
+                cargarTodo(true);
+            } catch (e) { err.textContent = e.message; }
+            finally { cantPendOcupado = false; botones.forEach(b => b.disabled = false); }
         }
 
         let informeSalidas = [], informeListo = false, informeOcupado = false;

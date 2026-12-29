@@ -4,7 +4,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 29/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.7.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.8.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Contexto para pegar en un chat nuevo (16/12/2026)
 
@@ -41,13 +41,14 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 ## Carga sin cantidad y tapas de luz (28/12/2026, PC INSPIRON)
 
-- **Script** `ACTUALIZACION_2026-12-28_0939.gs` (claude-base, `script-deposito/`): **falta pegarlo**. Incluye el del 22/12.
+- **Script** `ACTUALIZACION_2026-12-28_0939.gs` (claude-base, `script-deposito/`): **pegado y publicado** (29/12). Incluye el del 22/12. Falta el del 29/12 11:19 (control de salidas), que no hace falta para esto.
 - **`tapas-luz.html`** (subido 29/12): antes no enviaba nada, porque el script no conocía estas familias. Ahora:
   - Tapas: fijas solo Configuración y Marca. Bastidor, corriente, voltaje, tipo, uso, color, línea/modelo y otro dato se agregan con "+" y se sacan con "✕ Sacar". Arriba se ve cómo queda el nombre: `TAPA DE LUZ | 3 MÓDULOS CIEGOS | MARCA TAAD | CON BASTIDOR | …`. La marca va en el nombre (así lo pidió Franco) y también en su columna: si se corrige, cambiarla en los dos lados.
   - "Cantidad a confirmar": solo en ENTRADA, en todas las familias del formulario. Movimientos guarda `PENDIENTE` y Stock no suma.
   - Antes de enviar pregunta al script si es el nuevo (`?action=carga-estado`); si no lo es, avisa y no manda nada.
   - Las otras familias guardan "COLOR NO ESPECIFICADO", "MATERIAL NO ESPECIFICADO", etc.
-- **`panel-stock-prueba.html`** (subido 29/12): botón "Falta cantidad (N)" solo para Gerencia, con Confirmar y Modificar datos. El panel de prueba **no guarda** (sigue bloqueado): para confirmar de verdad hay que pasarlo al panel oficial, cuando Franco lo pida.
+- **`panel-stock-prueba.html`** (subido 29/12): botón "Falta cantidad (N)" solo para Gerencia, con Confirmar y Modificar datos. El panel de prueba **no guarda** (sigue bloqueado): se confirma desde el panel oficial.
+- **`panel-stock.html`** (v1.8.0, 29/12, pedido de Franco): mismo botón "Falta cantidad (N)" arriba de la tabla de Stock, solo para la cuenta de Gerencia ("Personal stock") y solo si hay algo pendiente. En Movimientos y en el historial de salidas esos renglones dicen "A confirmar" en vez de 0. Probado en el navegador con datos y envíos simulados.
 - Al confirmar cambian solo la cantidad del renglón en Movimientos y las entradas y el stock en Stock. Las fechas no se tocan.
 - Probado con planilla simulada y con envíos interceptados en el navegador. **No probado** con la planilla real ni con el login de Gerencia.
 - Sin averiguar: PROD-1305 (filtro de aire Volvo) tiene 1 devolución en Movimientos (DEV-032, 01/12) y 0 en Stock.
@@ -325,6 +326,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 29/12/2026 | PC INSPIRON | "Falta cantidad" en el panel oficial (v1.8.0): Gerencia completa las entradas cargadas sin cantidad. Ver "Carga sin cantidad y tapas de luz". Subido. Falta probar con una tapa real. |
 | 29/12/2026 | PC principal | Script `ACTUALIZACION_2026-12-29_1119.gs` (en claude-base): toda SALIDA (formularios, carrito y panel) se rechaza si saca más de lo que hay o si el producto no está en Stock; antes solo en Lubricantes. **Falta pegarla en Apps Script** (incluye la del 28/12). Probada con planilla simulada. |
 | 29/12/2026 | PC principal | Pedido de Franco: una SALIDA no puede sacar más de lo que hay. Panel v1.7.0: ventana de un producto y carga de varios muestran "No hay suficiente stock: hay X, querés sacar Y" y no envían. Los 10 formularios: el carrito rápido no deja agregar más de lo que hay (cuenta lo que ya está en el carrito). **Falta:** la carga normal de los formularios (sin carrito) y el script, que todavía acepta una salida mayor al stock (el control de verdad iría en el script). Probado en copias con envíos falsos. Sin commit. |
 | 29/12/2026 | PC principal | Medias bolsas (v1.6.0, pedido de Franco): en los productos que dicen BOLSA (descripción o unidad, `esPorBolsa`) la cantidad acepta 0,5 y hay un botón "+½" (`sumarMediaBolsa`), en la ventana de un producto y en la carga de varios. Los demás productos siguen con enteros. El script ya aceptaba decimales; una bolsa empezada que queda en el depósito se corrige con el ajuste de stock (ya aceptaba decimales). Probado en una copia con envío falso (mandó 1,5). Sin commit. |
