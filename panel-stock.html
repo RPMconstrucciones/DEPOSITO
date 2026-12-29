@@ -2094,7 +2094,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 <div class="side-user" id="sideUser" hidden><span class="side-user-ico"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="side-user-txt"><small>Usuario</small><b id="sideUserNombre"></b></span></div>
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.8.0 · 29/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.9.0 · 29/12/2026</div>
             </div>
         </aside>
 
@@ -2548,6 +2548,33 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
         </div>
     </div>
 
+
+    <!-- MOVIMIENTOS DE UN PRODUCTO (botón en la fila de Stock general) -->
+    <style>
+        .hp-abrir { margin-left: 8px; padding: 3px 6px; border: 0; border-radius: 6px; background: none; color: var(--txt-dim); font: 600 11px/1.3 var(--sans, inherit); cursor: pointer; white-space: nowrap; }
+        .hp-abrir:hover { color: var(--accent); background: var(--accent-soft); }
+        .hp-abrir:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+        @media (max-width: 760px) { .hp-abrir { padding: 9px 8px; } }
+        #histProdOverlay .modal { max-width: 640px; max-height: 88vh; display: flex; flex-direction: column; }
+        #histProdLista { overflow-y: auto; min-height: 80px; }
+        #histProdResumen { font-size: 13px; margin-bottom: 10px; color: var(--txt-dim); }
+        #histProdResumen strong { color: var(--txt); }
+        #histProdAviso { font-size: 12px; color: var(--txt-dim); margin-top: 8px; }
+        #histProdAviso:empty { display: none; }
+        .hp-item { border-top: 1px solid var(--line); padding: 10px 4px 10px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 13px; }
+        .hp-cab { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .hp-cant { font-weight: 800; text-align: right; white-space: nowrap; }
+        .hp-det { font-size: 12px; color: var(--txt-dim); overflow-wrap: anywhere; }
+        .hp-item .btn { align-self: start; justify-self: end; }
+    </style>
+    <div class="overlay" id="histProdOverlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="hpTitulo">
+      <h3 id="hpTitulo"></h3>
+      <div class="sub" id="hpSub"></div>
+      <div id="histProdResumen"></div>
+      <div id="histProdLista"></div>
+      <div id="histProdAviso" role="status"></div>
+      <div class="modal-actions"><button type="button" class="btn ghost" id="hpTodos">Ver todos</button><button type="button" class="btn ghost" id="hpCerrar">Cerrar</button></div>
+    </div></div>
 
     <!-- CANTIDAD A CONFIRMAR (solo Gerencia) -->
     <style>
@@ -4710,7 +4737,7 @@ function detalleCompletoInformeTool(h) {
         <td><span class="fam-badge">${escapeHtml(p.familia)}</span></td>
         <td class="desc-cell">
             <div style="font-weight: 600; margin-bottom: 2px;">${escapeHtml(p.descripcion)}</div>
-            <div class="id-tag" style="margin-bottom: 4px;">ID: ${escapeHtml(p.id)}</div>
+            <div class="id-tag" style="margin-bottom: 4px;">ID: ${escapeHtml(p.id)}<button type="button" class="hp-abrir" data-id="${escapeAttr(p.id)}" title="Ver los movimientos de este producto"><i class="fa-solid fa-clock-rotate-left"></i> Movimientos</button></div>
             <div class="obs-tag" style="margin-bottom: 4px;">
                 ${obsSinMetros ? `Nota: ${escapeHtml(obsSinMetros)}` : '<span class="obs-vacia">Sin notas</span>'}
             </div>
@@ -4772,6 +4799,9 @@ function detalleCompletoInformeTool(h) {
                 e.stopPropagation();
                 openEditProductModal(editBtn.dataset.id);
             });
+
+            const histBtn = tr.querySelector('.hp-abrir');
+            if (histBtn) histBtn.addEventListener('click', () => abrirHistProducto(histBtn.dataset.id));
 
             const stockBtn = tr.querySelector('.stock-btn');
             if (stockBtn) stockBtn.addEventListener('click', () => openAdjustModal(stockBtn.dataset.id));
@@ -7296,6 +7326,113 @@ function detalleCompletoInformeTool(h) {
             } catch (e) { err.textContent = e.message; }
             finally { cantPendOcupado = false; botones.forEach(b => b.disabled = false); }
         }
+
+        // ============================================================
+        // MOVIMIENTOS DE UN PRODUCTO (botón en la fila de Stock general)
+        // Solo lee: junta los movimientos ya cargados con los más viejos de la planilla.
+        // ============================================================
+        const HP_PRIMEROS = 10;
+        let histProd = null;   // { id, movs, todos, cargando, error }
+
+        // Une por ficha de producto. La comparación aproximada (descripciones viejas abreviadas)
+        // es lenta, así que solo se intenta si comparten al menos la mitad de las palabras.
+        function hpEsDelProducto(m, p, palabras) {
+            const directo = getMovProductInfo(m, false).product;
+            if (directo) return directo.id === p.id;
+            const suyas = new Set(normalizeText(m.descripcion).split(/[^a-z0-9]+/).filter(w => w.length > 1));
+            const iguales = palabras.filter(w => suyas.has(w)).length;
+            if (!iguales || iguales < palabras.length / 2) return false;
+            return getMovProductInfo(m, true).product?.id === p.id;
+        }
+        function hpFecha(m) {
+            const x = formatearFechaMov(m.fecha).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\D*(\d{1,2})?:?(\d{2})?:?(\d{2})?/);
+            return x ? Date.UTC(x[3], x[2] - 1, x[1], x[4] || 0, x[5] || 0, x[6] || 0) : 0;
+        }
+        function hpFiltrar(lista, p) {
+            const palabras = [...new Set(normalizeText(p.descripcion).split(/[^a-z0-9]+/).filter(w => w.length > 1))];
+            return lista.filter(m => hpEsDelProducto(m, p, palabras)).sort((a, b) => hpFecha(b) - hpFecha(a));
+        }
+        const hpTipo = m => normalizeText(m.tipo).trim();
+        const hpNum = n => (Math.round((Number(n) || 0) * 1000) / 1000).toLocaleString('es-AR');
+        function hpCantidad(m) {
+            if (m.cantidad_pendiente) return 'A confirmar';
+            const t = hpTipo(m);
+            let n = Number(m.cantidad) || 0;
+            if (t === 'salida') n = -Math.abs(n);
+            else if (t.startsWith('ajuste')) {
+                const dif = [m.obs_item, m.obs_general].join(' ').match(/DIFERENCIA:\s*([+-]?\d+(?:[.,]\d+)?)/i);
+                if (dif) n = Number(dif[1].replace(',', '.'));
+            }
+            return `${n > 0 ? '+' : ''}${hpNum(n)} ${m.unidad || ''}`.trim();
+        }
+        function pintarHistProducto() {
+            const h = histProd, p = h && state.stock.find(x => x.id === h.id);
+            if (!p) return;
+            const u = p.unidad || 'UN', lista = h.todos ? h.movs : h.movs.slice(0, HP_PRIMEROS);
+            document.getElementById('hpTitulo').textContent = p.descripcion;
+            document.getElementById('hpSub').textContent = [p.marca, p.id, ubicacionStr(p)].filter(Boolean).join(' · ');
+            document.getElementById('histProdResumen').innerHTML = `Stock hoy: <strong>${escapeHtml(hpNum(p.stock_actual) + ' ' + u)}</strong> · Entró: ${escapeHtml(hpNum(p.entradas))} · Salió: ${escapeHtml(hpNum(p.salidas))}${Number(p.devoluciones) ? ` · Devuelto: ${escapeHtml(hpNum(p.devoluciones))}` : ''}`;
+            document.getElementById('histProdLista').innerHTML = lista.map((m, i) => {
+                const t = hpTipo(m), clase = t === 'entrada' ? 'entrada' : t === 'salida' ? 'salida' : 'devolucion';
+                const remito = m.remito || ((m.obs_general || '').match(/(?:^|\|\s*)REMITO:\s*([^|]+)/i)?.[1] || '').trim();
+                const datos = [m.responsable, m.obra && 'Obra: ' + m.obra, remito && 'Remito ' + remito, m.id_pedido, m.obs_item].filter(Boolean);
+                return `<div class="hp-item">
+                    <div class="hp-cab"><span class="mov-pill ${clase}">${escapeHtml(m.tipo || '')}</span><span>${escapeHtml(formatearFechaMov(m.fecha))}</span></div>
+                    <div class="hp-cant">${escapeHtml(hpCantidad(m))}</div>
+                    <div class="hp-det">${datos.map(escapeHtml).join(' · ')}</div>
+                    ${t === 'salida' && m.id_pedido ? `<button type="button" class="btn small" data-hp-ficha="${i}">✍️ Ver ficha</button>` : ''}
+                </div>`;
+            }).join('') || `<div class="hp-item">${h.cargando ? 'Buscando movimientos…' : h.error ? 'No se pudieron leer los movimientos.' : 'Este producto no tiene movimientos registrados.'}</div>`;
+            const btn = document.getElementById('hpTodos');
+            btn.style.display = !h.todos && h.movs.length > HP_PRIMEROS ? '' : 'none';
+            btn.textContent = `Ver todos (${h.movs.length})`;
+            // Control: si lo listado no llega a lo que dice Stock, avisarlo en vez de mostrar una lista incompleta como si fuera todo.
+            const suma = tipo => h.movs.filter(m => hpTipo(m) === tipo).reduce((n, m) => n + (Number(m.cantidad) || 0), 0);
+            const difiere = Math.abs(suma('entrada') - (Number(p.entradas) || 0)) > 0.001 || Math.abs(suma('salida') - (Number(p.salidas) || 0)) > 0.001;
+            document.getElementById('histProdAviso').textContent = h.cargando ? 'Buscando los movimientos más viejos…'
+                : h.error ? 'No se pudo consultar la planilla. Se ven solo los movimientos ya cargados; cerrá y volvé a intentar.'
+                : difiere ? 'La suma de estos movimientos no coincide con las entradas y salidas de Stock. Puede faltar la carga inicial, o alguno viejo cargado con otro nombre: buscalo en Movimientos.' : '';
+        }
+        async function abrirHistProducto(id) {
+            const p = state.stock.find(x => x.id === id);
+            if (!p) return;
+            const h = histProd = { id, movs: hpFiltrar(state.mov, p), todos: false, cargando: true, error: false };
+            state.modalOpen = true;
+            document.getElementById('histProdOverlay').classList.add('show');
+            document.getElementById('histProdLista').scrollTop = 0;
+            pintarHistProducto();
+            document.getElementById('hpCerrar').focus();
+            try {
+                // Una sola palabra: así también vuelven los renglones viejos con la descripción abreviada.
+                const q = normalizeText(p.descripcion).split(/[^a-z0-9]+/).find(w => w.length > 3) || p.descripcion;
+                const data = await apiBuscarMovimientos(q);
+                if (histProd !== h) return;
+                h.movs = hpFiltrar(fusionarMovimientos(state.mov, data.movimientos || []), p);
+            } catch (e) {
+                if (histProd !== h) return;
+                console.warn('Movimientos del producto:', e.message);
+                h.error = true;
+            }
+            h.cargando = false;
+            pintarHistProducto();
+        }
+        function cerrarHistProducto() {
+            if (!histProd) return;
+            histProd = null;
+            document.getElementById('histProdOverlay').classList.remove('show');
+            state.modalOpen = false;
+        }
+        document.getElementById('hpCerrar').addEventListener('click', cerrarHistProducto);
+        document.getElementById('hpTodos').addEventListener('click', () => { histProd.todos = true; pintarHistProducto(); });
+        document.getElementById('histProdOverlay').addEventListener('click', e => {
+            if (e.target.id === 'histProdOverlay') return cerrarHistProducto();
+            const b = e.target.closest('[data-hp-ficha]');
+            if (!b) return;
+            const m = histProd.movs[b.dataset.hpFicha];
+            cerrarHistProducto();
+            abrirFichaSalida(m);
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarHistProducto(); });
 
         let informeSalidas = [], informeListo = false, informeOcupado = false;
         const infNorm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toUpperCase();

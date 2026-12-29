@@ -122,8 +122,6 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 ## Esperando respuesta
 
-- **Botón "Movimientos" en Stock general (29/12, PC INSPIRON):** `panel-stock.html` v1.9.0 está terminado y probado, sin subir. Pregunta: "¿Subo el panel oficial con el botón 'Movimientos' a GitHub?"
-
 
 
 
@@ -335,7 +333,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
-| 29/12/2026 | PC INSPIRON | Panel v1.9.0: botón "Movimientos" en cada producto de Stock general, con los últimos movimientos y el historial completo. Sin subir. |
+| 29/12/2026 | PC INSPIRON | Panel v1.9.0: botón "Movimientos" en cada producto de Stock general, con los últimos movimientos y el historial completo. Subido. |
 | 29/12/2026 | PC INSPIRON | "Falta cantidad" en el panel oficial (v1.8.0): Gerencia completa las entradas cargadas sin cantidad. Ver "Carga sin cantidad y tapas de luz". Subido. Falta probar con una tapa real. |
 | 29/12/2026 | PC principal | Script `ACTUALIZACION_2026-12-29_1119.gs` (en claude-base): toda SALIDA (formularios, carrito y panel) se rechaza si saca más de lo que hay o si el producto no está en Stock; antes solo en Lubricantes. **Pegada y publicada el 29/12** según Franco (incluye la del 28/12); falta probarla con una salida real. Probada con planilla simulada. |
 | 29/12/2026 | PC principal | Pedido de Franco: una SALIDA no puede sacar más de lo que hay. Panel v1.7.0: ventana de un producto y carga de varios muestran "No hay suficiente stock: hay X, querés sacar Y" y no envían. Los 10 formularios: el carrito rápido no deja agregar más de lo que hay (cuenta lo que ya está en el carrito). **Falta:** la carga normal de los formularios (sin carrito) y el script, que todavía acepta una salida mayor al stock (el control de verdad iría en el script). Probado en copias con envíos falsos. Sin commit. |
