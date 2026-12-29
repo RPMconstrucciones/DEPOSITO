@@ -2094,7 +2094,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 <div class="side-user" id="sideUser" hidden><span class="side-user-ico"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="side-user-txt"><small>Usuario</small><b id="sideUserNombre"></b></span></div>
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.9.0 · 29/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.10.0 · 29/12/2026</div>
             </div>
         </aside>
 
@@ -2512,11 +2512,11 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 </div>
             </div>
             <div class="field">
-                <label>Cantidad <span id="adjustMediaAyuda" style="display:none;font-weight:400;color:var(--txt-faint);">(se puede media bolsa: 0,5)</span></label>
+                <label>Cantidad</label>
                 <div style="display:flex;gap:6px;align-items:center;">
                     <input type="number" id="adjustCantidad" min="1" step="1" placeholder="0" style="flex:1;min-width:0;">
-                    <button type="button" id="adjustMedia" onclick="sumarMediaBolsa(document.getElementById('adjustCantidad'))" title="Sumar media bolsa" style="display:none;height:38px;padding:0 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg-card);color:var(--txt);font-weight:700;cursor:pointer;flex-shrink:0;">+½</button>
                 </div>
+                <div id="adjustBolsas" style="display:none;margin-top:6px;font-size:12px;color:var(--txt-dim);">Acá van solo bolsas cerradas. <button type="button" class="hp-abrir" id="adjustBolsasBtn" style="margin-left:0;text-decoration:underline;">Cargar bolsas usadas</button></div>
             </div>
             <div class="field">
                 <label>Responsable</label>
@@ -2574,6 +2574,33 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
       <div id="histProdLista"></div>
       <div id="histProdAviso" role="status"></div>
       <div class="modal-actions"><button type="button" class="btn ghost" id="hpTodos">Ver todos</button><button type="button" class="btn ghost" id="hpCerrar">Cerrar</button></div>
+    </div></div>
+
+    <!-- BOLSAS USADAS -->
+    <style>
+        #bolsasOverlay .modal { max-width: 440px; }
+        .bu-op { display: flex; gap: 8px; flex-wrap: wrap; }
+        .bu-op button { flex: 1 1 0; min-width: 90px; min-height: 42px; padding: 8px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg-card); color: var(--txt); font: 600 13px/1.25 var(--sans); cursor: pointer; }
+        .bu-op button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+        .bu-op button:disabled { opacity: .45; cursor: not-allowed; }
+        .bu-op button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .bu-cuenta { display: flex; align-items: center; gap: 14px; }
+        .bu-cuenta button { width: 44px; height: 44px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg-card); color: var(--txt); font-size: 20px; font-weight: 700; cursor: pointer; }
+        .bu-cuenta output { min-width: 34px; text-align: center; font-size: 22px; font-weight: 800; }
+        #buQueda { font-size: 13px; font-weight: 700; margin: 4px 0 10px; }
+    </style>
+    <div class="overlay" id="bolsasOverlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="buTitulo">
+      <h3 id="buTitulo">Bolsas usadas</h3>
+      <div class="sub" id="buSub"></div>
+      <div class="field"><label>¿Qué pasó?</label><div class="bu-op" id="buModo">
+        <button type="button" data-v="abrir">Se abrió una cerrada</button><button type="button" data-v="sumar">Ya estaba usada o volvió de obra</button></div></div>
+      <div class="field"><label>¿Cuántas usadas?</label><div class="bu-cuenta"><button type="button" data-paso="-1" aria-label="Una menos">−</button><output id="buCant">1</output><button type="button" data-paso="1" aria-label="Una más">+</button></div></div>
+      <div class="field"><label>¿Cuánto queda en cada una? (opcional)</label><div class="bu-op" id="buNivel">
+        <button type="button" data-v="CASI LLENA">Casi llena</button><button type="button" data-v="MITAD">Mitad</button><button type="button" data-v="POCA">Poca</button></div></div>
+      <div class="field"><label for="buResp">Responsable</label><input type="text" id="buResp" placeholder="Quién hace la carga" style="text-transform:uppercase;"></div>
+      <div id="buQueda" aria-live="polite"></div>
+      <div class="modal-err" id="buErr" role="alert"></div>
+      <div class="modal-actions"><button type="button" class="btn ghost" id="buCancelar">Cancelar</button><button type="button" class="btn primary" id="buConfirmar">Confirmar</button></div>
     </div></div>
 
     <!-- CANTIDAD A CONFIRMAR (solo Gerencia) -->
@@ -4101,6 +4128,7 @@ function detalleCompletoInformeTool(h) {
             if (scrollDiv) scrollDiv.scrollTop = scrollTopGuardado;
         }
         function estadoSegunStock(p) {
+            if (esBolsaUsada(p)) return 'OK';   // una bolsa usada en 0 no hay que reponerla
             return (Number(p.stock_actual) || 0) <= (Number(p.stock_minimo) || 0) ? 'REPONER' : 'OK';
         }
         function aplicarMovimientoLocal(items, tipo) {
@@ -4132,6 +4160,7 @@ function detalleCompletoInformeTool(h) {
                 const rStock = await apiGet('stock');
                 if (!rStock.ok) throw new Error(rStock.error || 'Error cargando stock');
                 const nuevoStock = rStock.productos || [];
+                nuevoStock.forEach(p => { if (esBolsaUsada(p)) p.estado = 'OK'; });
                 const cambioStock = stockListSignature(nuevoStock) !== stockListSignature(state.stock);
                 state.stock = nuevoStock;
                 // Siempre: la lista nueva trae otras copias de los productos (entradas y salidas al día)
@@ -4737,7 +4766,7 @@ function detalleCompletoInformeTool(h) {
         <td><span class="fam-badge">${escapeHtml(p.familia)}</span></td>
         <td class="desc-cell">
             <div style="font-weight: 600; margin-bottom: 2px;">${escapeHtml(p.descripcion)}</div>
-            <div class="id-tag" style="margin-bottom: 4px;">ID: ${escapeHtml(p.id)}<button type="button" class="hp-abrir" data-id="${escapeAttr(p.id)}" title="Ver los movimientos de este producto"><i class="fa-solid fa-clock-rotate-left"></i> Movimientos</button></div>
+            <div class="id-tag" style="margin-bottom: 4px;">ID: ${escapeHtml(p.id)}<button type="button" class="hp-abrir" data-id="${escapeAttr(p.id)}" title="Ver los movimientos de este producto"><i class="fa-solid fa-clock-rotate-left"></i> Movimientos</button>${esPorBolsa(p) ? `<button type="button" class="hp-abrir bu-abrir" data-id="${escapeAttr(p.id)}" title="Cargar bolsas empezadas, sin poner kilos"><i class="fa-solid fa-box-open"></i> Usadas: ${Number(bolsaUsadaDe(p)?.stock_actual) || 0}</button>` : ''}</div>
             <div class="obs-tag" style="margin-bottom: 4px;">
                 ${obsSinMetros ? `Nota: ${escapeHtml(obsSinMetros)}` : '<span class="obs-vacia">Sin notas</span>'}
             </div>
@@ -4762,7 +4791,7 @@ function detalleCompletoInformeTool(h) {
             const imageSignature = image ? `${image.length}:${image.slice(0, 64)}:${image.slice(-64)}` : '';
             return [p.id, p.zona, p.familia, p.descripcion, p.ult_obs, p.marca,
                 p.ubicacion_deposito, p.ubicacion_estante, p.ubicacion_columna, p.ubicacion_fila,
-                p.stock_minimo, p.stock_actual, p.unidad, p.estado, imageSignature, isSel]
+                p.stock_minimo, p.stock_actual, p.unidad, p.estado, imageSignature, isSel, esPorBolsa(p) ? bolsaUsadaDe(p)?.stock_actual : '']
                 .map(value => String(value ?? '')).join('\u001f');
         }
 
@@ -4799,6 +4828,9 @@ function detalleCompletoInformeTool(h) {
                 e.stopPropagation();
                 openEditProductModal(editBtn.dataset.id);
             });
+
+            const usadasBtn = tr.querySelector('.bu-abrir');
+            if (usadasBtn) usadasBtn.addEventListener('click', () => abrirBolsasUsadas(usadasBtn.dataset.id));
 
             const histBtn = tr.querySelector('.hp-abrir');
             if (histBtn) histBtn.addEventListener('click', () => abrirHistProducto(histBtn.dataset.id));
@@ -6487,8 +6519,7 @@ function detalleCompletoInformeTool(h) {
                         <div style="font-size: 11px; color: var(--txt-dim);"><span style="color:var(--accent);font-weight:600;">${escapeHtml(p.zona || '')}</span> · ID: ${escapeHtml(p.id)} | Stock: ${p.stock_actual} ${escapeHtml(p.unidad || 'un')}</div>
                     </div>
                     <div style="flex-shrink: 0; display: flex; align-items: center; gap: 6px;">
-                        <input type="number" class="batch-cant-input" data-id="${escapeAttr(p.id)}" min="0" step="${esPorBolsa(p) ? '0.5' : '1'}" value="${preVal}" style="width: 70px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 13px; text-align: right; background: var(--bg-card); color: var(--txt); margin: 0;">
-                        ${esPorBolsa(p) ? `<button type="button" onclick="sumarMediaBolsa(this.parentElement.querySelector('.batch-cant-input'))" title="Sumar media bolsa" style="height:30px;padding:0 8px;font-size:12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg-card);color:var(--txt);font-weight:700;cursor:pointer;flex-shrink:0;">+½</button>` : ''}
+                        <input type="number" class="batch-cant-input" data-id="${escapeAttr(p.id)}" min="0" step="1" value="${preVal}" style="width: 70px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 13px; text-align: right; background: var(--bg-card); color: var(--txt); margin: 0;">
                         <span style="font-size: 12px; color: var(--txt-dim); width: 22px;">${escapeHtml(p.unidad || 'un')}</span>
                         <button type="button" onclick="quitarProductoDelLote('${escapeAttr(p.id)}')" title="Quitar del lote"
                             style="width: 22px; height: 22px; border-radius: 50%; background: var(--bad-bg); color: var(--bad-fg); border: none; font-size: 12px; cursor: pointer; display:flex; align-items:center; justify-content:center; padding:0; flex-shrink:0;">✕</button>
@@ -7375,7 +7406,7 @@ function detalleCompletoInformeTool(h) {
             document.getElementById('histProdLista').innerHTML = lista.map((m, i) => {
                 const t = hpTipo(m), clase = t === 'entrada' ? 'entrada' : t === 'salida' ? 'salida' : 'devolucion';
                 const remito = m.remito || ((m.obs_general || '').match(/(?:^|\|\s*)REMITO:\s*([^|]+)/i)?.[1] || '').trim();
-                const datos = [m.responsable, m.obra && 'Obra: ' + m.obra, remito && 'Remito ' + remito, m.id_pedido, m.obs_item].filter(Boolean);
+                const datos = [m.responsable, m.obra && 'Obra: ' + m.obra, remito && 'Remito ' + remito, m.id_pedido, m.obs_item, m.obs_general !== m.obs_item && String(m.obs_general || '').replace(/(?:^|\|)\s*REMITO:[^|]*/i, '').trim()].filter(Boolean);
                 return `<div class="hp-item">
                     <div class="hp-cab"><span class="mov-pill ${clase}">${escapeHtml(m.tipo || '')}</span><span>${escapeHtml(formatearFechaMov(m.fecha))}</span></div>
                     <div class="hp-cant">${escapeHtml(hpCantidad(m))}</div>
@@ -7433,6 +7464,105 @@ function detalleCompletoInformeTool(h) {
             abrirFichaSalida(m);
         });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarHistProducto(); });
+
+        // ============================================================
+        // BOLSAS USADAS
+        // "Se abrió una cerrada" = SALIDA de la cerrada + ENTRADA de la usada (dos envíos, en ese orden:
+        // el script controla primero que haya cerradas). Si el segundo falla, se reintenta solo ese.
+        // ============================================================
+        let bolsas = null;   // { id, modo, cant, nivel, descontado, ocupado }
+
+        function pintarBolsas() {
+            const b = bolsas, p = b && state.stock.find(x => x.id === b.id);
+            if (!p) return;
+            const cerradas = Number(p.stock_actual) || 0, usadas = Number(bolsaUsadaDe(p)?.stock_actual) || 0;
+            const fijo = b.ocupado || b.descontado, abrir = b.modo === 'abrir';
+            document.getElementById('buSub').textContent = `${p.descripcion} · ${p.marca || '—'} · Hoy hay cerradas: ${cerradas}, usadas: ${usadas}`;
+            document.querySelectorAll('#buModo button').forEach(x => {
+                x.setAttribute('aria-pressed', x.dataset.v === b.modo);
+                x.disabled = fijo || (x.dataset.v === 'abrir' && cerradas < 1);
+            });
+            document.querySelectorAll('#buNivel button').forEach(x => { x.setAttribute('aria-pressed', x.dataset.v === b.nivel); x.disabled = fijo; });
+            document.getElementById('buCant').textContent = b.cant;
+            document.querySelector('.bu-cuenta [data-paso="-1"]').disabled = fijo || b.cant <= 1;
+            document.querySelector('.bu-cuenta [data-paso="1"]').disabled = fijo || (abrir && b.cant >= Math.floor(cerradas));
+            document.getElementById('buResp').disabled = fijo;
+            document.getElementById('buQueda').textContent = b.descontado ? '' : `Va a quedar así → Cerradas: ${abrir ? cerradas - b.cant : cerradas} · Usadas: ${usadas + b.cant}`;
+            const ok = document.getElementById('buConfirmar');
+            ok.disabled = b.ocupado;
+            ok.textContent = b.ocupado ? 'Guardando…' : b.descontado ? 'Reintentar' : 'Confirmar';
+            document.getElementById('buCancelar').disabled = b.ocupado;
+        }
+        function abrirBolsasUsadas(id) {
+            const p = state.stock.find(x => x.id === id);
+            if (!p) return;
+            bolsas = { id, modo: Number(p.stock_actual) >= 1 ? 'abrir' : 'sumar', cant: 1, nivel: '', descontado: false, ocupado: false };
+            document.getElementById('buResp').value = '';
+            document.getElementById('buErr').style.display = 'none';
+            state.modalOpen = true;
+            document.getElementById('bolsasOverlay').classList.add('show');
+            pintarBolsas();
+        }
+        function cerrarBolsasUsadas() {
+            if (!bolsas || bolsas.ocupado) return;
+            if (bolsas.descontado && !confirm('Falta sumar la bolsa usada. Si cerrás, hay que cargarla después con "Ya estaba usada o volvió de obra". ¿Cerrar igual?')) return;
+            bolsas = null;
+            document.getElementById('bolsasOverlay').classList.remove('show');
+            state.modalOpen = false;
+        }
+        async function confirmarBolsasUsadas() {
+            const b = bolsas, p = b && state.stock.find(x => x.id === b.id), err = document.getElementById('buErr');
+            if (!p || b.ocupado) return;
+            const responsable = document.getElementById('buResp').value.trim().replace(/\s+/g, ' ').toUpperCase();
+            if (!responsable) { err.textContent = 'Ingresá quién hace la carga.'; err.style.display = 'block'; document.getElementById('buResp').focus(); return; }
+            err.style.display = 'none';
+            b.ocupado = true; pintarBolsas();
+            try {
+                if (b.modo === 'abrir' && !b.descontado) {
+                    const r = await apiPostSeguro({
+                        accion: 'ajuste-rapido', zona: p.zona, tipo_movimiento: 'SALIDA',
+                        fecha: new Date().toLocaleString('es-AR', { hourCycle: 'h23' }),
+                        responsable, obra: 'DEPOSITO', obs_general: 'PASA A BOLSA USADA', items: [{ id: p.id, cantidad: b.cant }]
+                    });
+                    if (!r.ok) throw new Error(r.error || 'No se pudo guardar.');
+                    b.descontado = true;
+                    aplicarMovimientoLocal([{ id: p.id, cantidad: b.cant }], 'SALIDA');
+                }
+                // crear-producto: si la bolsa usada ya existe en Stock, el script solo le suma la entrada
+                const nota = [b.modo === 'abrir' ? 'SE ABRIÓ UNA CERRADA' : 'YA ESTABA USADA O VOLVIÓ DE OBRA', b.nivel && 'QUEDA: ' + b.nivel].filter(Boolean).join(' | ');
+                const nuevo = {
+                    zona: p.zona, familia: p.familia, marca: p.marca, descripcion: p.descripcion.trim() + BOLSA_USADA, unidad: p.unidad || 'UN', stock_minimo: 0
+                };
+                const r = await apiPostSeguro({
+                    accion: 'crear-producto', ...nuevo, stock_inicial: b.cant, responsable, observaciones: '', obs_general: nota, tipo_alta: 'DEPOSITO',
+                    deposito: p.ubicacion_deposito || '', estante: p.ubicacion_estante || '', columna: p.ubicacion_columna || '', fila: p.ubicacion_fila || ''
+                });
+                if (!r.ok) throw new Error(r.error || 'No se pudo guardar.');
+                const usada = bolsaUsadaDe(p);
+                if (usada) aplicarMovimientoLocal([{ id: usada.id, cantidad: b.cant }], 'ENTRADA');
+                else {
+                    state.stock.push({ ...p, ...nuevo, id: r.id, imagen: '', ult_obs: '', entradas: b.cant, salidas: 0, devoluciones: 0, stock_actual: b.cant, estado: 'OK' });
+                    rebuildMovementProductIndexes();
+                    refrescarStockEnPantalla();
+                }
+                b.ocupado = false; b.descontado = false;
+                cerrarBolsasUsadas();
+                showToast(b.cant === 1 ? 'Bolsa usada guardada ✓' : `${b.cant} bolsas usadas guardadas ✓`);
+                await cargarTodo(true);
+            } catch (e) {
+                b.ocupado = false;
+                err.textContent = (b.descontado ? 'La cerrada ya se descontó, pero falta sumar la usada. Tocá Reintentar. ' : '') + (e.message || 'No se pudo guardar.');
+                err.style.display = 'block';
+                pintarBolsas();
+            }
+        }
+        document.getElementById('buModo').addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; bolsas.modo = x.dataset.v; if (bolsas.modo === 'abrir') bolsas.cant = Math.min(bolsas.cant, Math.floor(state.stock.find(p => p.id === bolsas.id).stock_actual)); pintarBolsas(); });
+        document.getElementById('buNivel').addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; bolsas.nivel = bolsas.nivel === x.dataset.v ? '' : x.dataset.v; pintarBolsas(); });
+        document.querySelectorAll('.bu-cuenta button').forEach(x => x.addEventListener('click', () => { bolsas.cant = Math.max(1, bolsas.cant + Number(x.dataset.paso)); pintarBolsas(); }));
+        document.getElementById('buCancelar').addEventListener('click', cerrarBolsasUsadas);
+        document.getElementById('buConfirmar').addEventListener('click', confirmarBolsasUsadas);
+        document.getElementById('adjustBolsasBtn').addEventListener('click', () => { const id = document.getElementById('adjustOverlay').dataset.id; closeAdjustModal(); abrirBolsasUsadas(id); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarBolsasUsadas(); });
 
         let informeSalidas = [], informeListo = false, informeOcupado = false;
         const infNorm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toUpperCase();
@@ -7752,13 +7882,19 @@ function detalleCompletoInformeTool(h) {
             return [retira ? 'RETIRA ' + retira : '', obs].filter(Boolean).join(' - ');
         }
 
-        // Productos que se cuentan por bolsa (arena, cemento, cal…): se puede cargar media bolsa (0,5)
-        function esPorBolsa(p) { return /\bbolsas?\b/i.test(String(p?.descripcion || '') + ' ' + String(p?.unidad || '')); }
-        function sumarMediaBolsa(input) {
-            if (!input) return;
-            input.value = String(Math.round(((Number(input.value) || 0) + 0.5) * 2) / 2);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.focus();
+        // Productos que vienen en bolsa. Las bolsas empezadas se cuentan aparte, en otro producto
+        // con el mismo nombre + " | BOLSA USADA": así nadie carga kilos ni medias bolsas.
+        const BOLSA_USADA = ' | BOLSA USADA';
+        function esBolsaUsada(p) { return String(p?.descripcion || '').toUpperCase().endsWith(BOLSA_USADA); }
+        function esPorBolsa(p) {
+            const d = normalizeText(p?.descripcion);
+            return !esBolsaUsada(p) && !/\bbalde\b/.test(d)
+                && (/\bbolsas?\b/.test(d + ' ' + normalizeText(p?.unidad)) || /^(cemento|cal|yeso|hercal|arena|pegamento|pastina)\b/.test(d));
+        }
+        function bolsaUsadaDe(p) {
+            const k = x => [x.zona, x.familia, x.marca].map(v => String(v || '').trim().toUpperCase()).join('¦');
+            const nombre = (p.descripcion || '').trim().toUpperCase() + BOLSA_USADA;
+            return state.stock.find(x => String(x.descripcion || '').trim().toUpperCase() === nombre && k(x) === k(p));
         }
 
         function openAdjustModal(id) {
@@ -7768,11 +7904,7 @@ function detalleCompletoInformeTool(h) {
             document.getElementById('adjustTitle').textContent = p.descripcion;
             document.getElementById('adjustSub').textContent = `${p.familia} · ${p.marca || '—'} · stock actual: ${p.stock_actual} ${p.unidad || 'un'}`;
             document.getElementById('adjustCantidad').value = '';
-            const porBolsa = esPorBolsa(p), campoCant = document.getElementById('adjustCantidad');
-            campoCant.step = porBolsa ? '0.5' : '1';
-            campoCant.min = porBolsa ? '0.5' : '1';
-            document.getElementById('adjustMedia').style.display = porBolsa ? '' : 'none';
-            document.getElementById('adjustMediaAyuda').style.display = porBolsa ? '' : 'none';
+            document.getElementById('adjustBolsas').style.display = esPorBolsa(p) ? '' : 'none';
             document.getElementById('adjustResponsable').value = '';
             document.getElementById('adjustObra').value = '';
             document.getElementById('adjustObsGeneral').value = '';
