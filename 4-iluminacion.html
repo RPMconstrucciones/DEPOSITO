@@ -1708,6 +1708,8 @@ function confirmarAgregarCarrito(idProducto){
   const cantidad=parseInt(document.getElementById('mini_cant_' + idProducto).value,10)||1;
   const producto=stockData.find(p=>p.id===idProducto);
   if(!producto)return;
+  // Una salida no puede sacar más de lo que hay
+  if(String(tipo).toUpperCase()==='SALIDA'){const ya=carritoRapido.tipo==='SALIDA'?((carritoRapido.items.find(it=>it.id===idProducto)||{}).cantidad||0):0;const hay=Number(producto.stock_actual)||0;if(ya+cantidad>hay+1e-9){toastDep("⚠ No hay suficiente stock: hay "+hay+" "+(producto.unidad||"un")+(ya?" y ya hay "+ya+" en el carrito":""),"error");return;}}
   carritoRapido.tipo=tipo;
   const existente=carritoRapido.items.find(it=>it.id===idProducto);
   if(existente)existente.cantidad+=cantidad;

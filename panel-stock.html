@@ -2094,7 +2094,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 <div class="side-user" id="sideUser" hidden><span class="side-user-ico"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="side-user-txt"><small>Usuario</small><b id="sideUserNombre"></b></span></div>
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.6.0 · 29/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.7.0 · 29/12/2026</div>
             </div>
         </aside>
 
@@ -6548,6 +6548,16 @@ function detalleCompletoInformeTool(h) {
                 errBox.style.display = 'block';
                 return;
             }
+            // Una salida no puede sacar más de lo que hay
+            if (adjustBatchTipo === 'SALIDA') {
+                const faltan = items.map(it => ({ it, p: state.stock.find(x => x.id === it.id) }))
+                    .filter(({ it, p }) => p && it.cantidad > (Number(p.stock_actual) || 0) + 1e-9);
+                if (faltan.length) {
+                    errBox.textContent = 'No hay suficiente stock: ' + faltan.map(({ it, p }) => `${p.descripcion} (hay ${Number(p.stock_actual) || 0} ${p.unidad || 'un'}, querés sacar ${it.cantidad})`).join(' · ');
+                    errBox.style.display = 'block';
+                    return;
+                }
+            }
 
             btn.disabled = true; btn.textContent = 'Guardando…';
 
@@ -7576,6 +7586,11 @@ function detalleCompletoInformeTool(h) {
 
             const p = state.stock.find(x => x.id === document.getElementById('adjustOverlay').dataset.id);
             if (!p) { errBox.textContent = 'No se encontró el producto.'; errBox.style.display = 'block'; return; }
+            // Una salida no puede sacar más de lo que hay
+            if (adjustTipo === 'SALIDA' && cantidad > (Number(p.stock_actual) || 0) + 1e-9) {
+                errBox.textContent = `No hay suficiente stock: hay ${Number(p.stock_actual) || 0} ${p.unidad || 'un'} y querés sacar ${cantidad}.`;
+                errBox.style.display = 'block'; document.getElementById('adjustCantidad').focus(); return;
+            }
 
             btn.disabled = true; btn.textContent = 'Guardando…';
 
