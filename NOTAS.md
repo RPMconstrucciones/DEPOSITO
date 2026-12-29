@@ -4,7 +4,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 29/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.8.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.9.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Contexto para pegar en un chat nuevo (16/12/2026)
 
@@ -38,6 +38,13 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Se manda como `nro_remito`. Si es solo un número se completa con ceros (`45` → `000045`; `R45` → `R-000045`), igual que en el panel.
 - **El script no se tocó:** ya guardaba `nro_remito` en la columna "N° Remito" (T) de Movimientos, también en la versión pegada (17/12). Si el remito queda vacío, no cambia nada.
 - Probado en el navegador con envíos falsos (no se escribió en la planilla): formulario 5A y carrito de tapas-luz. Falta una carga real y ver la columna en Movimientos.
+
+## Movimientos de un producto desde Stock general (29/12/2026, PC INSPIRON)
+
+- `panel-stock.html` v1.9.0: botón chico "Movimientos" al lado del ID, en cada fila de Stock general (no en herramientas). Abre una ventana con stock, entradas y salidas, los últimos 10 movimientos (el más nuevo arriba) y "Ver todos". En las salidas, "Ver ficha" abre la ficha con firma. Lo ven todas las cuentas; solo lee. El script no se tocó.
+- Junta lo ya cargado con `movimientos-buscar` (una palabra del nombre) y une cada renglón con su producto con `getMovProductInfo` (`hpFiltrar`).
+- Si lo listado no suma igual que las entradas y salidas de Stock, la ventana lo avisa. Con los datos reales del 29/12 (solo lectura): 1163 de 1342 productos dan justo; de los 179 restantes, 134 no tienen ninguna entrada en Movimientos (probable carga inicial hecha directo en Stock).
+- Probado en el navegador (compu y celular). Falta probarlo con la sesión real.
 
 ## Carga sin cantidad y tapas de luz (28/12/2026, PC INSPIRON)
 
@@ -114,6 +121,8 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Protectores auditivos en Stock: 0808 Quantum nuevo (4), 0675 sin marca usado (2), 0668 Libus usado de copa (2). Franco va a mandar fotos para saber cuál es cuál.
 
 ## Esperando respuesta
+
+- **Botón "Movimientos" en Stock general (29/12, PC INSPIRON):** `panel-stock.html` v1.9.0 está terminado y probado, sin subir. Pregunta: "¿Subo el panel oficial con el botón 'Movimientos' a GitHub?"
 
 
 
@@ -326,6 +335,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 29/12/2026 | PC INSPIRON | Panel v1.9.0: botón "Movimientos" en cada producto de Stock general, con los últimos movimientos y el historial completo. Sin subir. |
 | 29/12/2026 | PC INSPIRON | "Falta cantidad" en el panel oficial (v1.8.0): Gerencia completa las entradas cargadas sin cantidad. Ver "Carga sin cantidad y tapas de luz". Subido. Falta probar con una tapa real. |
 | 29/12/2026 | PC principal | Script `ACTUALIZACION_2026-12-29_1119.gs` (en claude-base): toda SALIDA (formularios, carrito y panel) se rechaza si saca más de lo que hay o si el producto no está en Stock; antes solo en Lubricantes. **Pegada y publicada el 29/12** según Franco (incluye la del 28/12); falta probarla con una salida real. Probada con planilla simulada. |
 | 29/12/2026 | PC principal | Pedido de Franco: una SALIDA no puede sacar más de lo que hay. Panel v1.7.0: ventana de un producto y carga de varios muestran "No hay suficiente stock: hay X, querés sacar Y" y no envían. Los 10 formularios: el carrito rápido no deja agregar más de lo que hay (cuenta lo que ya está en el carrito). **Falta:** la carga normal de los formularios (sin carrito) y el script, que todavía acepta una salida mayor al stock (el control de verdad iría en el script). Probado en copias con envíos falsos. Sin commit. |
