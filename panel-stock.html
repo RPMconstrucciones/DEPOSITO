@@ -2094,7 +2094,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 <div class="side-user" id="sideUser" hidden><span class="side-user-ico"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="side-user-txt"><small>Usuario</small><b id="sideUserNombre"></b></span></div>
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.5.1 · 29/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.6.0 · 29/12/2026</div>
             </div>
         </aside>
 
@@ -2511,8 +2511,11 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 </div>
             </div>
             <div class="field">
-                <label>Cantidad</label>
-                <input type="number" id="adjustCantidad" min="1" step="1" placeholder="0">
+                <label>Cantidad <span id="adjustMediaAyuda" style="display:none;font-weight:400;color:var(--txt-faint);">(se puede media bolsa: 0,5)</span></label>
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <input type="number" id="adjustCantidad" min="1" step="1" placeholder="0" style="flex:1;min-width:0;">
+                    <button type="button" id="adjustMedia" onclick="sumarMediaBolsa(document.getElementById('adjustCantidad'))" title="Sumar media bolsa" style="display:none;height:38px;padding:0 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg-card);color:var(--txt);font-weight:700;cursor:pointer;flex-shrink:0;">+½</button>
+                </div>
             </div>
             <div class="field">
                 <label>Responsable</label>
@@ -6434,7 +6437,8 @@ function detalleCompletoInformeTool(h) {
                         <div style="font-size: 11px; color: var(--txt-dim);"><span style="color:var(--accent);font-weight:600;">${escapeHtml(p.zona || '')}</span> · ID: ${escapeHtml(p.id)} | Stock: ${p.stock_actual} ${escapeHtml(p.unidad || 'un')}</div>
                     </div>
                     <div style="flex-shrink: 0; display: flex; align-items: center; gap: 6px;">
-                        <input type="number" class="batch-cant-input" data-id="${escapeAttr(p.id)}" min="0" step="1" value="${preVal}" style="width: 70px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 13px; text-align: right; background: var(--bg-card); color: var(--txt); margin: 0;">
+                        <input type="number" class="batch-cant-input" data-id="${escapeAttr(p.id)}" min="0" step="${esPorBolsa(p) ? '0.5' : '1'}" value="${preVal}" style="width: 70px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 13px; text-align: right; background: var(--bg-card); color: var(--txt); margin: 0;">
+                        ${esPorBolsa(p) ? `<button type="button" onclick="sumarMediaBolsa(this.parentElement.querySelector('.batch-cant-input'))" title="Sumar media bolsa" style="height:30px;padding:0 8px;font-size:12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg-card);color:var(--txt);font-weight:700;cursor:pointer;flex-shrink:0;">+½</button>` : ''}
                         <span style="font-size: 12px; color: var(--txt-dim); width: 22px;">${escapeHtml(p.unidad || 'un')}</span>
                         <button type="button" onclick="quitarProductoDelLote('${escapeAttr(p.id)}')" title="Quitar del lote"
                             style="width: 22px; height: 22px; border-radius: 50%; background: var(--bad-bg); color: var(--bad-fg); border: none; font-size: 12px; cursor: pointer; display:flex; align-items:center; justify-content:center; padding:0; flex-shrink:0;">✕</button>
@@ -7507,6 +7511,15 @@ function detalleCompletoInformeTool(h) {
             return [retira ? 'RETIRA ' + retira : '', obs].filter(Boolean).join(' - ');
         }
 
+        // Productos que se cuentan por bolsa (arena, cemento, cal…): se puede cargar media bolsa (0,5)
+        function esPorBolsa(p) { return /\bbolsas?\b/i.test(String(p?.descripcion || '') + ' ' + String(p?.unidad || '')); }
+        function sumarMediaBolsa(input) {
+            if (!input) return;
+            input.value = String(Math.round(((Number(input.value) || 0) + 0.5) * 2) / 2);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.focus();
+        }
+
         function openAdjustModal(id) {
             const p = state.stock.find(x => x.id === id);
             if (!p) return;
@@ -7514,6 +7527,11 @@ function detalleCompletoInformeTool(h) {
             document.getElementById('adjustTitle').textContent = p.descripcion;
             document.getElementById('adjustSub').textContent = `${p.familia} · ${p.marca || '—'} · stock actual: ${p.stock_actual} ${p.unidad || 'un'}`;
             document.getElementById('adjustCantidad').value = '';
+            const porBolsa = esPorBolsa(p), campoCant = document.getElementById('adjustCantidad');
+            campoCant.step = porBolsa ? '0.5' : '1';
+            campoCant.min = porBolsa ? '0.5' : '1';
+            document.getElementById('adjustMedia').style.display = porBolsa ? '' : 'none';
+            document.getElementById('adjustMediaAyuda').style.display = porBolsa ? '' : 'none';
             document.getElementById('adjustResponsable').value = '';
             document.getElementById('adjustObra').value = '';
             document.getElementById('adjustObsGeneral').value = '';

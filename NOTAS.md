@@ -4,7 +4,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 29/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.5.1** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.6.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Contexto para pegar en un chat nuevo (16/12/2026)
 
@@ -325,6 +325,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 29/12/2026 | PC principal | Medias bolsas (v1.6.0, pedido de Franco): en los productos que dicen BOLSA (descripción o unidad, `esPorBolsa`) la cantidad acepta 0,5 y hay un botón "+½" (`sumarMediaBolsa`), en la ventana de un producto y en la carga de varios. Los demás productos siguen con enteros. El script ya aceptaba decimales; una bolsa empezada que queda en el depósito se corrige con el ajuste de stock (ya aceptaba decimales). Probado en una copia con envío falso (mandó 1,5). Sin commit. |
 | 29/12/2026 | PC principal | Pedido de Franco (v1.5.1): donde el panel mostraba "Gerencia" ahora dice "Personal stock": usuario de la barra, título del ajuste de stock y avisos de Informes. La cuenta `gerencia@rpm.local` se muestra como "PERSONAL STOCK" en tablas, fichas, herramientas e informe PDF (`nombreVisible`, dentro de `escapeHtml` y `escTool`). En la planilla y en los permisos sigue igual (la cuenta es la misma). Sin commit. |
 | 29/12/2026 | PC principal | Ficha de Salidas acumuladas (v1.5.0): recuadros "Devuelto" y "Ajustes de stock" (solo si hay) y tabla "Devoluciones y ajustes" (fecha, movimiento, cantidad con signo, quién lo cargó, motivo). Así cierra la cuenta (ej. ARENA GRUESA PROD-1370: 39 + 5 devueltas + 1 ajuste − 44 = 1). El total de ajustes sale de Stock (stock − entradas + salidas − devoluciones); la cantidad de cada ajuste, de "DIFERENCIA:". En lubricantes van solo los recuadros. Probado en una copia con los movimientos reales de la arena gruesa, sin sesión ni planilla. Sin commit. |
 | 29/12/2026 | PC principal | Arreglo (v1.4.2): la ficha de la arena decía stock 24 con la planilla en 14. El arreglo de v1.4.1 tomaba el producto de la lista interna que lo encuentra (`rebuildMovementProductIndexes`), que solo se rehacía si cambiaba algo de la tabla; tras descontar una salida en pantalla quedaba apuntando a una copia vieja. Ahora la ficha busca el producto por código en el Stock recién leído y la lista se rehace en cada lectura. No probado en pantalla (pide sesión). Sin commit. |
