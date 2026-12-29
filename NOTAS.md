@@ -2,9 +2,9 @@
 
 Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trabajar. El manual fijo del proyecto está en `CLAUDE.md`.
 
-**Última actualización:** 17/12/2026
+**Última actualización:** 29/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.3.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.4.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Contexto para pegar en un chat nuevo (16/12/2026)
 
@@ -30,6 +30,14 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Con esto quedan cerrados los controles de stock del planificador (`smcrxbd2` y `ffilb02w` marcados hechos por el buzón). Lo próximo: Franco va a pasar una lista de materiales para verificar.
 - PROD-1044 (pipeta Percan-Plast 1 1/4"): ahora dice `PIPETA | PVC | 1 1/4" (32 MM) | GRIS` en Stock y en Movimientos (fila 1549, ING-608), con `actualizar-datos`. Hecho y verificado; stock sigue en 2.
 - **Productos de 40 y 50 mm** (Franco no recordaba si había dicho que faltaba alguno; no quedó escrito en ningún lado). Hoy en Stock: conectores completos 40 mm Sica 30 (1022), Genrod 10 (1023), sin marca 3 (1024); conector incompleto 40 mm sin marca 5 (1444); conectores completos 50 mm Sica 30 (1026), Genrod 2 (1027), sin marca 12 (1025); curvas 40 mm Sica 36 (1038), Genrod 27 (1039); curvas 50 mm Tubelectric 27 (1040), Sica 30 (1041, en realidad 13); uniones 40 mm Genrod 17 (1003); uniones 50 mm Sica 30 (1005), Tubelectric 27 (1004). No hay unión 40 mm Sica ni curva 50 mm Genrod. **Ojo:** muchos tienen justo 30 o 27, como la curva 1041 que estaba mal: conviene contarlos también (1022, 1026, 1005, 1004, 1040, 1039).
+
+## N.º de remito opcional en las salidas de materiales (29/12/2026, PC principal)
+
+- Pedido de Franco: poder anotar el número de remito al sacar (o cargar) materiales, para la trazabilidad. **No es obligatorio.**
+- Los 10 formularios por rubro (`4-*`, `5A`, `5B-*`, `aceites-combustibles`, `instalacion-electrica`, `tapas-luz`): campo "N.º de remito (opcional)" arriba de Observaciones (se guarda en el borrador) y también en la ventana del carrito rápido. `panel-stock.html`: se agregó al ajuste de un solo producto (la carga de varios ya lo tenía). Panel v1.4.0.
+- Se manda como `nro_remito`. Si es solo un número se completa con ceros (`45` → `000045`; `R45` → `R-000045`), igual que en el panel.
+- **El script no se tocó:** ya guardaba `nro_remito` en la columna "N° Remito" (T) de Movimientos, también en la versión pegada (17/12). Si el remito queda vacío, no cambia nada.
+- Probado en el navegador con envíos falsos (no se escribió en la planilla): formulario 5A y carrito de tapas-luz. Falta una carga real y ver la columna en Movimientos.
 
 ## Carga sin cantidad y tapas de luz (28/12/2026, PC INSPIRON)
 
@@ -317,6 +325,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 29/12/2026 | PC principal | N.º de remito opcional en las salidas: campo nuevo en los 10 formularios (formulario y carrito rápido) y en el ajuste de un producto del panel (v1.4.0). El script ya lo guardaba en "N° Remito" de Movimientos. Probado con envíos falsos; falta una carga real. Sin commit. |
 | 20/12/2026 | PC principal | Solo `panel-stock-rediseno.html` (pedido de Franco): (1) **cartelito con el nombre** al pasar el mouse por la barra achicada (`#sideTip`; la flechita y la llave luna/sol lo muestran siempre). (2) **Usuario** abajo en la barra: Depósito o Gerencia, según quién inició sesión (`mostrarUsuarioBarra`; si se crea otro usuario, muestra su nombre). (3) El cartel "Rediseño de prueba" ya no pisa los botones de arriba. (4) **Flechita redonda** en el borde derecho de la barra, en lugar del botón ancho debajo del logo; responde también un poco alrededor del círculo. Está fuera de la barra en el código (`.side.contraida + .side-toggle`): si cambia el ancho de la barra, cambiar también su `left`. Con la barra achicada, el lugar del título "Espacios de trabajo" se cierra y los íconos suben (antes quedaba un hueco). Probado con la sesión de Gerencia y los 1.338 productos reales, sin cambiar datos; compu (clara y oscura) y celular. Subido. |
 | 20/12/2026 | PC principal | Solo `panel-stock-rediseno.html` (idea de un video que pasó Franco): el cambio **pantalla clara / oscura** es ahora una llave luna/sol abajo en la barra lateral (con la barra achicada se ve solo el modo activo) y la pantalla nueva se abre en un círculo que crece desde la llave. Se sacó el botón de arriba. Si el navegador no puede o se pidió menos movimiento, cambia directo. Arreglo: en Herramientas algunos colores quedaban con el modo anterior. Otras ideas del video, sin hacer: cartelito con el nombre al pasar por los íconos con la barra achicada, flechita redonda en el borde, numerito de avisos y usuario abajo. Subido. |
 | 22/12/2026 | PC principal | **v1.3.0** `panel-stock.html` y los dos de prueba (pedido de Franco): barra lateral como la del rediseño (flechita redonda, cartelitos, usuario) y "Diseños" abajo en la barra. `panel-stock-rediseno.html`: asistente que busca y selecciona lo escrito o dictado. |
