@@ -4,7 +4,7 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 
 **Última actualización:** 29/12/2026
 
-**Versión del panel (`panel-stock.html`): v1.9.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
+**Versión del panel (`panel-stock.html`): v1.10.0** — se ve abajo del menú lateral, debajo de "Cerrar sesión". Si ahí dice otra versión, falta actualizar. Reglas: formato MAYOR.MENOR.PARCHE; arreglo chico = sube PARCHE (1.1.0 → 1.1.1); función nueva = sube MENOR y vuelve a 0 el parche (1.1.0); rediseño grande = sube MAYOR (2.0.0). Se cambia en el HTML (clase `side-version`) y acá, en el mismo commit.
 
 ## Contexto para pegar en un chat nuevo (16/12/2026)
 
@@ -38,6 +38,17 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Se manda como `nro_remito`. Si es solo un número se completa con ceros (`45` → `000045`; `R45` → `R-000045`), igual que en el panel.
 - **El script no se tocó:** ya guardaba `nro_remito` en la columna "N° Remito" (T) de Movimientos, también en la versión pegada (17/12). Si el remito queda vacío, no cambia nada.
 - Probado en el navegador con envíos falsos (no se escribió en la planilla): formulario 5A y carrito de tapas-luz. Falta una carga real y ver la columna en Movimientos.
+
+## Bolsas usadas (29/12/2026, PC INSPIRON)
+
+- Pedido de Franco: cargar bolsas empezadas sin poner kilos. `panel-stock.html` v1.10.0: en los productos en bolsa (`esPorBolsa`: dicen BOLSA o empiezan con cemento, cal, yeso, hercal, arena, pegamento o pastina; no baldes) hay un botón "Usadas: N" al lado de "Movimientos".
+- Las usadas son **otro producto**: mismo nombre + ` | BOLSA USADA`, contadas por unidad. Para entregarlas se usa ese producto, como cualquier otro.
+- La ventana pregunta qué pasó: "Se abrió una cerrada" (SALIDA de la cerrada con "PASA A BOLSA USADA" y después ENTRADA de la usada) o "Ya estaba usada o volvió de obra" (solo ENTRADA de la usada). Opcional: casi llena, mitad o poca; queda en las observaciones del movimiento.
+- Son dos envíos (`ajuste-rapido` y `crear-producto`). Si falla el segundo, la ventana avisa y "Reintentar" manda solo ese. El script no se tocó.
+- Se sacó el "+½" de la v1.6.0: con esto las bolsas van siempre en enteros.
+- La cerrada que pasa a usada cuenta como salida: aparece en Salidas acumuladas con obra DEPOSITO.
+- En la planilla, una usada en 0 dice REPONER (fórmula de Stock); en el panel dice OK.
+- Probado con envíos simulados. Falta una carga real.
 
 ## Movimientos de un producto desde Stock general (29/12/2026, PC INSPIRON)
 
@@ -121,6 +132,8 @@ Hoja de traspaso entre sesiones y computadoras. Se actualiza al terminar de trab
 - Protectores auditivos en Stock: 0808 Quantum nuevo (4), 0675 sin marca usado (2), 0668 Libus usado de copa (2). Franco va a mandar fotos para saber cuál es cuál.
 
 ## Esperando respuesta
+
+- **Bolsas usadas (29/12, PC INSPIRON):** `panel-stock.html` v1.10.0 está terminado y probado con datos simulados, sin subir. Pregunta: "¿Subo el panel oficial con las bolsas usadas a GitHub?"
 
 
 
@@ -333,6 +346,7 @@ En `panel-stock.html` (v1.1.0) y en `4-cables.html`, todo lo que es bobina (dice
 
 | Fecha | Computadora | Qué se hizo |
 |---|---|---|
+| 29/12/2026 | PC INSPIRON | Panel v1.10.0: bolsas usadas (cemento, cal, yeso, arena…) contadas aparte, sin kilos. Reemplaza al "+½". Sin subir. |
 | 29/12/2026 | PC INSPIRON | Panel v1.9.0: botón "Movimientos" en cada producto de Stock general, con los últimos movimientos y el historial completo. Subido. |
 | 29/12/2026 | PC INSPIRON | "Falta cantidad" en el panel oficial (v1.8.0): Gerencia completa las entradas cargadas sin cantidad. Ver "Carga sin cantidad y tapas de luz". Subido. Falta probar con una tapa real. |
 | 29/12/2026 | PC principal | Script `ACTUALIZACION_2026-12-29_1119.gs` (en claude-base): toda SALIDA (formularios, carrito y panel) se rechaza si saca más de lo que hay o si el producto no está en Stock; antes solo en Lubricantes. **Pegada y publicada el 29/12** según Franco (incluye la del 28/12); falta probarla con una salida real. Probada con planilla simulada. |
