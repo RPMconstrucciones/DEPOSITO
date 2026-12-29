@@ -2094,7 +2094,7 @@ body.modo-herramientas #zoneRow,body.modo-herramientas #statsRow,body.modo-herra
                 <div class="side-user" id="sideUser" hidden><span class="side-user-ico"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="side-user-txt"><small>Usuario</small><b id="sideUserNombre"></b></span></div>
                 <button type="button" id="sideLogout" class="side-btn side-logout"><span class="side-ico"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span>Cerrar sesión</span></button>
                 <!-- VERSIÓN DEL PANEL (MAYOR.MENOR.PARCHE): subir PARCHE en cada arreglo, MENOR en cada función nueva, MAYOR solo en rediseños grandes. Cambiar acá y en NOTAS.md. -->
-                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.4.1 · 29/12/2026</div>
+                <div class="side-version" title="Versión del panel. Si no coincide con la de las notas, falta actualizar.">v1.4.2 · 29/12/2026</div>
             </div>
         </aside>
 
@@ -4085,9 +4085,8 @@ function detalleCompletoInformeTool(h) {
                 const nuevoStock = rStock.productos || [];
                 const cambioStock = stockListSignature(nuevoStock) !== stockListSignature(state.stock);
                 state.stock = nuevoStock;
-                if (cambioStock) {
-                    rebuildMovementProductIndexes();
-                }
+                // Siempre: la lista nueva trae otras copias de los productos (entradas y salidas al día)
+                rebuildMovementProductIndexes();
 
                 // Stock queda visible aunque Movimientos todavía esté cargando.
                 if (!silencioso || cambioStock) {
@@ -6872,7 +6871,9 @@ function detalleCompletoInformeTool(h) {
             const normStockKey = v => String(v || '').trim().toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             // "S/ MARCA", "SIN MARCA", "NO ESPECIFICADO" y vacío son lo mismo: el grupo muestra "—" y la planilla dice "S/ MARCA"
             const marcaClave = v => { const k = normStockKey(v); return ['', '—', '-', 'sin marca', 's/ marca', 's/marca', 'no especificada', 'no especificado'].includes(k) ? '' : k; };
-            const stockItem = g.movimientos.map(m => getMovProductInfo(m).product).find(Boolean)
+            // Por el código, en la lista de Stock recién leída (la asociación guardada puede apuntar a una copia vieja del producto)
+            const idStock = g.movimientos.map(m => getMovProductInfo(m).productId).find(Boolean);
+            const stockItem = (idStock && state.stock.find(p => p.id === idStock))
                 || state.stock.find(p => normStockKey(p.descripcion) === normStockKey(g.descripcion) && marcaClave(p.marca) === marcaClave(g.marca) && normStockKey(p.familia) === normStockKey(g.familia) && normStockKey(p.unidad) === normStockKey(g.unidad));
             const stockActual = stockItem ? `${escapeHtml(String(stockItem.stock_actual ?? 0))} ${escapeHtml(stockItem.unidad || g.unidad)}` : 'No disponible';
             const categoriaHistorial = normStockKey(`${g.familia || ''} ${g.descripcion || ''}`);
